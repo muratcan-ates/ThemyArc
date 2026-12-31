@@ -71,8 +71,14 @@ const TArough = (() => {
     const {drive=false,paced=false}=params;
     if(typeof drive!=='boolean'||typeof paced!=='boolean'||(drive&&!(arc4&&tripod)))
       throw new RangeError('Servo deneyi ARC-4 arıza planını gerektirir.');
+    const {imu=false,autoStride=false}=params;
+    if(typeof imu!=='boolean'||typeof autoStride!=='boolean'||((imu||autoStride)&&!(drive&&paced)))
+      throw new RangeError('IMU ve otomatik adım için ARC-4 servolarına uyarlanmış yürüyüşü seç.');
+    const sample=ground.create(terrain,roughness);
     const motorModel=drive?(node?require('./drive.js'):TAdrive):null;
-    if(drive&&paced)C=motorModel.profile(C,params.maxStride);
+    const stridePlan=autoStride?(node?require('./stride.js'):TAstride).plan(C,sample,params.maxStride):null;
+    if(drive&&paced)C=motorModel.profile(C,stridePlan?Math.max(12,stridePlan.stride):params.maxStride);
+    const loop=imu?(node?require('./feedback.js'):TAfeedback).create(params,C.travel,stridePlan):null;
     const motors=drive?motorModel.create(C,params):null;
     const lag=motors?motors.delay/1000:0;
     const detectAt=faultAt+lag/C.period;
@@ -89,7 +95,6 @@ const TArough = (() => {
     // sınırdaki pozu kaydet ki çevrim mesafeleri net ilerlemeyi versin.
     let cycleEdge=drive&&moving&&cycles>1?transitionEnd+C.period:Infinity;
     const anchor=fault?Array.from({length:n},(_,i)=>model.pathXY(n,i,0,0,C).foot[0]):null;
-    const sample=ground.create(terrain,roughness);
     const nominal=C.height*.001, crest=roughness*.001;
     const length={1:.05,2:.066,4:.124,8:.184}[n], width=n>=4?.078:n===2?.067:.022;
     const ix=mass*(width**2+.04**2)/12, iy=mass*(length**2+width**2)/12, iz=mass*(length**2+.04**2)/12;
@@ -117,14 +122,16 @@ const TArough = (() => {
       const {world,local}=ground.rotation(pitch,roll);
       // Rz(pitch) Rx(roll) için açısal kinetik enerji = (Ip·pitchRate² + Ix·rollRate²)/2.
       const ip=iy*sr*sr+iz*cr*cr, pitchRate=pitchMomentum/ip;
-      if(moving&&t===detectTime)recovery.start(pitch,roll,vx,vz);
+      const measuring=loop&&t>=loop.next-roundoff;
+      if(measuring)loop.measure(t,pitch,roll,pitchRate,rollRate);
+      if(moving&&t===detectTime)recovery.start(loop?loop.reading.pitch:pitch,loop?loop.reading.roll:roll,vx,vz);
       const offset=moving&&detected?recovery.offset((phase-detectAt)*C.period):null;
       const tilt=Math.acos(Math.min(1,cp*cr)), clearance=y-sample(x,z).height;
       if (tilt>=Math.PI/4) stop='Gövde eğikliği 45° sınırına ulaştı. Devrilme riski.';
       if (clearance<=.5*(length*Math.abs(sp)+width*Math.abs(cp*sr))+.02*cp*cr)
         stop=stop || 'Gövde zemine ulaştı.';
       if (after&&n===1) stop=stop || 'Tek bacak devre dışı kaldı. Gövdeyi taşıyacak ayak kalmadı.';
-      let normalSum=0,biasSum=0,saturated=0,adjustment=0,inverseMass=0;
+      let normalSum=0,biasSum=0,saturated=0,adjustment=0,inverseMass=0,control=0;
       for (let i=0;i<n;i++) {
         const f=feet[i];
         const target=after&&i===failedLeg&&drive?
@@ -181,17 +188,21 @@ const TArough = (() => {
         f.nx=nx;f.ny=ny;f.nz=nz;
         f.tx=-walk.tangent*(sx-vn*nx);f.ty=-walk.tangent*(sy-vn*ny);f.tz=-walk.tangent*(sz-vn*nz);
         f.rx=rx;f.ry=ry;f.rz=rz;
-        f.bias=stabilize?Math.max(-.45,Math.min(.45,220*(pitch*rx-roll*rz)/.1)):0;
+        f.bias=loop?loop.bias(p.foot):stabilize?Math.max(-.45,Math.min(.45,220*(pitch*rx-roll*rz)/.1)):0;
+        if(loop)control=Math.max(control,Math.abs(f.bias));
         normalSum+=normal;
         biasSum+=normal*f.bias;
       }
       // Yükü sadece temas eden ayaklar arasında aktar. Tork sınırından önce
       // normal kuvvet büyüklüklerinin toplamı değişmez. Havada moment üretilemez.
       const center=normalSum?biasSum/normalSum:0;
+      let transferred=0;
       let fx=0,fy=0,fz=0,peak=0,contacts=0,limited=0,slip=0,pitchMoment=0,rollMoment=0;
       for (const f of feet) {
         if (!f.normal) continue;
         const normal=f.normal*(1+center-f.bias);
+        // Yalnız alıcı ayakları topla. Aktarılan yükü iki kez sayma.
+        if(loop&&normal>f.normal)transferred+=normal-f.normal;
         const demand=Math.sqrt(f.tx*f.tx+f.ty*f.ty+f.tz*f.tz);
         f.slip=demand>mu*normal;
         const ratio=f.slip?mu*normal/demand:1;
@@ -215,7 +226,7 @@ const TArough = (() => {
         walkTilt=Math.max(walkTilt,tilt);
       }
       const drivePeak=motors&&motors.sample(feet);
-      const regular=stop || t===next || t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
+      const regular=stop || measuring || t===next || t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
       if (regular || drivePeak || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
           Math.abs(pitch)>Math.abs(pitchPeak.pitch) || Math.abs(roll)>Math.abs(rollPeak.roll) ||
           tilt>tiltPeak.tilt || fy>forcePeak.fy || peak>torquePeak.peak || adjustment>adjustPeak.adjustment ||
@@ -227,6 +238,11 @@ const TArough = (() => {
         }));
         const frame={t,phase,x,y,z,vx,vy,vz,pitch,roll,pitchRate,rollRate,
           pitchMoment,rollMoment,clearance,tilt,adjustment,saturated,fx,fy,fz,peak,contacts,limited,slip,legs};
+        if(loop){
+          frame.imu=loop.reading;
+          frame.control=control;
+          frame.transfer=contacts>1&&control>0?transferred/normalSum:0;
+        }
         if (fault) {
           if(arc4){
             frame.shiftX=offset?-offset.x*.001:0;
@@ -273,9 +289,10 @@ const TArough = (() => {
         cycleEdge<endTime-roundoff?cycleEdge:endTime;
       // Aynı ana denk gelen olay ve örnek, yuvarlama yüzünden iki kareye bölünmesin.
       if (Math.abs(next-event)<=roundoff) next=event;
-      const boundary=Math.min(next,event);
+      let boundary=Math.min(next,event);
+      if(loop&&loop.next<boundary-roundoff)boundary=loop.next;
       let dt=Math.min(after?postDt:dtMax,1.55/(inverseMass*resistance),.16/Math.sqrt(1.9*stiffness*inverseMass),boundary-t);
-      if (after && boundary-t-dt<=roundoff) dt=boundary-t;
+      if ((after||loop) && boundary-t-dt<=roundoff) dt=boundary-t;
       t=Math.min(boundary,t+dt);
       if(motors)motors.advance(dt);
       if(offset)for(const f of feet)f.trim=t-detectTime>=track+release?0:f.trim+dt*f.rate;
@@ -316,6 +333,8 @@ const TArough = (() => {
       slipTime:slips,limitTime:limits,stop,
       ...(motors?{...motors.summary(),detectTime,powerTime:powerPeak.t,errorTime:errorPeak.t,
         initialDuty:C.duty,initialTravel:C.travel,initialLift:C.lift}:{}),
+      ...(loop?{imu:loop.summary()}:{}),
+      ...(stridePlan?{stridePlan}:{}),
       ...(arc4?{freeTime:lost?freeTime:null}:{}),
       ...(moving?{strides,stride:recovery.stride,lift:recovery.lift,swing:recovery.swing,crouch:recovery.crouch,
         walkDistance:joined?x-joined.x:null,walkTilt:joined?walkTilt:null,walkMinContacts:joined?minLoads:null,

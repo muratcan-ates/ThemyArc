@@ -78,10 +78,59 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def feedback_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#feedbackNow')
+    ready()
+    assert all(page.is_checked('#ph-'+key) for key in ('imu', 'stabilize', 'autoStride'))
+    assert '30 mm' in text('.fb-stride') and '9 adım doğrulandı' in text('#ph-shift-result')
+    assert '38,43 mm' in text('#ph-shift-result') and '9 adaydan' in text('#ph-selection')
+    assert text('.fb-rmse') == '0,017°' and text('.fb-raw-rmse') == '0,087°'
+    click('#ph-detect')
+    assert text('.fb-now') == '1,02 s'
+    click('.fb-axis button:nth-child(2)')
+    assert 'Sağ / sol' in page.get_attribute('.fb-graph', 'aria-label')
+    click('#ph-feedback-error')
+    assert page.is_hidden('.fb-reference') and text('.fb-raw-label') == 'Ölçüm hatası'
+    assert page.get_attribute('.fb-estimate', 'd').startswith('M')
+    if not fallback:
+        widths()
+        rows = download()
+        samples = [r for r in rows if r['time_s'] == r['imu_time_s']]
+        assert len(samples) == 3005
+        for i, row in enumerate(samples):
+            assert abs(float(row['time_s']) - i / 200) < 1e-10
+            assert row['imu_seed'] == '42' and row['imu_noise'] == '1'
+            assert row['auto_stride'] == row['feedback'] == '1' and row['stride_mm'] == '30'
+            assert 0 <= float(row['control_abs']) <= .45
+            assert 0 <= float(row['load_transfer_share']) <= .225 + 1e-12
+        for source, target in [('imu', .016797), ('acc', .086671)]:
+            error = sum((float(r[source+'_'+k+'_deg'])-float(r[k+'_deg']))**2
+                        for r in samples for k in ('pitch', 'roll'))
+            assert abs(math.sqrt(error/(2*len(samples)))-target) < 1e-6
+        click('#ph-compare-stride')
+        ready()
+        assert '24 mm' in text('.fb-stride') and '38,43 mm' in text('#ph-gain')
+        assert '2,9 mm' in text('#ph-gain')
+        page.select_option('#ph-cycles', '1')
+        change('ph-motor-noise', 2)
+        change('ph-motor-seed', 0)
+        ready()
+        assert text('.fb-noise') == '2×'
+        click('#ph-compare')
+        ready()
+        assert text('.fb-state') == 'Geri besleme kapalı' and 'Geri besleme' in text('#ph-gain')
+        assert 'Geçiş sonrası en büyük eğilme' in text('#ph-gain')
+        assert all(r['feedback'] == r['control_abs'] == r['imu_seed'] == r['load_transfer_share'] == '0'
+                   for r in download())
+    click('#ph-model')
+
+
 def drive_case(page, ready, change, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#driveNow')
     ready()
+    assert page.is_hidden('#ph-feedback-view') and not page.is_checked('#ph-imu')
     assert page.is_checked('#ph-drive') and page.is_checked('#ph-paced')
     assert '3 adım doğrulandı' in text('#ph-shift-result')
     assert '1,02 s' in text('.dv-sense') and '%84' in text('#ph-motor-profile')
@@ -334,6 +383,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    feedback_case(page, ready, change, download, widths, fallback)
     drive_case(page, ready, change, download, widths, fallback)
     tripod_case(page, ready, change, download, widths, fallback)
     fault_case(page, ready, change, download, widths, fallback)

@@ -14,6 +14,8 @@ MODULES = {
     "TRIPOD": "tripod.js", "SHIFTVIEW": "shift-view.js",
     "SERVO": "servo.js", "ENERGY": "energy.js",
     "DRIVE": "drive.js", "DRIVEVIEW": "drive-view.js",
+    "IMU": "imu.js", "STRIDE": "stride.js", "FEEDBACKJS": "feedback.js",
+    "FEEDBACK": "feedback.frag", "FEEDBACKVIEW": "feedback-view.js",
     "LAUNCH": "launch.js", "PROFILES": "profiles.js", "SUPPORT": "support.js",
     "APP": "app.js", "MOTION": "motion.js", "RENDER": "render.js",
     "NOTES": "notes.html", "VIDEO": "video.frag", "BOOST": "boost.frag",

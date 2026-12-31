@@ -51,13 +51,20 @@ function createPhysicsLab(api){
   let current=null,worker=null,job=0,timer=0,playingAt=0,animation=0,instant=0,index=0;
   let fromNitro=false,canvasRect=null,drag=null,focusLaunch=false;
   const uneven=()=>mode==='rough'||mode==='fault';
-  const faultDefaults={failedLeg:0,faultAt:.25,recover:true,shift:true,cycles:1,drive:false,paced:true,...TAdrive.defaults};
+  const faultDefaults={failedLeg:0,faultAt:.25,recover:true,shift:true,cycles:1,drive:false,paced:true,
+    imu:false,autoStride:false,autoLimit:36,...TAimu.defaults,...TAdrive.defaults};
   const fault={...faultDefaults};
   function inputFor(overrides={}){
     const {n,C}=profile();
     const extra=mode==='fault'?{failedLeg:fault.failedLeg,faultAt:fault.faultAt,recover:n>=4&&fault.recover}:{};
     if(mode==='fault'&&n===4)Object.assign(extra,{tripod:true,shift:fault.shift,cycles:fault.cycles,
       drive:fault.drive,paced:fault.paced,speed:fault.speed,accel:fault.accel,delay:fault.delay,maxStride:fault.maxStride});
+    if(extra.drive&&(overrides.paced??extra.paced)){
+      extra.imu=fault.imu;
+      if(extra.imu)Object.assign(extra,{noise:fault.noise,seed:fault.seed});
+      extra.autoStride=overrides.autoStride??fault.autoStride;
+      if(extra.autoStride)extra.maxStride=fault.autoLimit;
+    }
     return {mode,n,C,options:{...opts,...extra,...overrides}};
   }
   const jumping=()=>mode==='land'||mode==='push';
@@ -74,10 +81,12 @@ function createPhysicsLab(api){
   const drivePanel=createDriveView({container:$('drive-view'),num,legName});
   const motorControls=[['speed','Hız sınırı',60,1200,20,'°/s'],
     ['accel','İvme sınırı',1000,100000,1000,'°/s²'],['delay','Arıza algılama',0,200,1,'ms'],
-    ['maxStride','Adım boyu sınırı',12,36,1,'mm']];
-  for(const [key,label,min,max,step] of motorControls){
+    ['maxStride','Adım boyu sınırı',12,36,1,'mm','stride'],
+    ['autoLimit','Otomatik üst sınır',12,36,1,'mm','auto'],
+    ['noise','Gürültü çarpanı',0,3,.1,'×','noise'],['seed','Gürültü tohumu',0,999,1,'','noise']];
+  for(const [key,label,min,max,step,,group='motor'] of motorControls){
     const id='ph-motor-'+key;
-    $(key==='maxStride'?'stride-controls':'motor-controls').insertAdjacentHTML('beforeend','<label class="t-slider" for="'+id+'"><span class="t-row">'+label+
+    $(group+'-controls').insertAdjacentHTML('beforeend','<label class="t-slider" for="'+id+'"><span class="t-row">'+label+
       '<output id="'+id+'-value" for="'+id+'"></output></span><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"></label>');
     $('motor-'+key).oninput=()=>{fault[key]=+$('motor-'+key).value;changeFault()};
   }
@@ -99,8 +108,19 @@ function createPhysicsLab(api){
     $('drive').checked=fault.drive;
     $('motor-detail').hidden=!fault.drive;
     $('paced').checked=fault.paced;
-    $('stride-controls').hidden=!fault.paced;
-    const configured=fault.paced?TAdrive.profile(C,fault.maxStride):C;
+    $('feedback-settings').hidden=!fault.paced;
+    $('imu').checked=fault.imu;
+    $('sensor-settings').hidden=!fault.imu;
+    $('autoStride').checked=fault.autoStride;
+    $('stride-controls').hidden=fault.autoStride;
+    $('auto-controls').hidden=!fault.autoStride;
+    $('compare-paced').hidden=fault.paced&&(fault.imu||fault.autoStride);
+    const plan=n===4&&fault.drive&&fault.paced&&fault.autoStride?
+      TAstride.plan(C,TAground.create(opts.terrain,opts.roughness),fault.autoLimit):null;
+    $('selection').hidden=!plan;
+    if(plan)txt('selection',plan.candidates.length+' adaydan '+num(plan.stride,'mm')+' seçildi. Bu adımda en dik eğim %'+
+      fmt(100*plan.slope,1)+', en büyük kot farkı '+num(plan.relief,'mm')+'. Seçim koşu boyunca sabit.');
+    const configured=fault.paced?TAdrive.profile(C,plan?Math.max(12,plan.stride):fault.maxStride):C;
     txt('motor-profile','Başlangıçta %'+fmt(100*configured.duty)+' basış, '+num(configured.travel,'mm')+
       ' adım ve '+num(configured.lift,'mm')+' kaldırma. '+(fault.paced?'Uyarlama ilk adımdan itibaren etkin.':'3B modeldeki yürüyüş korunur.'));
     for(const [key,,,,,unit] of motorControls){
@@ -166,7 +186,13 @@ function createPhysicsLab(api){
     $('roughness-controls').hidden=opts.terrain==='flat';
     $('terrain-options').hidden=$('compare-adapt').hidden=$('front').hidden=$('most-tilt').hidden=!rough;
     $('adapt').checked=opts.adapt;
-    txt('goal',rough?'Ayak uyumu her bacağın yüksekliğini ayrı ayarlar. Dengeleme gövdeyi yatay tutmak için yükü paylaştırır.':
+    const sensing=mode==='fault'&&n===4&&fault.drive&&fault.paced&&fault.imu;
+    const slot=$(sensing?'feedback-switch':'grade-switch');
+    if($('balance-group').parentElement!==slot)slot.appendChild($('balance-group'));
+    txt('stabilize-label',sensing?'Kapalı çevrim denge':'Gövdeyi dengele');
+    txt('compare',sensing?'Geri beslemeyi karşılaştır':'Dengelemeyi karşılaştır');
+    txt('goal',sensing?'Açı ve açısal hız tahminleri basan ayakların yükünü ayarlar. Kontrolü kapatırsan IMU ölçmeye devam eder.':
+      rough?'Ayak uyumu her bacağın yüksekliğini ayrı ayarlar. Dengeleme gerçek gövde açısına göre yükü paylaştırır.':
       'Hedef gövdeyi zemine paralel tutmak. Negatif eğim iniş, pozitif eğim çıkış demek.');
     $('stabilize').checked=opts.stabilize;
     $('compression-controls').hidden=!push;
@@ -186,7 +212,8 @@ function createPhysicsLab(api){
     for(const k of ['play','time','start','impact','thrust','takeoff','deviation','compare','most-tilt','compare-adapt','peak','torque-peak','end','pin','clear','csv','break','steady','compare-recovery'])$(k).disabled=locked;
     for(const b of document.querySelectorAll('[data-curve]'))b.disabled=locked;
     $('robot').setAttribute('aria-busy',String(locked));
-    for(const key of ['rough-view','level','fault-view','shift-view','drive-view'])$(key).setAttribute('aria-busy',String(locked));
+    for(const key of ['rough-view','level','fault-view','shift-view','drive-view','feedback-view'])$(key).setAttribute('aria-busy',String(locked));
+    $('compare-stride').disabled=locked;
     $('detect').disabled=$('power-peak').disabled=$('compare-paced').disabled=locked;
     $('swing').disabled=$('compare-shift').disabled=locked;
     $('fault-view').inert=locked;
@@ -194,6 +221,7 @@ function createPhysicsLab(api){
     for(const b of $('footsteps').children)b.disabled=locked;
     if(locked){
       drivePanel.setup(null);
+      TAfeedbackView.update(null);
       if(mode!=='fault'||profile().n!==4)shiftPanel.setup(null);
       $('shift-result').hidden=true;
       if(!uneven())terrainPanel.setup(null);
@@ -348,7 +376,7 @@ function createPhysicsLab(api){
 
   function description(run){
     const {n,options:o}=run;
-    const C=o.drive&&o.paced?TAdrive.profile(run.C,o.maxStride):run.C;
+    const C=o.drive&&o.paced?{...TAdrive.profile(run.C,o.maxStride),travel:run.summary.initialTravel}:run.C;
     const gait=run.mode==='land'||run.mode==='push'?
       num(o.energy,'J',4)+' · '+fmt(o.angle)+'°'+(run.mode==='push'?' · sıkışma '+num(o.compression,'mm'):''):
       pattern(n,C)+' · %'+fmt(C.duty*100)+' · '+num(C.period,'s',4)+' · adım '+num(C.travel,'mm')+' · kaldırma '+num(C.lift,'mm')+
@@ -359,7 +387,8 @@ function createPhysicsLab(api){
       ' · '+(o.recover?'yeni adım sırası':'eski adım sırası')+
       (o.tripod?' · '+o.cycles+' çevrim'+(o.recover?' · kaydırma '+(o.shift?'açık':'kapalı'):''):''):'';
     const motor=o.drive?' · '+num(o.speed,'°/s')+' · '+num(o.accel,'°/s²')+' · gecikme '+num(o.delay,'ms')+
-      (o.paced?' · uyarlanmış adım':''):'';
+      (o.paced?' · uyarlanmış adım':'')+(o.autoStride?' · otomatik':'')+
+      (o.imu?' · IMU '+fmt(o.noise)+'× · tohum '+o.seed:''):'';
     return n+' bacak · '+gait+loss+motor+' · '+num(o.mass,'kg')+' · μ '+fmt(o.mu)+' · '+num(o.torque,'N·m')+
       ' · '+num(o.stiffness,'N/m')+' · '+num(o.damping,'N·s/m')+' · '+num(o.gravity,'m/s²')+
       ' · '+fmt(C.upper)+' + '+fmt(C.lower)+' mm · kalça '+fmt(C.height)+' mm'+(run.summary.stop?' · erken durdu':'');
@@ -386,15 +415,25 @@ function createPhysicsLab(api){
     // Tek bir seçeneğin değiştiği tam çevrimlerde etkiyi ayrı hesapla.
     const rough=uneven(),loss=mode==='fault';
     txt('summary-title',loss?'Arıza sonrası':'Deney özeti');
-    const toggle=old&&(rough||mode==='balance')&&(loss?['recover','stabilize','adapt','shift','paced']:['stabilize','adapt']).find(k=>
+    const toggle=old&&(rough||mode==='balance')&&(loss?['recover','stabilize','adapt','shift','paced','autoStride']:['stabilize','adapt']).find(k=>
       old.id===JSON.stringify(inputFor({[k]:!current.options[k]})));
     if(toggle&&loss){
       const [on,off]=current.options[toggle]?[s,old.summary]:[old.summary,s];
-      const label={recover:'Yeniden planlama',adapt:'Ayak uyumu',stabilize:'Dengeleme',shift:'Ağırlık kaydırma',paced:'Servoya uyarlama'}[toggle];
+      const label={recover:'Yeniden planlama',adapt:'Ayak uyumu',stabilize:s.imu?'Geri besleme':'Dengeleme',
+        shift:'Ağırlık kaydırma',paced:'Servoya uyarlama',autoStride:'Otomatik adım'}[toggle];
       const result=r=>r.postTilt===null?'arıza öncesi durdu':
         num(r.postTilt/TAmodel.D,'°',3)+' eğilme ve '+num(r.postDistance*1000,'mm')+' ileri eksen hareketi'+(r.stop?' (erken durdu)':'');
-      const extra=toggle==='paced'&&!on.stop&&!off.stop?
-        ' Tüketim '+num(off.energy,'J')+' → '+num(on.energy,'J')+', en büyük takip hatası '+num(off.maxError/TAmodel.D,'°')+' → '+num(on.maxError/TAmodel.D,'°')+'.':'';
+      let extra='';
+      if(!on.stop&&!off.stop){
+        if(toggle==='paced')extra=' Tüketim '+num(off.energy,'J')+' → '+num(on.energy,'J')+
+          ', en büyük takip hatası '+num(off.maxError/TAmodel.D,'°')+' → '+num(on.maxError/TAmodel.D,'°')+'.';
+        if(on.walkDistance!=null&&off.walkDistance!=null){
+          if(toggle==='autoStride')extra=' Geçiş sonrası net ilerleme '+num(off.stride,'mm')+' adımla '+num(off.walkDistance*1000,'mm')+
+            ', '+num(on.stride,'mm')+' adımla '+num(on.walkDistance*1000,'mm')+'.';
+          if(toggle==='stabilize'&&s.imu)extra=' Geçiş sonrası en büyük eğilme '+num(off.walkTilt/TAmodel.D,'°',3)+
+            ' → '+num(on.walkTilt/TAmodel.D,'°',3)+', en az yüklü ayak sayısı '+off.walkMinContacts+' → '+on.walkMinContacts+'.';
+        }
+      }
       txt('gain',label+' kapalıyken '+result(off)+', açıkken '+result(on)+'.'+extra+
         (on.stop||off.stop?' Deney erken durduğu için fark hesaplanmadı.':''));
       $('gain').hidden=false;
@@ -509,6 +548,7 @@ function createPhysicsLab(api){
     if(!active||!current)return;
     const {frames,summary:s,n,end}=current;
     const f=frames[index];
+    TAfeedbackView.update(current,f);
     const flight=mode==='push'?f.stage==='flight':mode==='land'&&f.t<s.airtime;
     const impact=jumping()&&s.airtime&&f.t===(s.impactTime??s.airtime);
     const stageName=mode==='fault'?faultStage(f,s):null;
@@ -728,6 +768,8 @@ function createPhysicsLab(api){
     if(!$('recover').disabled)fault.recover=$('recover').checked;
     if(!$('shift').disabled)fault.shift=$('shift').checked;
     fault.drive=$('drive').checked;
+    fault.imu=$('imu').checked;
+    fault.autoStride=$('autoStride').checked;
     if(!$('paced').disabled)fault.paced=$('paced').checked;
     fault.cycles=+$('cycles').value;
     $('preset').value='custom';
@@ -735,7 +777,8 @@ function createPhysicsLab(api){
   }
   $('failed-leg').onchange=$('recover').onchange=$('fault-at').oninput=changeFault;
   $('drive').onchange=$('paced').onchange=$('shift').onchange=$('cycles').onchange=changeFault;
-  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced']])$(button).onclick=()=>{
+  $('imu').onchange=$('autoStride').onchange=changeFault;
+  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced'],['compare-stride','autoStride']])$(button).onclick=()=>{
     refs[mode]=current;
     selectCurve(defaultCurve());
     $(toggle).click();
@@ -751,6 +794,9 @@ function createPhysicsLab(api){
     if(o.tripod)cols.push('shift_enabled','cycles','shift_target_x_m','shift_target_z_m','support_margin_m','stride_mm','swing_lift_mm','swing_duration_s','crouch_mm');
     if(o.drive)cols.push('servo_paced','stride_limit_mm','initial_duty','initial_travel_mm','initial_lift_mm','speed_limit_deg_s','accel_limit_deg_s2','delay_ms','detection_s',
       'speed_deg_s','tracking_error_deg','servo_limited','power_w','electric_j','positive_work_j','braking_j');
+    if(o.imu||o.autoStride)cols.push('auto_stride','stride_slope','stride_relief_mm','stride_score_mm');
+    if(o.imu)cols.push('feedback','imu_seed','imu_noise','imu_time_s','acc_pitch_deg','acc_roll_deg',
+      'gyro_pitch_deg_s','gyro_roll_deg_s','imu_pitch_deg','imu_roll_deg','imu_pitch_deg_s','imu_roll_deg_s','control_abs','load_transfer_share');
     if(incline)cols.push('slope_deg','stabilize','pitch_deg','error_deg','omega_rad_s','moment_nm','clearance_m');
     if(push)cols.push('compression_mm','stage','kinetic_j','work_j','takeoff_s','takeoff_energy_j','takeoff_angle_deg',
       'impact_s','flight_range_m','torque_bound','friction_bound','reach_bound');
@@ -782,6 +828,15 @@ function createPhysicsLab(api){
         summary.stride??'',summary.lift??'',summary.swing??'',summary.crouch??'');
       if(o.drive)row.push(+o.paced,o.paced?o.maxStride:'',summary.initialDuty,summary.initialTravel,summary.initialLift,o.speed,o.accel,o.delay,summary.detectTime,
         f.speed/TAmodel.D,f.error/TAmodel.D,+f.servoLimited,f.power,f.energy,f.work,f.braking);
+      if(o.imu||o.autoStride){
+        const p=summary.stridePlan;
+        row.push(+o.autoStride,p?.slope??'',p?.relief??'',p?.score??'');
+      }
+      if(o.imu){
+        const m=f.imu,d=TAmodel.D;
+        row.push(+o.stabilize,o.seed,o.noise,m.t,m.accPitch/d,m.accRoll/d,m.gyroPitch/d,m.gyroRoll/d,
+          m.pitch/d,m.roll/d,m.pitchRate/d,m.rollRate/d,f.control,f.transfer);
+      }
       for(const [i,l] of f.legs.entries()){
         row.push(l.fx,l.fy,l.peak,+l.slip,+l.limited);
         if(rough)row.push(...TAroughCSV.leg(f,i,pose[i]));
@@ -862,13 +917,16 @@ function createPhysicsLab(api){
     refs.fault=null;
     choose('fault');visit('physics');
   };
-  document.getElementById('driveNow').onclick=()=>{
+  function openDrive(sensing){
     document.querySelector('[data-count="4"]').click();
-    Object.assign(fault,faultDefaults,{drive:true});
+    Object.assign(fault,faultDefaults,{drive:true},sensing?{failedLeg:3,cycles:3,imu:true,autoStride:true}:{});
     refs.fault=null;
-    opts={...defaults};$('preset').value='default';fromNitro=false;
+    opts={...defaults};if(sensing)opts.terrain='ridge';
+    $('preset').value=sensing?'custom':'default';fromNitro=false;
     choose('fault');visit('physics');
-  };
+  }
+  document.getElementById('driveNow').onclick=()=>openDrive(false);
+  document.getElementById('feedbackNow').onclick=()=>openDrive(true);
   document.getElementById('landNow').onclick=()=>{importJump('land');visit('physics')};
   document.getElementById('pushNow').onclick=()=>{importJump('push');visit('physics')};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});

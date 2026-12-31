@@ -96,8 +96,11 @@
 #ph-fault-options .ph-labelling{margin-top:6px}
 #ph-fault-view[aria-busy=true]{opacity:.5}
 #ph-break{color:#963322;border-color:#dba094}
-#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
-#driveNow{font-weight:750}
+#feedbackNow,#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
+#feedbackNow{font-weight:750}
+#ph-feedback-settings{border-block:1px solid #bfd7da;padding:4px 0 10px}
+#ph-feedback-settings .t-small{color:#365565}
+#ph-selection{border-left:3px solid #00796e;padding-left:8px}
 #ph-motor-settings{margin-top:12px;background:#eef6f7;border:1px solid #cee1e3;border-radius:10px;padding:0 12px 10px}
 #ph-motor-settings .ph-link{display:block;margin-top:7px}
 #ph-motor-settings p{margin:6px 0}
@@ -149,6 +152,7 @@
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+@@FEEDBACK@@
 <section id="ph-drive-view" class="t-card" hidden></section>
 <section id="ph-shift-view" class="t-card" hidden></section>
 <section class="t-card" id="ph-rough-view" hidden>
@@ -167,11 +171,23 @@
 <label class="ph-balance-check"><input id="ph-drive" type="checkbox">Servo sınırları ve gecikme</label>
 <div id="ph-motor-detail" hidden>
 <p class="t-small">Hız ve ivme her eklem için ayrı sınırlanır. Arıza yükü hemen keser. Yeni plan, sinyal gelince başlar.</p>
-<div id="ph-motor-controls"></div>
 <label class="ph-balance-check"><input id="ph-paced" type="checkbox">Adımları servoya uyarla</label>
+<div id="ph-feedback-settings" hidden>
+<label class="ph-balance-check"><input id="ph-imu" type="checkbox">Sanal IMU · 200 Hz</label>
+<div id="ph-sensor-settings" hidden>
+<div id="ph-feedback-switch"></div>
+<div id="ph-noise-controls"></div>
+<p class="t-small">Aynı tohumla aynı sensör gürültüsü üretilir. Çarpan sıfırken gürültü ve sabit sapma kapanır.</p>
+</div>
+<label class="ph-balance-check"><input id="ph-autoStride" type="checkbox">Adımı araziye göre seç</label>
+<div id="ph-auto-controls" hidden></div>
 <div id="ph-stride-controls"></div>
+<p class="t-small" id="ph-selection" hidden></p>
+<button class="ph-link" type="button" id="ph-compare-stride">Otomatik adımı karşılaştır</button>
+</div>
 <p class="t-small" id="ph-motor-profile"></p>
 <button class="ph-link" type="button" id="ph-compare-paced">Adım planını karşılaştır</button>
+<div id="ph-motor-controls"></div>
 <p class="t-small">Tüketim, varsayımsal bir motorun tahminidir. Gerçek batarya ölçümü içermez.</p>
 </div>
 </div>
@@ -198,10 +214,12 @@
 <div id="ph-roughness-controls"></div>
 <label class="ph-balance-check"><input type="checkbox" id="ph-adapt" checked>Ayakları zemine uyarla</label>
 </div>
-<label class="ph-balance-check"><input type="checkbox" id="ph-stabilize" checked>Gövdeyi dengele</label>
-<p class="t-small" id="ph-goal"></p>
 <button type="button" id="ph-compare-adapt" class="ph-link" hidden>Ayak uyumunu karşılaştır</button>
+<div id="ph-grade-switch"><div id="ph-balance-group">
+<label class="ph-balance-check"><input type="checkbox" id="ph-stabilize" checked><span id="ph-stabilize-label">Gövdeyi dengele</span></label>
+<p class="t-small" id="ph-goal"></p>
 <button type="button" id="ph-compare" class="ph-link">Dengelemeyi karşılaştır</button>
+</div></div>
 <p class="t-small">Karşılaştırma mevcut sonucu saklar ve seçtiğin ayarı tersine çevirir.</p></div>
 <div id="ph-nitro" class="ph-extra" hidden><div id="ph-energy-controls" class="ph-sliders"></div>
 <div id="ph-compression-controls" hidden></div>
@@ -242,6 +260,8 @@
 <p><b>Engebe.</b> Her ayak planlanan adımın altındaki yüksekliği ayrı okur. Gövde yana da hareket eder ve sağa veya sola yatabilir. İleri yön sabittir. Dengeleyici, ayağın taşıdığı yükü değiştirerek gövdeyi yatay tutmaya çalışır. Gösterge merkezdeyken gövde yataydır. Nokta yukarı çıktığında burun yükselir, sağa gittiğinde sağ taraf alçalır. Yanal konum sağa doğru pozitiftir.</p>
 <p><b>Arıza.</b> Kırmızı çarpı, yük taşımayı bırakan bacağın gövde bağlantısını gösterir. Ayak o andan itibaren kuvvet ve tork üretmez. Sürüklenme ve eklem kilitlenmesi modellenmez. Yeni plan kalan ayakları yarım çevrimde sıraya sokar. Ardından ARC-4 için seçtiğin 1–3 çevrim, diğer modellerde bir çevrim daha izlenir. Eski sırayı koruduğunda da süre aynıdır. En büyük eğilme, geçiş dahil arıza sonrasındaki tepedir. Kuvvet ve tork düğmeleri deneyin tümünü tarar.</p>
 <p><b>Üç ayakla yürüyüş.</b> ARC-4 gövdesinin merkezi ağırlık merkezi kabul edilir. Ayak hedefleri öne ve yana kayar, gövde temas kuvvetleriyle hareket eder. Bir adım sayılması için yük taşıyan ayak zeminden en az 1 mm ayrılmalı ve sıradaki adım başlamadan yeniden yük almalıdır.</p>
+<p><b>IMU ve denge.</b> İvmeölçer yerçekimi yönünü ölçer. Model öteleme ivmesini içermez. Jiroskopla birleştirilen ölçümler her 5 ms’de yenilenir. Geri besleme açı ve dönüş hızına göre yükü basan ayaklar arasında paylaştırır. IMU kapalıyken eski dengeleyici gerçek açıları kullanır.</p>
+<p><b>Otomatik adım.</b> İlk hareketten önce dört ayağın olası izlerinde eğim ve yükseklik farkı taranır. Yüksek puan alan adım koşu boyunca sabit kalır. Karşılaştırma elle ayarlanan adım sınırını kullanır.</p>
 <p><b>Servo ve enerji.</b> Servo seçeneği açıkken ayaklar gerçekleşen eklem açılarından çizilir. Gecikme yalnızca arıza bildirimine uygulanır. Pozitif iş için %75 verim, motor başına 0,12 W boşta tüketim ve torkun karesiyle orantılı ısı kaybı kabul edilir. Frenleme enerjisi geri kazanılmaz. Kapalıyken hedefler anında izlenir ve tüketim hesaplanmaz.</p>
 <p><b>Yürüyüş ve eğim.</b> Ayaklar programlanan yolu izler. Zemine gömülme ve ayak hızı tepki kuvvetini belirler. Eğimde sapma, gövde açısı ile zemin açısının farkıdır. Dengeleme ayakların taşıdığı yükü değiştirir. Yandan görünümde bu dönüşü izleyebilirsin.</p>
 <p><b>Bacak itişi.</b> Deney sıkışmış bacaklarla başlar. Ayaklar yerde sabit kalırken gövde yükselir. Enerjinin bir kısmı bu yükselmeye gider. Tork, sürtünme ve erişim sınırları kalkış hızını ve açısını etkiler. Menzil havadaki yatay mesafedir.</p>

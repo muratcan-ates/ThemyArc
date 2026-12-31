@@ -1,9 +1,15 @@
-# ThemyArc 0.8.0 • Doğrulama notları
+# ThemyArc 0.9.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • IMU | [Sensör testleri](../tests/imu.test.js) | 200 Hz saat, iki eksende dönüş, 4.000 gürültülü ölçüm, filtre, tekrarlanabilirlik ve geçersiz veri sınandı |
+| ARC-4 • Otomatik adım | [Geometri testleri](../tests/stride.test.js) | Eğim, yerel tepe, farklı kaldırma yükseklikleri, kısa adım ve kullanıcı sınırı denetlendi |
+| ARC-4 • Geri besleme | [Birleşik testler](../tests/feedback.test.js) | 3.005 örnek, 23 ms gecikme, komut yönü, yük aktarımı ve erken durma denetlendi. Kontrol kapalıyken sensör tohumu fiziği değiştirmedi |
+| ARC-4 • Yürüyüş | [48 karşılaştırma](../examples/feedback-4.csv) ve [16 uzun adım](../examples/feedback-long.csv) | Otomatik adım ve kapalı çevrimle her koşuda dokuz adım ve geçişten sonra sürekli en az iki yüklü ayak |
+| ARC-4 • Gürültü | [İki senaryo, üç tohum ve üç çarpan](../examples/feedback-noise.csv) | 18 koşu tamamlandı. Gürültü sıfırken üç tohum da aynı sonucu verdi |
+| ARC-4 • IMU arayüzü | Çevrimdışı Chromium, 320–1320 piksel | İki eksen, hata grafiği, geri besleme ve adım karşılaştırmaları, CSV’den yeniden hesaplanan açı hataları ve yedek görünüm denetlendi |
 | Tarayıcı kinematiği | Altı model ve yürüyüş birleşiminde 10.001’er faz, 270.027 poz | Kol uzunlukları ve açıdan konuma dönüş geçti |
 | Unity C# matematiği | 270.027 poz, .NET 8 ile Unity API taklitleri | 0,001 mm sayısal tolerans içinde |
 | Profil denetimi | Düzenleyici kipinde 893 doğrulama, farklı boylar ve hatalı veriler dahil | Geçti |
@@ -62,6 +68,12 @@ node tests/tripod-dynamics.test.js
 node tests/servo.test.js
 node tests/energy.test.js
 node tests/drive.test.js
+node tests/imu.test.js
+node tests/stride.test.js
+node tests/feedback.test.js
+node tools/feedback_compare.js > denge.csv
+node tools/feedback_compare.js --long > uzun-adim.csv
+node tools/feedback_compare.js --noise > gurultu.csv
 node tools/drive_compare.js > servo.csv
 node tools/drive_compare.js --delay > gecikme.csv
 node tools/drive_compare.js --ridge > tumsek.csv

@@ -1,10 +1,28 @@
-# ThemyArc 0.8.0
+# ThemyArc 0.9.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## Bir bacak devre dışıyken IMU dengeyi nasıl etkiliyor?
+
+İlk ekrandaki **ARC-4 IMU ve otomatik adım → Oynat** yolunu izle. Sağ arka ayak birinci saniyede yükünü kaybeder. Deney, 12 mm yüksekliğindeki enine tümsekte üç çevrim sürer. **IMU ve denge** panelinde **Açı hatalarını göster** seçeneğini aç. İvmeölçer ve jiroskobu birleştiren filtre bu koşuda açı hatasını (RMSE) 0,087°’den 0,017°’ye indirdi.
+
+- **Otomatik adımı karşılaştır** ile aynı denetleyiciyi iki farklı adım boyunda izle. Geçişten sonraki net ilerleme, elle ayarlanan 24 mm adımda **2,90 mm**, araziden seçilen 30 mm adımda **38,43 mm** oldu. Adım boyu koşu başında seçilir.
+- **Geri beslemeyi karşılaştır** ile aynı adımda yalnız denge kontrolünü değiştir. Kapalıyken sensör ölçmeye devam eder. **Sanal IMU** seçeneğini kapatmak, önceki sürümün gerçek gövde açısına dayanan hesabına döner.
+
+| Otomatik adım, dört zemin × dört arıza | Geri besleme kapalı | Geri besleme açık |
+| --- | ---: | ---: |
+| Dokuz adım attı ve her çevrimde ilerledi | 16/16 | 16/16 |
+| Geçişten sonra sürekli en az iki ayak yükteydi | 6/16 | 16/16 |
+| Arızadan itibaren en büyük eğilme, koşu ortalaması | 9,11° | 8,32° |
+| Geçişten sonra net ilerleme, koşu ortalaması | 74,39 mm | 68,72 mm |
+
+Geri besleme, geçiş dahil en büyük eğilmeyi 16 koşuda da azalttı. Yalnız geçişten sonraki yürüyüşe bakıldığında iki koşuda tepe eğim arttı. Geçişte bütün ayakların yüksüz kaldığı süre 22–76 ms oldu. Deney tarayıcıdaki simülasyona aittir. Sanal ivmeölçer yalnızca yerçekimi yönünü kullanır. Donanım doğrulaması yapılmadı.
+
+[Model ve sonuçlar](docs/IMU.md) · [48 karşılaştırma koşusu](examples/feedback-4.csv) · [36 mm sabit adım](examples/feedback-long.csv) · [18 gürültü deneyi](examples/feedback-noise.csv)
 
 ## ARC-4 motor sınırlarıyla yürüyebiliyor mu?
 

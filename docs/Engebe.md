@@ -51,4 +51,6 @@ Bu dosyanın her satırı bir koşunun özetidir. Tarayıcıdaki **Fizik CSV’s
 
 ## Sınırlar
 
+Bu bölüm **Engebe** deneyini anlatır. ARC-4 arızasında [IMU ve otomatik adım](IMU.md) ayrıca etkinleştirilebilir.
+
 Model yüzey yüksekliğini gecikmesiz ve hatasız bilir. Yatay adım yolu önceden programlanır. Ayaklar yüksekliklerini bağımsız ayarlar. Basılacak farklı bir yatay nokta arama, engelin çevresinden dolaşma, yön değiştirme ve sensör gürültüsü kapsam dışındadır. Gövde homojen bir kutu, bacaklar kütlesiz kabul edilir. Deney tarayıcıda çalışır. Unity’deki statik yük paneli ve gerçek donanım için ayrı doğrulama gerekir.

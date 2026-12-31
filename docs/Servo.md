@@ -2,6 +2,8 @@
 
 **Bir ayağa verilen komutla ayağın gerçekten ulaştığı yer arasındaki fark yürüyüşü nasıl etkiliyor?** Bu deney, [v0.7 üç ayaklı yürüyüşünü](UcAyak.md) hız ve ivmesi sınırlı eklemlerde sınar. Model, belirli bir motor üzerinde kalibre edilmemiştir.
 
+Bu sayfadaki v0.8 koşularında sanal IMU ve otomatik adım kapalıdır. Aynı motor modeliyle gürültülü sensör ölçümünü kullanmak için [v0.9 deneyini](IMU.md) aç.
+
 ## Deneyi tekrarla
 
 1. [ThemyArc.html](../ThemyArc.html) dosyasını tarayıcıda aç. İlk ekrandan **ARC-4 servo ve enerji deneyi** seçeneğine gir. Varsayılan deney bir çevrimdir. Tablolar için **Geçişten sonraki yürüyüş → 3 çevrim** seç.

@@ -1,0 +1,220 @@
+// Unity 6 • Built-in 3D. Boş sahnede boş nesneye ekleyip Play'e bas.
+// Alternatif başlangıç menüsü Tools > ThemyArc > Demo Sahnesi Oluştur.
+// Panel, IMGUI kullanır. Harici giriş paketi ve motor sürücüsü gerekmez.
+using UnityEngine;
+
+[DisallowMultipleComponent]
+public sealed class ThemyArcDemo : MonoBehaviour
+{
+    [SerializeField] Camera view;
+    [SerializeField] Light keyLight;
+    [SerializeField] Light fillLight;
+    [SerializeField] ThemyArcGait initial = ThemyArcGait.Default;
+
+    static readonly int[] Counts = { 1, 2, 4, 8 };
+    static readonly string[] Titles = { "Tek bacak tezgâhı", "İki ayaklı robot", "Dört ayaklı örümcek", "Sekiz ayaklı örümcek" };
+    static readonly Color Mint = new Color32(88, 232, 203, 255);
+    static readonly Color Gold = new Color32(255, 185, 76, 255);
+    static readonly Color Sky = new Color32(176, 200, 217, 255);
+    static readonly Color Panel = new Color32(14, 24, 36, 255);
+    static readonly Color Control = new Color32(34, 54, 74, 255);
+    static readonly Color Alert = new Color32(255, 114, 105, 255);
+    const float Width = 292, Inner = Width - 40;
+    int mode = 2;
+    float height = 160, travel = 60, lift = 30, fraction = 0.6f, period = 4;
+    float upper = 100, lower = 100;
+    float azimuth = -32, elevation = 25, zoom = 1, phase;
+    bool playing = true;
+    ThemyArcModel model;
+    GUIStyle textStyle, buttonStyle;
+    float UIScale => Mathf.Max(0.1f, Mathf.Min(1.6f, Mathf.Min(Screen.width / 735f, Screen.height / 792f)));
+
+    // Menü ve tek bileşenli kurulum aynı sahne hazırlığını kullanır.
+    public void PrepareStage()
+    {
+        if (view == null)
+        {
+            view = Camera.main;
+            if (view == null)
+            {
+                view = new GameObject("ThemyArc Camera").AddComponent<Camera>();
+                view.tag = "MainCamera";
+                view.transform.SetParent(transform, false);
+            }
+        }
+        view.clearFlags = CameraClearFlags.SolidColor;
+        view.backgroundColor = new Color32(17, 30, 44, 255);
+        view.orthographic = true;
+        view.nearClipPlane = 0.01f;
+        view.farClipPlane = 5f;
+        if (keyLight == null)
+            keyLight = Lamp("Ana ışık", new Vector3(52, -35, 0), new Color(1f, 0.93f, 0.83f), 1.12f);
+        if (fillLight == null)
+            fillLight = Lamp("Dolgu", new Vector3(24, 145, 0), new Color(0.62f, 0.84f, 1f), 0.78f);
+        Aim();
+    }
+
+    Light Lamp(string title, Vector3 rotation, Color tint, float intensity)
+    {
+        var lamp = new GameObject(title).AddComponent<Light>();
+        lamp.transform.SetParent(transform, false);
+        lamp.transform.localRotation = Quaternion.Euler(rotation);
+        lamp.type = LightType.Directional;
+        lamp.color = tint;
+        lamp.intensity = intensity;
+        return lamp;
+    }
+
+    public void SetInitialGait(ThemyArcGait profile)
+    {
+        string error = profile.ValidationError();
+        if (error != null) throw new System.ArgumentException(error);
+        initial = profile;
+        mode = System.Array.IndexOf(Counts, (int)initial.count);
+        ResetMotion();
+    }
+
+    void ResetMotion()
+    {
+        height = initial.height; travel = initial.travel; lift = initial.lift;
+        fraction = initial.duty; period = initial.period;
+        upper = initial.upper; lower = initial.lower;
+    }
+
+    void Start()
+    {
+        if (initial.ValidationError() != null)
+        {
+            Debug.LogWarning("Geçersiz başlangıç profili. Varsayılan ölçüler kullanılacak.");
+            initial = ThemyArcGait.Default;
+        }
+        SetInitialGait(initial);
+        PrepareStage();
+        SelectMode(mode);
+    }
+
+    void SelectMode(int next)
+    {
+        model?.Dispose();
+        mode = next;
+        model = new ThemyArcModel(transform, Counts[mode]);
+        model.Draw(phase, height, travel, lift, fraction, upper, lower);
+        Aim();
+    }
+
+    void OnDestroy()
+    {
+        model?.Dispose();
+        model = null;
+    }
+
+    void Update()
+    {
+        if (playing) phase = Mathf.Repeat(phase + Time.deltaTime / period, 1f);
+        model.Draw(phase, height, travel, lift, fraction, upper, lower);
+        Aim();
+    }
+
+    void Aim()
+    {
+        float left = Width * UIScale / Mathf.Max(Screen.width, 1);
+        view.rect = new Rect(left, 0f, 1f - left, 1f);
+        float ratio = Mathf.Max(1, Screen.width * (1 - left)) / Mathf.Max(Screen.height, 1);
+        view.aspect = ratio;
+        float radius = mode == 0 ? 0.165f : mode == 1 ? 0.158f : mode == 2 ? 0.24f : 0.30f;
+        view.orthographicSize = radius * Mathf.Max(1f, 1f / ratio) / zoom;
+        Quaternion rotation = transform.rotation * Quaternion.Euler(elevation, azimuth, 0f);
+        Vector3 focus = transform.position + transform.up * (mode == 0 ? 0.12f : height * 0.00052f);
+        view.transform.SetPositionAndRotation(focus + rotation * Vector3.back, rotation);
+    }
+
+    static void Fill(Rect rect, Color color)
+    {
+        var old = GUI.color;
+        GUI.color = color;
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = old;
+    }
+
+    void Label(float x, float y, float w, string value, Color color, int size = 13, bool right = false)
+    {
+        textStyle.fontSize = size;
+        textStyle.alignment = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+        textStyle.normal.textColor = color;
+        GUI.Label(new Rect(x, y, w, 25f), value, textStyle);
+    }
+
+    bool Button(float x, float y, float width, string text, bool on = false)
+    {
+        Rect rect = new Rect(x, y, width, 30f);
+        Fill(rect, on ? Mint : Control);
+        buttonStyle.normal.textColor = on ? Panel : Color.white;
+        GUI.Label(rect, text, buttonStyle);
+        return GUI.Button(rect, GUIContent.none, GUIStyle.none);
+    }
+
+    float Slider(float y, string title, float value, float min, float max, string reading)
+    {
+        Label(20, y, 146, title, Sky);
+        Label(166, y, 106, reading, Color.white, 13, true);
+        return GUI.HorizontalSlider(new Rect(20, y + 26, Inner, 18), value, min, max);
+    }
+
+    void OnGUI()
+    {
+        if (model == null) return;
+        if (textStyle == null)
+        {
+            textStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Normal };
+            buttonStyle = new GUIStyle(GUI.skin.label)
+                { alignment = TextAnchor.MiddleCenter, fontSize = 13, fontStyle = FontStyle.Bold };
+        }
+        var previous = GUI.matrix;
+        float scale = UIScale;
+        GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+        Fill(new Rect(0, 0, Width, Screen.height / scale + 1), Panel);
+        Label(20, 15, 155, "THEMYARC", Mint, 21);
+        Label(166, 15, 106, "KİNEMATİK", Sky, 11, true);
+        Label(20, 44, Inner, Titles[mode], Color.white, 17);
+        for (int i = 0; i < Counts.Length; i++)
+            if (Button(20 + i * 64f, 78, 60, Counts[i].ToString(), i == mode) && i != mode)
+                SelectMode(i);
+
+        if (Button(20, 118, 122, playing ? "Duraklat" : "Yürüt", playing)) playing = !playing;
+        if (Button(150, 118, 122, "Sıfırla"))
+        {
+            phase = 0f; playing = false;
+            ResetMotion();
+            azimuth = -32; elevation = 25; zoom = 1;
+        }
+
+        float manual = Slider(153, "Çevrim fazı", phase, 0f, 1f, $"{phase:F3}");
+        if (Mathf.Abs(manual - phase) > 0.000001f) { phase = manual; playing = false; }
+        period = Slider(195, "Çevrim süresi", period, 0.1f, 15f, $"{period:F2} s");
+        height = Slider(237, "Kalça yüksekliği", height, 110f, 215f, $"{height:F0} mm");
+        travel = Slider(279, "Yatay mesafe", travel, 10f, 100f, $"{travel:F0} mm");
+        lift = Slider(321, "Ayak kaldırma", lift, 5f, 65f, $"{lift:F0} mm");
+        fraction = Slider(363, "Basış oranı", fraction, 0.01f, 0.99f, $"%{fraction * 100:F0}");
+        upper = Slider(405, "Üst kol", upper, 65f, 145f, $"{upper:F1} mm");
+        lower = Slider(447, "Alt kol", lower, 65f, 145f, $"{lower:F1} mm");
+        Fill(new Rect(20, 495, Inner, 1), Control);
+        azimuth = Slider(500, "Kamera dönüşü", azimuth, -180f, 180f, $"{azimuth:F0}°");
+        elevation = Slider(542, "Kamera eğimi", elevation, 0f, 89f, $"{elevation:F0}°");
+        zoom = Slider(584, "Yakınlaştırma", zoom, 0.6f, 2f, $"{zoom:F2}×");
+
+        var leg = model.First;
+        int raised = Counts[mode] - model.ErrorCount - model.ContactCount;
+        Label(20, 632, 128, $"Basış  {model.ContactCount}", Gold, 14);
+        Label(148, 632, 124, $"Salınım  {raised}", Mint, 14, true);
+        Label(20, 657, Inner, "Bacak 1    /    Yatay • Kalça • Diz", Sky, 12);
+        Label(20, 678, Inner, !leg.reachable ? "Hedef erişim dışında" :
+            $"{leg.yaw * Mathf.Rad2Deg:F1}°     {leg.pitch * Mathf.Rad2Deg:F1}°     {leg.bend * Mathf.Rad2Deg:F1}°",
+            leg.reachable ? Color.white : Alert, 15);
+        bool valid = model.ErrorCount == 0;
+        Label(20, 707, Inner, valid ? "Anlık hedefler erişilebilir" :
+            $"{model.ErrorCount} hedef erişim dışında", valid ? Mint : Alert, 14);
+        Label(20, 742, Inner, "Izgara 50 mm  •  Sabit gövde", Sky, 12);
+        Label(20, 761, Inner, "Denge ve yük hesabı içermez.", Sky, 12);
+        GUI.matrix = previous;
+    }
+}

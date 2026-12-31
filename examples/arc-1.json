@@ -1,0 +1,11 @@
+{
+  "schema": "ThemyArc/1",
+  "count": 1,
+  "period": 4,
+  "duty": 0.6,
+  "height": 160,
+  "travel": 60,
+  "lift": 30,
+  "upper": 100,
+  "lower": 100
+}

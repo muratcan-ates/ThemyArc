@@ -1,0 +1,24 @@
+# Unity-generated data
+[Uu]nity/[Ll]ibrary/
+[Uu]nity/[Tt]emp/
+[Uu]nity/[Oo]bj/
+[Uu]nity/[Bb]uild*/
+[Uu]nity/[Ll]ogs/
+[Uu]nity/[Uu]ser[Ss]ettings/
+[Uu]nity/[Mm]emoryCaptures/
+[Uu]nity/[Rr]ecordings/
+*.csproj
+*.sln
+*.user
+.vs/
+.vscode/
+.idea/
+__pycache__/
+node_modules/
+.DS_Store
+# Local test clips and exported measurements
+*.mp4
+*.webm
+*.mov
+*.avi
+ThemyArc-*.csv

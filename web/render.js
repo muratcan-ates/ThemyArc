@@ -73,7 +73,7 @@ function createStage(canvas,back) {
   tube(pt(.72),pt(.78),r*.72,r*.69,tip,8,.393);
   tube(pt(.79),pt(.90),r*.69,r*.6,metal,8,.393);
  }
- function body(n,h){
+ function body(n,h,stand){
   const size=n===8?184:n===4?124:n===2?66:50,wide=n>=4?78:n===2?67:22;
   slab([0,h,0],size,26,wide,11,rubber);
   slab([0,h+11,0],size*.96,5,wide*.97,9,teal);
@@ -82,7 +82,7 @@ function createStage(canvas,back) {
   for(let j=0;j<5;j++)slab([(j-2)*size*.084,h+27,0],size*.042,2,wide*.32,1,dark);
   slab([size*.491,h+1,0],9,17,wide*.62,3,dark);
   for(let s of [-1,1])tube([size*.50,h+2,wide*.16*s],[size*.5+6,h+2,wide*.16*s],4.7,4.25,teal,12);
-  if(n===1){
+  if(n===1&&stand){
    slab([-59,8,-34],32,16,52,3,metal);
    slab([-59,h*.5,-34],12,h,14,2,metal);slab([-31,h,-34],73,13,14,2,metal);slab([0,h,-26],18,13,22,2,metal)
   }
@@ -104,13 +104,27 @@ function createStage(canvas,back) {
    bg.setTransform(dpr,0,0,dpr,0,0);bg.clearRect(0,0,W,H);
    const a=yaw*Math.PI/180,b=elev*Math.PI/180;
    side=[Math.cos(a),0,-Math.sin(a)];eye=[Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)];up=cross(eye,side);
-   center=[n===1?-20:0,C.height*.5+13,0];
-   const r=[0,94,111,0,194,0,0,0,232][n];
-   K=zoom*Math.min(W/(2*r+30),(H-58)/((C.height+60)*Math.cos(b)+2*r*Math.sin(b)+12));
+   const flight=state.dynamic;
+   // Fizik kipinde gövdeyi yerel merkezde tutup dünya ızgarasını kaydır.
+   const x=flight?.x??0;
+   const visibleY=flight?.ceiling??C.height;
+   center=[flight?flight.focusX-x:(n===1?-20:0),visibleY*.5+13+(flight?.rise??0),0];
+   const r=[0,94,111,0,194,0,0,0,232][n]+(flight?.span??0)*.5;
+   K=zoom*Math.min(W/(2*r+30),(H-58)/((visibleY+60)*Math.cos(b)+2*r*Math.sin(b)+12));
    cursor=0;
-   for(let i=-16;i<=16;i++){
-     const k=i*40,stroke=i===0?'#365369':'#213b50';
-     line([[k,0,-640],[k,0,640]],stroke,.85);line([[-640,0,k],[640,0,k]],stroke,.85)
+   const extent=flight?Math.max(640,Math.ceil(0.7*W/K/40)*40+400):640;
+   for(let i=-extent/40;i<=extent/40;i++){
+     const k=i*40,worldX=k-x%40;
+     line([[worldX,0,-extent],[worldX,0,extent]],Math.abs(worldX+x)<1e-5?'#66899a':'#213b50',.85);
+     line([[-extent,0,k],[extent,0,k]],i===0?'#365369':'#213b50',.85);
+   }
+   if(flight){
+     const path=flight.trace.map(([px,py])=>[px-x,py,0]);
+     line(path,'#ffd597bd',1.65,[4,5]);
+     for(const mark of flight.marks){
+       const q=mark-x;
+       line([[q,0,-180],[q,0,180]],'#96c5d3aa',1.6,[5,6]);
+     }
    }
    for(let i=4;i>=0;i--)shadow([0,0,0],(n>2?116:61)+i*9,(n>2?78:47)+i*6,'rgba(0,7,16,.11)');
    return true;
@@ -139,12 +153,12 @@ function createStage(canvas,back) {
   if(!setup(state))return;
   const {n,C,selected,tracks}=state;
   if(support)footprint(support,com);
-  body(n,C.height);
+  body(n,C.height,!state.dynamic);
   for(let s of pose){
    const v=[-s.az,0,s.ax],ac=s.i===selected?gold:teal;
-   const color=s.valid?s.down?teal:gold:'#ff605d';
+   const color=s.valid&&!s.load?.limited?s.down?teal:gold:'#ff605d';
    shadow(s.foot,14,14,s.down?'#051623c4':'#0716236b');
-   if(tracks||s.i===selected){
+   if(!state.dynamic&&(tracks||s.i===selected)){
     const curve=TAmodel.footPath(n,s.i,C);
     line(curve,s.i===selected?'#ffbf68':'#69b5bd85',s.i===selected?2:1.1);
    }
@@ -156,6 +170,16 @@ function createStage(canvas,back) {
     beam(s.knee,s.foot,7.8,s.i===selected?'#e59747':'#87b5bf',ac);
    }else line([s.hip,s.foot],'#ff7363',2,[4,4]);
    const p=s.foot;
+   if(s.load?.fy>0){
+     const factor=state.dynamic.forceScale;
+     const origin=plus(p,Y,4);
+     const end=plus(origin,[s.load.fx,s.load.fy,0],factor);
+     const axis=unit(minus(end,origin)),len=Math.hypot(s.load.fx,s.load.fy)*factor;
+     const tip=plus(end,axis,-Math.min(len*.45,11));
+     const tint=s.load.limited?'#ff7257':'#46ffe0';
+     tube(origin,tip,1.55,1.55,tint,6);
+     tube(tip,end,Math.min(4.6,len*.18),.01,tint,8);
+   }
    if(n===2){slab(plus(p,Y,4),46,8,24,4,metal);slab(plus(p,Y,2),47,4,25,5,color)}
    else{tube(p,plus(p,Y,6),9,8,color,12);tube(plus(p,Y,6),plus(p,Y,13),8,5,rubber,10)}
   }

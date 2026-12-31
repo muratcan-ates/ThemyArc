@@ -50,7 +50,10 @@ sealed class Verify
             {
                 var s = ThemyArcKinematics.Evaluate((int)p.count, i, k / 400f,
                     p.height, p.travel, p.lift, p.duty, p.upper, p.lower, p.Pattern);
+                // Aynı geometrinin ileri, geri ve düşey kuvvet altında işaretli momenti.
+                var m = s.reachable ? ThemyArcLoads.Torques(s, i % 2 == 0 ? 4.5f : -3.75f, 9.81f) : default;
                 poses.Add(new {
+                    loads = new[] { m.hip, m.knee, m.yaw, m.peak },
                     s.stance, s.reachable, foot = new[] { s.foot.x, s.foot.y, s.foot.z },
                     angles = new[] { s.yaw, s.pitch, s.bend }
                 });
@@ -66,6 +69,7 @@ sealed class Verify
         typeof(ThemyArcScene).GetMethod("ValidateLegs",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static).Invoke(null,null);
 #endif
         ProfileTests.Run();
+        LoadTests.Run();
         CheckWaveOrder(new[] { 0, 2, 3, 1 });
         CheckWaveOrder(new[] { 0, 2, 4, 6, 7, 5, 3, 1 });
         RejectOffset(1, 0, Pattern.Wave);

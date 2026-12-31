@@ -1,5 +1,7 @@
 # ThemyArc • Tasarım kararları
 
+[Fizik sekmesinin denklemleri ve sınırları](Fizik.md) gövde hareketi ile iniş temasını açıklar. Aşağıdaki geometrik karşılaştırmada gövde sabittir.
+
 ## Bir bacağı dört düzene taşımak
 
 Tablodaki düzenler bu prototip için seçilmiş örneklerdir. Yürüyüşlerin doğadaki hareketi bire bir temsil ettiği varsayılmıyor.

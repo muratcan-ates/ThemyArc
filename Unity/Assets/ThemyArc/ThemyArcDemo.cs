@@ -26,10 +26,12 @@ public sealed class ThemyArcDemo : MonoBehaviour
     float height = 160, travel = 60, lift = 30, fraction = 0.6f, period = 4;
     float upper = 100, lower = 100;
     float azimuth = -32, elevation = 25, zoom = 1, phase;
-    bool playing = true;
+    const float DefaultMass = 1f, DefaultLimit = 1.2f;
+    float mass = DefaultMass, torqueLimit = DefaultLimit;
+    bool playing = true, loadPanel;
     ThemyArcModel model;
     GUIStyle textStyle, buttonStyle;
-    float UIScale => Mathf.Max(0.1f, Mathf.Min(1.6f, Mathf.Min(Screen.width / 735f, Screen.height / 792f)));
+    float UIScale => Mathf.Max(0.1f, Mathf.Min(1.6f, Mathf.Min(Screen.width / 735f, Screen.height / 836f)));
 
     // Menü ve tek bileşenli kurulum aynı sahne hazırlığını kullanır.
     public void PrepareStage()
@@ -166,6 +168,45 @@ public sealed class ThemyArcDemo : MonoBehaviour
         return GUI.HorizontalSlider(new Rect(20, y + 26, Inner, 18), value, min, max);
     }
 
+    static string MissingLoad(ThemyArcLoads.Status status)
+    {
+        switch (status)
+        {
+            case ThemyArcLoads.Status.NoContacts: return "Havada • Basan ayak yok";
+            case ThemyArcLoads.Status.Unreachable: return "Hedef erişim dışında";
+            case ThemyArcLoads.Status.BelowGround: return "Diz zeminin altında";
+            default: return "Bekleniyor";
+        }
+    }
+
+    void LoadControls()
+    {
+        mass = Slider(235, "Gövde kütlesi", mass, 0.5f, 5f, $"{mass:F2} kg");
+        torqueLimit = Slider(277, "Eklem sınırı", torqueLimit, 0.05f, 4f, $"{torqueLimit:F2} N·m");
+        var load = model.StaticLoad(mass);
+        Label(20, 322, Inner, "Statik tahmin • Eşit düşey yük", Sky, 14);
+        if (load.status == ThemyArcLoads.Status.Ready)
+        {
+            var m = load.moments;
+            float fractionUsed = m.peak / torqueLimit;
+            Color color = fractionUsed > 1 ? Alert : Mint;
+            Label(20, 348, Inner, $"Ayak başına {load.normal:F2} N • {load.contacts} temas", Color.white);
+            Label(20, 374, Inner, $"En yüksek tork • Bacak {load.leg + 1}", Sky);
+            Label(20, 398, Inner, $"Kalça {Mathf.Abs(m.hip):F3}  •  Diz {Mathf.Abs(m.knee):F3} N·m", Color.white);
+            Fill(new Rect(20, 431, Inner, 6), Control);
+            Fill(new Rect(20, 431, Inner * Mathf.Min(1, fractionUsed), 6), color);
+            string state = fractionUsed > 1 ? "Sınır aşıldı" : "Sınır kullanımı";
+            Label(20, 441, Inner, $"{state}  %{fractionUsed * 100:F1}", color, 14);
+        }
+        else
+        {
+            Label(20, 350, Inner, "Tork tahmini yapılamadı", Gold, 14);
+            Label(20, 375, Inner, MissingLoad(load.status), Color.white);
+        }
+        Label(20, 479, Inner, "g = 9,81 m/s² • Ayak yükleri düşey.", Sky, 12);
+        Label(20, 501, Inner, "İvme ve gövde dengesi hesaplanmaz.", Sky, 12);
+    }
+
     void OnGUI()
     {
         if (model == null) return;
@@ -192,41 +233,55 @@ public sealed class ThemyArcDemo : MonoBehaviour
             phase = 0f; playing = false;
             ResetMotion();
             azimuth = -32; elevation = 25; zoom = 1;
+            mass = DefaultMass; torqueLimit = DefaultLimit;
         }
 
         float manual = Slider(153, "Çevrim fazı", phase, 0f, 1f, $"{phase:F3}");
         if (Mathf.Abs(manual - phase) > 0.000001f) { phase = manual; playing = false; }
-        period = Slider(195, "Çevrim süresi", period, 0.1f, 15f, $"{period:F2} s");
-        height = Slider(237, "Kalça yüksekliği", height, 110f, 215f, $"{height:F0} mm");
-        travel = Slider(279, "Yatay mesafe", travel, 10f, 100f, $"{travel:F0} mm");
-        lift = Slider(321, "Ayak kaldırma", lift, 5f, 65f, $"{lift:F0} mm");
-        fraction = Slider(363, "Basış oranı", fraction, 0.01f, 0.99f, $"%{fraction * 100:0.##}");
-        upper = Slider(405, "Üst kol", upper, 65f, 145f, $"{upper:F1} mm");
-        lower = Slider(447, "Alt kol", lower, 65f, 145f, $"{lower:F1} mm");
-        Fill(new Rect(20, 495, Inner, 1), Control);
-        azimuth = Slider(500, "Kamera dönüşü", azimuth, -180f, 180f, $"{azimuth:F0}°");
-        elevation = Slider(542, "Kamera eğimi", elevation, 0f, 89f, $"{elevation:F0}°");
-        zoom = Slider(584, "Yakınlaştırma", zoom, 0.6f, 2f, $"{zoom:F2}×");
+        if (Button(20, 198, 122, "Hareket", !loadPanel)) loadPanel = false;
+        if (Button(150, 198, 122, "Statik yük", loadPanel)) loadPanel = true;
+        if (loadPanel) LoadControls();
+        else
+        {
+            period = Slider(235, "Çevrim süresi", period, 0.1f, 15f, $"{period:F2} s");
+            height = Slider(277, "Kalça yüksekliği", height, 110f, 215f, $"{height:F0} mm");
+            travel = Slider(319, "Yatay mesafe", travel, 10f, 100f, $"{travel:F0} mm");
+            lift = Slider(361, "Ayak kaldırma", lift, 5f, 65f, $"{lift:F0} mm");
+            fraction = Slider(403, "Basış oranı", fraction, 0.01f, 0.99f, $"%{fraction * 100:0.##}");
+            upper = Slider(445, "Üst kol", upper, 65f, 145f, $"{upper:F1} mm");
+            lower = Slider(487, "Alt kol", lower, 65f, 145f, $"{lower:F1} mm");
+        }
+        Fill(new Rect(20, 535, Inner, 1), Control);
+        azimuth = Slider(540, "Kamera dönüşü", azimuth, -180f, 180f, $"{azimuth:F0}°");
+        elevation = Slider(582, "Kamera eğimi", elevation, 0f, 89f, $"{elevation:F0}°");
+        zoom = Slider(624, "Yakınlaştırma", zoom, 0.6f, 2f, $"{zoom:F2}×");
 
         var leg = model.First;
         int raised = Counts[mode] - model.ErrorCount - model.ContactCount;
-        Label(20, 632, 128, $"Basış  {model.ContactCount}", Mint, 14);
-        Label(148, 632, 124, $"Salınım  {raised}", Gold, 14, true);
-        Label(20, 657, Inner, "Bacak 1    /    Yatay • Kalça • Diz", Sky, 12);
-        Label(20, 678, Inner, !leg.reachable ? "Hedef erişim dışında" :
+        Label(20, 672, 128, $"Basış  {model.ContactCount}", Mint, 14);
+        Label(148, 672, 124, $"Salınım  {raised}", Gold, 14, true);
+        Label(20, 697, Inner, "Bacak 1    /    Yatay • Kalça • Diz", Sky, 12);
+        Label(20, 718, Inner, !leg.reachable ? "Hedef erişim dışında" :
             $"{leg.yaw * Mathf.Rad2Deg:F1}°     {leg.pitch * Mathf.Rad2Deg:F1}°     {leg.bend * Mathf.Rad2Deg:F1}°",
             leg.reachable ? Color.white : Alert, 15);
         bool valid = model.ErrorCount == 0 && model.LowKnees == 0;
         string status = model.ErrorCount > 0 ? $"{model.ErrorCount} hedef erişim dışında"
             : model.LowKnees > 0 ? $"{model.LowKnees} diz zeminin altında" : "Anlık hedefler erişilebilir";
-        Label(20, 707, Inner, status, valid ? Mint : Alert, 14);
+        Label(20, 747, Inner, status, valid ? Mint : Alert, 14);
         if (Counts[mode] >= 4)
         {
-            if (Button(20, 734, 122, "İki grup", pattern == Pattern.Paired)) pattern = Pattern.Paired;
-            if (Button(150, 734, 122, "Dalga", pattern == Pattern.Wave)) pattern = Pattern.Wave;
+            if (Button(20, 774, 122, "İki grup", pattern == Pattern.Paired)) pattern = Pattern.Paired;
+            if (Button(150, 774, 122, "Dalga", pattern == Pattern.Wave)) pattern = Pattern.Wave;
         }
-        else Label(20, 734, Inner, "Sabit gövde", Sky, 12);
-        Label(20, 765, Inner, "Izgara 50 mm  •  Denge ve yük hesabı yok.", Sky, 11);
+        else Label(20, 774, Inner, "Sabit gövde", Sky, 12);
+        var estimate = model.StaticLoad(mass);
+        if (estimate.status == ThemyArcLoads.Status.Ready)
+        {
+            float peak = estimate.moments.peak;
+            Label(20, 805, Inner, $"Statik tork  {peak:F3} / {torqueLimit:F2} N·m",
+                  peak > torqueLimit ? Alert : Sky, 13);
+        }
+        else Label(20, 805, Inner, "Statik tork yok • " + MissingLoad(estimate.status), Gold, 11);
         GUI.matrix = previous;
     }
 }

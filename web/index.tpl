@@ -16,8 +16,8 @@
 @media(max-width:790px){.comp-grid{grid-template-columns:1fr;gap:10px}.compare{padding:14px}.comp-row{padding:12px}.comp-row .t-row{gap:5px}.t-actions{gap:6px}.t-actions button{padding:7px 10px}.compare>.t-row{gap:5px}.compare .t-actions{display:flex;justify-content:space-between}.t-slider .t-row{flex-wrap:wrap}}
 @media(max-width:420px){.t-head .t-actions{display:grid;width:100%;grid-template-columns:1fr 1fr}.t-actions button{min-height:40px}.cam{gap:3px}.controls{grid-template-columns:1fr}}
 </style></head><body>
-<header class="top"><div class="shell"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" stroke="#00796e" stroke-width="2.6" stroke-linejoin="round" fill="none"><path d="M3 28L18 7L33 28M18 5V32"/><path d="M4 28Q18 18 32 28" stroke="#b56224"/></svg>ThemyArc<span>0.2.0</span></div>
-<nav class="nav" aria-label="Çalışma alanı"><button data-tab="sim" aria-pressed="true">3B model</button><button data-tab="one">Tek bacak</button><button data-tab="video">Video ölçümü</button><button data-tab="boost">Nitro</button><button data-tab="notes">Araştırma</button></nav></div></header>
+<header class="top"><div class="shell"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" stroke="#00796e" stroke-width="2.6" stroke-linejoin="round" fill="none"><path d="M3 28L18 7L33 28M18 5V32"/><path d="M4 28Q18 18 32 28" stroke="#b56224"/></svg>ThemyArc<span>0.3.0</span></div>
+<nav class="nav" aria-label="Çalışma alanı"><button data-tab="sim" aria-pressed="true">3B model</button><button data-tab="physics">Fizik</button><button data-tab="one">Tek bacak</button><button data-tab="video">Video ölçümü</button><button data-tab="boost">Nitro</button><button data-tab="notes">Araştırma</button></nav></div></header>
 <main class="shell"><noscript>Deneyler için JavaScript etkin olmalı.</noscript>
 <section id="sim">
 <div class="t-row t-head"><div><h1>Yürüyüş laboratuvarı</h1><p>Modeli sürükleyerek döndür. Bir adımı durdurup eklem açılarını incele.</p></div><div class="t-actions"><button id="resetAll" class="t-btn">Sıfırla</button><input id="profile" type="file" accept=".json,application/json" hidden><button class="t-btn" id="loadProfile">JSON aç</button><button class="t-btn" id="gaitFile">Unity için JSON</button><button class="t-btn" id="csvAll">CSV indir ↓</button></div></div>
@@ -51,7 +51,7 @@
 </div>
 <p class="t-small">Kritik anı 3B modelde açmak için çubuğun altındaki bağlantıya bas. Önce erişim hatasını, ardından alan kaybını arıyoruz. İkisi de yoksa merkezin kenarlara göre en düşük marjını gösteriyoruz. Negatif değer, merkezin alan dışında kaldığı anlamına gelir.</p>
 </section>
-<div class="t-card gait-bars"><div class="t-row"><h2>Bacakların zamanlaması</h2><div class="keys"><span>Basış</span><span>Salınım</span></div></div><div class="gait-list" id="bars"></div>
+<div class="t-card gait-bars"><div class="t-row"><h2>Bacakların zamanlaması</h2><button id="walkNow" class="t-btn">Bu yürüyüşü fizikte dene →</button><div class="keys"><span>Basış</span><span>Salınım</span></div></div><div class="gait-list" id="bars"></div>
 <p class="t-small">Bir sıra seçerek ilgili bacağı turuncu renkle izle. Ön sıra 1’dir. Gövde sabittir. Çizgiler planlanan evreleri gösterir, gerçek zemin temasını ölçmez.</p></div>
 <article class="t-card labtext jumpgrid">
 <div>
@@ -71,11 +71,13 @@
 <g font-size="14" fill="#deecee"><text x="20" y="26">ÜSTTEN</text><text text-anchor="end" x="471" y="26">İleri →</text><text x="20" y="343">+ Kütle merkezi</text></g></svg></div>
 </article>
 </section>
+<section id="physics" hidden>@@PHYSICS@@</section>
 <section id="one" hidden><iframe id="single" class="legbox" title="Tek bacak açı ve tork hesabı"></iframe></section>
 <section id="video" hidden><div class="t-head"><h1>Görüntüden yürüyüşe</h1><p>Bir adımın zamanlamasını ölç, ardından 3B modelde dene.</p></div>@@VIDEO@@</section>
 <section id="boost" hidden><div class="t-head"><h1>Nitro deneyi</h1><p>Enerjiyi biriktir, kısa sürede aktar ve ideal uçuş mesafesinin hangi koşullarda değiştiğini gör.</p></div>
 <script>@@LAUNCH@@</script>
 @@BOOST@@
+<div class="t-row ph-launch"><p>Kısa salımın hızını ve açısını kullanarak ilk temas yükünü incele.</p><button id="landNow" class="t-btn t-primary">İnişi simüle et →</button></div>
 <article class="t-card labtext jumpgrid"><div><h3>Kalkış açısı mesafeyi nasıl değiştirir?</h3><p>Aynı kullanılabilir enerjinin bu kez tamamını kalkış anındaki harekete ayırıyoruz. Hava direnci yok, iniş ve kalkış aynı yükseklikte. Bu hesap motorlu bir robot için menzil garantisi vermez.</p>
 <label class="jump-controls"><span class="t-row"><b>Kalkış açısı</b><output id="angVal"></output></span><input type="range" id="ang" min="5" max="85" value="45"></label>
 <div class="jumpvals" id="dist"></div><p id="jumpinfo"></p><p><a target="_blank" rel="noopener" href="https://openstax.org/books/physics/pages/5-key-equations">Eğik atış bağıntıları</a></p></div>
@@ -85,11 +87,17 @@
 <div class="research">
 @@NOTES@@
 </div></section>
-<footer class="footnote"><span>ThemyArc · ARC-01</span><span>Kinematik ve enerji modeli · Motor komutu üretmez</span></footer></main>
-<script>@@MOTION@@
-@@SUPPORT@@
+<footer class="footnote"><span>ThemyArc · ARC-01</span><span>Kinematik, kuvvet ve enerji · Motor komutu üretmez</span></footer></main>
+<script id="ta-solvers">
+@@MOTION@@
+@@LOADS@@
+@@WALK@@
+@@LANDING@@
+</script>
+<script>@@SUPPORT@@
 @@PROFILES@@
 @@RENDER@@
+@@PHYSICSJS@@
 const singleDocument=@@SINGLE@@;
 @@APP@@
 </script></body></html>

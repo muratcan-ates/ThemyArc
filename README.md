@@ -1,4 +1,4 @@
-# ThemyArc 0.2.0
+# ThemyArc 0.3.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
@@ -6,7 +6,19 @@
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
 
-## İlk deney • Sekiz bacakla yürüyüş
+## Fizik • Yürüyüşten inişe
+
+**3B model** sekmesinde bacak sayısını ve yürüyüşü seç. **Fizik** sekmesi bu geometrinin ve zamanlamanın gövde hareketine etkisini hesaplar. İlk deneme için sekiz bacaklı başlangıç ayarlarını kullan.
+
+1. **Fizik → Yürüyüş → Oynat** yolunu izle. Varsayılan 1 kg kütlede bir çevrim 4 saniye sürer ve gövde 108,15 mm ilerler. Yeşil oklar zemin kuvvetini gösterir. Kırmızı ayak bir eklemde tork sınırına ulaşıldığını belirtir.
+2. **Referans al** düğmesine basıp **Sürtünmesiz** koşulunu seç. Yatay kuvvet ve ilerleme sıfıra iner. Grafikte önceki sonuç turuncu kesikli çizgidir. Aynı koşulda yalnız tek değeri değiştirmek için kaydırıcıyı kullan.
+3. **Başlangıç** koşuluna dön ve **Sıçrama ve iniş** kipine geç. 1 J ve 45° ile ilk temas 203,9 ms’de, en yüksek dikey kuvvet 209,4 ms’de görülür. Grafiğin altındaki **İlk temas** ve **En yüksek kuvvet** düğmeleri seni bu iki ana götürür.
+4. **Nitro** sekmesinde gücü veya açıyı değiştirip **İnişi simüle et** düğmesine bas. Kısa salımın net enerjisi, kütlesi ve açısı fizik deneyine geçer. Zemin, yer çekimi ve tork sınırı fizik sekmesindeki değerlerde kalır.
+5. **Fizik CSV’si** seçeneğiyle zaman, gövde konumu, hız, toplam kuvvet ve her bacağın yükünü kaydet. Geçersiz konumda ya da desteğin aşırı sıkıştığı bir yürüyüşte hesap gerekçesiyle durur.
+
+[Hesapların açıklaması, varsayımlar ve örnek ölçümler](docs/Fizik.md) · [Doğrulama komutları](docs/Testler.md)
+
+## Sekiz bacakla yürüyüş
 
 1. **3B model** sekmesinde **Oynat** düğmesine bas. Kamera için modeli sürükle. Zaman çizelgesindeki bir satıra tıklayarak o bacağı turuncu renkle izle.
 2. **İki grup** ve **Dalga** arasında geçiş yap. Aynı ölçülerde hangi ayakların birlikte bastığına bak. Zemindeki beyaz artı, varsayılan kütle merkezinin izdüşümüdür. Yeşil alan merkezi içerir. Turuncu renk sınırı veya dışarıda kalan merkezi gösterir.
@@ -41,6 +53,7 @@ Unity Hub ile [Unity](Unity) klasörünü proje olarak aç. Proje Built-in 3D i�
 
 - **Tools → ThemyArc → Demo Sahnesi Oluştur** yeni sahnede kamera, ışık ve denetleyici oluşturur. **Play** düğmesine basıp **Game** görünümüne geç. Varsayılan Unity sahnesi dört bacakla, web arayüzü sekiz bacakla başlar.
 - **Tools → ThemyArc → JSON ile Demo Oluştur** menüsünden tarayıcıdan indirdiğin profili veya [sekiz bacaklı Dalga örneğini](examples/arc-8-wave.json) seç. Play'e bas. Dört ve sekiz bacakta panelin altından yürüyüş düzenini değiştirebilirsin. Diğer örnekler [examples](examples) klasöründe. Menü mevcut sahneyi kapatmadan önce kaydetme fırsatı verir. Oluşturulan sahneyi saklamak için ayrıca kaydet.
+- **Game → Statik yük** panelinden gövde kütlesi ve tork sınırını değiştir. Ağırlık, o anda basan ayaklara eşit dağıtılır. Panel en yüklü bacağı ve bu bacağın kalça ile diz momentlerini gösterir. Zamana bağlı yürüyüş ve iniş deneyleri tarayıcıdaki **Fizik** sekmesindedir.
 - **Tools → ThemyArc → Kinematiği Doğrula** varsayılan hareketi tarar. Sonucu Console penceresinde izle.
 - Basit yandan görünüş için boş bir sahnede boş bir GameObject oluştur. Üzerine ThemyArcLeg ekle. Scene görünümünde 2D ve Gizmos’u aç, nesneyi seçip F tuşuna bas ve yaklaştır. Inspector’da Phase değerini sürükle.
 
@@ -52,9 +65,9 @@ Unity Hub ile [Unity](Unity) klasörünü proje olarak aç. Proje Built-in 3D i�
 
 ## Modelin sınırı
 
-Bu sürüm sabit gövdeye göre ayak konumlarından eklem açılarını hesaplar. Gerçek zemin kuvvetini, kaymayı, gövde hareketini, dinamik dengeyi, çarpışmayı, ısıyı ve malzeme dayanımını çözmez. Destek alanı görünümü, düz zemindeki noktasal temasların dışbükey zarfını kullanır. Kütle merkezi varsayımsaldır. Özellikle iki bacaklı kipte taban alanı ve bilek denetimi ayrıca modellenmelidir. İnsan kullanımına yönelik bir protez veya dış iskelet yoktur.
+**3B model** gövdeyi sabit tutar ve erişim ile destek alanını inceler. **Fizik** tek kütlenin ileri ve yukarı hareketini hesaplar. Bacakların kendi kütlesi, gövde dönüşü, yana kayma, devrilme, gerçek motor dinamiği ve malzeme dayanımı kapsam dışındadır. Basit temas modeli geometrik olarak mümkün bir adımın gerçek robotta dengeli olacağını kanıtlamaz.
 
-Nitro deneyi enerji ve güç karşılaştırmasıdır. 3B yürüyüşe kuvvet uygulamaz. Sabit güç sınırı ve ideal uçuş hesabı, kalkış mekanizmasını veya iniş yükünü modellemez.
+**Nitro** ideal enerjiyi karşılaştırır. Fizik deneyine aktarıldığında uçuş kalkış anından başlar ve ilk temastan sonraki 1,2 saniyeyi inceler. İtiş mekanizması çözülmez. Varsayılan katsayılar ölçülmüş donanım verisi değildir. Bu proje motor komutu üretmez, insan kullanımına yönelik bir protez veya dış iskelet sunmaz.
 
 ## Kaynaklar ve doğrulama
 
@@ -65,4 +78,4 @@ Nitro deneyi enerji ve güç karşılaştırmasıdır. 3B yürüyüşe kuvvet uy
 
 ## Bir sonraki deney
 
-Tek bacakta aynı dört ayak hedefini kâğıt makette, yandan çizimde ve Unity sahnesinde karşılaştır. Sonra ölçülen kütleleri, gerçek eklem sınırlarını ve taban temasını ayrı bir fizik sahnesinde tanımla. Bu veriler olmadan motor seçimi veya fiziksel sıçrama hedefi belirlenemez.
+Tek bacakta aynı dört ayak hedefini kâğıt makette, yandan çizimde ve Unity sahnesinde karşılaştır. Ardından gövde kütlesini, eklem sınırlarını ve taban temasını ölçerek varsayılan katsayılarla karşılaştır. Bu veriler olmadan motor seçimi veya fiziksel sıçrama hedefi belirlenemez.

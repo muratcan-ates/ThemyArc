@@ -11,7 +11,9 @@ internal sealed class ThemyArcModel
     public int ContactCount { get; private set; }
     public int LowKnees { get; private set; }
     public int ErrorCount { get; private set; }
-    public ThemyArcKinematics.Pose First { get; private set; }
+    readonly ThemyArcKinematics.Pose[] poses;
+    public ThemyArcKinematics.Pose First => poses[0];
+    public ThemyArcLoads.Estimate StaticLoad(float mass) => ThemyArcLoads.StaticLoad(poses, mass);
 
     sealed class Limb
     {
@@ -59,6 +61,7 @@ internal sealed class ThemyArcModel
         chassis = new GameObject("Gövde").transform;
         chassis.SetParent(root, false);
         BuildChassis(count);
+        poses = new ThemyArcKinematics.Pose[count];
         legs = new Limb[count];
         for (int i = 0; i < count; i++) legs[i] = CreateLeg(i, count >= 4);
     }
@@ -168,7 +171,7 @@ internal sealed class ThemyArcModel
         {
             Limb l = legs[i];
             var s = ThemyArcKinematics.Evaluate(legs.Length, i, phase, height, travel, lift, fraction, upper, lower, pattern);
-            if (i == 0) First = s;
+            poses[i] = s;
             if (s.stance && s.reachable) ContactCount++;
             if (!s.reachable) ErrorCount++;
             if (l.mount != null)

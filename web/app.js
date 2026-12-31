@@ -11,6 +11,7 @@ let tab='sim',running=false,last=0,frame=0,source='',reachWarning=false;
 function show(which){
  tab=which;pause();
  all('[data-tab]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.tab===which);$(b.dataset.tab).hidden=b.dataset.tab!==which});
+ if(which==='physics')physics.open();else physics.close();
  if(which!=='video')document.querySelectorAll('video').forEach(v=>v.pause());
  if(which==='one'&&!$('single').hasAttribute('srcdoc'))$('single').srcdoc=singleDocument;
  if(which==='sim') requestAnimationFrame(paint);
@@ -244,5 +245,15 @@ function ballistics(){
  $('landing').setAttribute('cx',end);$('xmax').textContent=fmt(M*100,1)+' cm';$('ymax').textContent=fmt(M*50,2)+' cm';
 }
 $('ang').oninput=ballistics;$('bo-fields').addEventListener('input',ballistics);$('bo-reset').addEventListener('click',()=>{$('ang').value=45;ballistics()});
+const physics=createPhysicsLab({
+ profile:()=>({n:state.n,C:{...C}}), goTo:show, download:downloadFile,
+ nitro:()=>{
+   const read=k=>Number($('bo-'+k).value);
+   const energy=Math.min(read('in')*read('charge'),read('cap'))*read('eff')/100;
+   const mass=read('mass'),angle=+$('ang').value;
+   const shot=TAlaunch.compare({energy,mass,angle,power:read('limit'),milliseconds:read('release')}).fast;
+   return {mass,angle,energy:shot.joules};
+ }
+});
 reset();ballistics();new ResizeObserver(()=>paint()).observe(cv);show('sim');
 })();

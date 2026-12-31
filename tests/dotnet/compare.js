@@ -4,6 +4,7 @@ const {execFileSync} = require('node:child_process');
 const {readdirSync, readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {leg} = require('../../web/motion.js');
+const {torques} = require('../../web/loads.js');
 
 const dir = join(__dirname, '../../examples');
 const names = readdirSync(dir).filter(f => /^arc-.*\.json$/.test(f)).sort();
@@ -16,7 +17,7 @@ const output = execFileSync('dotnet', ['run', '--', '--emit-poses'], {
 const sets = output.split(/\r?\n/).filter(s => s.startsWith('POSES ')).map(s => JSON.parse(s.slice(6)));
 assert.equal(sets.length, profiles.length);
 
-let tested = 0, maxMm = 0, maxRad = 0;
+let tested = 0, maxMm = 0, maxRad = 0, maxNm = 0;
 profiles.forEach((p, index) => {
   const poses = sets[index];
   assert.equal(poses.length, 401 * p.count);
@@ -33,9 +34,13 @@ profiles.forEach((p, index) => {
       const rad = Math.max(...[web.yaw, web.q1, web.q2].map((x, axis) => Math.abs(x - unity.angles[axis])));
       assert(rad < 0.00001, label + ' • eklem açısı ' + rad + ' rad');
       maxRad = Math.max(maxRad, rad);
+      const m = torques(web, i%2===0 ? 4.5 : -3.75, 9.81);
+      const nm = Math.max(...[m.hip, m.knee, m.yaw, m.peak].map((x, axis) => Math.abs(x - unity.loads[axis])));
+      assert(nm < 0.00001, label + ' • eklem momenti ' + nm + ' N·m');
+      maxNm = Math.max(maxNm, nm);
     }
     tested++;
   }
 });
 console.log('Web ve Unity C# uyumlu. ' + tested + ' pozda en büyük fark '
-  + maxMm.toFixed(7) + ' mm ve ' + maxRad.toFixed(8) + ' rad.');
+  + maxMm.toFixed(7) + ' mm, ' + maxRad.toFixed(8) + ' rad ve ' + maxNm.toFixed(9) + ' N·m.');

@@ -16,12 +16,14 @@ const TAtripod=(()=>{
       slope(u)*(b-a)/h+r*(1-3*u)*v+u*(3*u-2)*w];
   }
 
-  function create(C,{failedLeg:k,faultAt=.25,shift=true}){
+  function create(C,{failedLeg:k,faultAt=.25,shift=true,drive=false,paced=false}){
     // Çaprazdaki, aynı sıradaki ve aynı taraftaki ayak.
     const order=[k^3,k^1,k^2], sx=k<2?1:-1, sz=k%2?1:-1;
     const P=C.period, transition=.5, T=P*transition;
-    const swing=Math.min(.065,P/8), duty=1-swing/P, stride=Math.min(C.travel,40);
-    const lift=Math.min(C.lift,9), crouch=10, omega=2*Math.PI/P;
+    const adapted=drive&&paced;
+    const swing=Math.min(adapted ? .090 : .065,P/8), duty=1-swing/P, stride=adapted?C.travel:Math.min(C.travel,40);
+    const lift=Math.min(C.lift,adapted?8:9), crouch=10, omega=2*Math.PI/P;
+    const onset=adapted?Math.min(.010,T*.1):0;
     const biasX=shift?sx*35:0,biasZ=shift?sz*32:0;
     const init=Array.from({length:4},(_,i)=>{
       const q=model.pathAt(4,i,faultAt,C), v=walk.footVelocity(q,C);
@@ -33,6 +35,10 @@ const TAtripod=(()=>{
     // eğilme varsa yük taşıyan ayağı birden yere itme.
     let move,land;
     function start(pitch,roll,vx=0,vz=0){
+      if(adapted){
+        move=land=Math.min(.070,T*.7);
+        return;
+      }
       const rise=sx*Math.sin(pitch)-sz*Math.cos(pitch)*Math.sin(roll);
       // Kayıp köşeye doğru hız (m/s). Gövde o yöne hızla gidiyorsa
       // eğim tek başına yanıltıcıdır. Yük aktarımını daha erken bitir.
@@ -61,7 +67,7 @@ const TAtripod=(()=>{
         w.x+=biasX;w.z+=biasZ;
         return w;
       }
-      const g=clip(t/move);
+      const g=clip((t-onset)/move);
       const [x,vx]=join(0,0,first.x,first.vx,t,T);
       const [z,vz]=join(0,0,first.z,first.vz,t,T);
       return {x:x+biasX*smooth(g),z:z+biasZ*smooth(g),
@@ -81,7 +87,17 @@ const TAtripod=(()=>{
         const end=stride*(j/3-.5+swing/(2*P));
         [x,vx]=join(a.x,a.vx,end,-stride/P,t,T);
         [y,vy]=join(a.y,a.vy,0,0,t,land);
-        y+=crouch*smooth(g);vx+=w.vx;vy+=crouch*slope(g)/move;
+        if(adapted){
+          // Önce gövdeyi alçaltarak ayakların yükünü azalt, ardından
+          // yürüyüş yüksekliğine yavaşça dön. Hız iki birleşimde de sürekli.
+          const h=onset+move, settle=Math.min(.32,T-h);
+          const u=clip(t/h),v=clip((t-h)/settle),drop=20;
+          y+=drop*smooth(u)+(crouch-drop)*smooth(v);
+          vy+=drop*slope(u)/h+(crouch-drop)*slope(v)/settle;
+        }else{
+          y+=crouch*smooth(g);vy+=crouch*slope(g)/move;
+        }
+        vx+=w.vx;
         down=a.down||t>=land;
         p=down?0:duty;
       }else{
@@ -91,7 +107,7 @@ const TAtripod=(()=>{
         if(Math.abs(r-swing)<=8*Number.EPSILON*P)r=swing;
         const u=clip(r/swing);
         // Ayak yerden uzaklaşmadan hızlı yatay hareketi başlatma.
-        const gate=.24,h=clip((u-gate)/(1-2*gate));
+        const gate=adapted ? .16 : .24,h=clip((u-gate)/(1-2*gate));
         x=stride*(smooth(h)-(r-swing/2)/P-.5);
         vx=stride*(slope(h)/((1-2*gate)*swing)-1/P)+w.vx;
         y=crouch+lift*Math.sin(Math.PI*u)**2;

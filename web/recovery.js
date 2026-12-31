@@ -34,7 +34,7 @@ const TArecovery=(()=>{
       throw new RangeError('Arızalı bacak, arıza evresi veya yeniden planlama seçimi geçersiz.');
     const enabled=recover&&n>=4, m=n-1;
     if(enabled&&n===4&&options.tripod)
-      return (node?require('./tripod.js'):TAtripod).create(C,{...options,faultAt});
+      return (node?require('./tripod.js'):TAtripod).create(C,{...options,faultAt:options.detectAt??faultAt});
     const transition=enabled ? .5 : 0, duty=enabled ? (n===8 ? .88 : .91) : C.duty;
     const order=[], schedules=[];
     // Basışın ortasında tüm destekler aynı hızla geriye gider. Kısa hız

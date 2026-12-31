@@ -1,4 +1,4 @@
-# ThemyArc 0.7.0 • Doğrulama notları
+# ThemyArc 0.8.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
@@ -23,6 +23,11 @@
 | ARC-4 • Dört zemin | [32 koşu](../examples/tripod-4.csv) | Kaydırma açıkken 16 koşuda da üç çevrim ve dokuz adım tamamlandı. Kapalıyken 16 koşu 45° sınırında durdu |
 | ARC-4 • Arıza zamanı | [17 zaman × 4 bacak](../examples/tripod-timing.csv) | 68 koşuda da dokuz adım doğrulandı. Altı geçişte tüm ayaklar kısa süreliğine yüksüz kaldı. Geçişten sonra en az iki ayak yükte kaldı |
 | ARC-4 • Tarayıcı | Dalgalı zeminde tek ve üç çevrim, kaydırma karşılaştırması | İki ve üç temasın çizimi, arızalı bağlantı, merkez izi, erken durma, adım sayısı ve CSV doğrulandı |
+| ARC-4 • Servo | 808 poz ve 7.201 zaman adımı | İleri kinematik, açısal hız ve ivme sınırları, duruş ve bağımsız eklem durumları doğrulandı |
+| ARC-4 • Güç | 400 poz ve analitik örnekler | Dış kuvvetin ayak hızına göre yaptığı iş ve eklem güçlerinin işareti eşleşti. Boşta tüketim ve frenleme denetlendi |
+| ARC-4 • Servo ve zemin | [Birleşik testler](../tests/drive.test.js) | Yük kaybı, gecikme, hareketli ayak geometrisi, sınırlanmış tork, anlık güç, birikimli enerji ve erken duruş denetlendi |
+| ARC-4 • Servo arayüzü | Çevrimdışı Chromium, WebGL ve yedek görünüm | Algılama anı, dört grafik, en yüksek güç, adım planı karşılaştırması, ayar değişiklikleri ve CSV geçti |
+| ARC-4 • Adım sınırı | [Enine tümsekte sekiz koşu](../examples/drive-ridge.csv) | Her çevrimde ilerleyen koşu sayısı 24 mm ile 3/4, 30 mm ile 4/4 |
 | Fizik • Arayüz | 320 / 390 / 510 / 600 / 785 / 820 / 990 / 1320 piksel, çevrimdışı Chromium | İki Nitro aktarımı, altı kipte CSV ve referans, ayak seçimi, yakınlaştırma, Worker ve WebGL kapalıyken yedek hesap ve çizim geçti |
 | Destek alanı | 9 senaryo, kritik faz seçimi ve iki desenin CSV dökümü | 200’er örnekte temas ve alan sayıları doğrulandı |
 | Nitro | 1.350 ideal uçuş ve sınır durumları | Enerji, uçuş süresi, yörünge, açı, sıfırlama ve güç tavanı geçti |
@@ -54,6 +59,12 @@ node tests/recovery.test.js
 node tests/fault.test.js
 node tests/tripod.test.js
 node tests/tripod-dynamics.test.js
+node tests/servo.test.js
+node tests/energy.test.js
+node tests/drive.test.js
+node tools/drive_compare.js > servo.csv
+node tools/drive_compare.js --delay > gecikme.csv
+node tools/drive_compare.js --ridge > tumsek.csv
 node tools/tripod_compare.js > karsilastirma.csv
 node tools/tripod_compare.js --timing > zamanlama.csv
 python3 -m pip install playwright
@@ -145,6 +156,18 @@ ARC-4 sütunları
 - `leg_1_trim_m` ilk ayağın kısa süreli temas düzeltmesidir. Arazi düzeltmesi `leg_1_adjustment_m` ayrı verilir. Arızalı ayakta bu iki hücre boştur.
 
 [Üç ayak deneyinin toplu sonuçları](UcAyak.md) · [Önceki arıza deneyini yeniden üretme](Ariza.md)
+
+### Servo sütunları
+
+ARC-4 deneyinde servo seçeneği açıkken her kareye şu alanlar eklenir.
+
+- `servo_paced` servoya uyarlanmış planı seçer. `stride_limit_mm` bu plandaki adım boyu sınırıdır. `initial_duty`, `initial_travel_mm` ve `initial_lift_mm` ilk adım düzeninde fiilen kullanılan hedeflerdir. `duty`, `travel_mm` ve `lift_mm` 3B modeldeki orijinal ayarlardır.
+- `speed_limit_deg_s` ve `accel_limit_deg_s2` eklem sınırlarıdır. `delay_ms` arıza bildiriminin gecikmesi, `detection_s` beklenen algılama anıdır. `fault_stage` değeri yük kaybından algılamaya kadar `waiting` olur. Deney algılamadan önce durabilir.
+- `speed_deg_s` en yüksek mutlak eklem hızıdır. `tracking_error_deg` en büyük mutlak hedef hatasıdır. `servo_limited` en az bir eksenin hız veya ivme sınırına takıldığını gösterir. Tork kısıtı ayrı tutulur.
+- `power_w` tahmini anlık elektrik gücüdür. `electric_j`, `positive_work_j`, `braking_j` sırasıyla başlangıçtan itibaren toplam tahmini tüketim, pozitif mekanik iş ve geri kazanılmayan frenleme enerjisidir. CSV seyreltilmiş kareler içerdiği için toplamı hesaplamak için son karedeki değeri kullan.
+- `leg_1_` gibi bacak öneklerinden sonra güç, sınır ve hata alanları gelir. Her `yaw`, `hip` ve `knee` ekseni için hedef ve gerçekleşen açı derece, hız derece/s, dış moment N·m cinsindendir. Örneğin `leg_1_knee_actual_deg` ilk dizin gerçekleşen açısıdır. Arızalı bacakta güç sıfır, açı ve hız alanları boştur.
+
+[Servo deneyi ve toplu sonuçları](Servo.md)
 
 ### Eğim ve itiş sütunları
 

@@ -1,0 +1,68 @@
+// ARC-4 • Komut açılarını mafsal başına hız ve ivme sınırlarıyla izle.
+// Ayarlar °/s ve °/s², çözücüde açılar rad, zaman s, geometri mm.
+const TAservo=(()=>{
+  'use strict';
+  const D=Math.PI/180;
+
+  function pose(target,C,{yaw,hip:q1,knee:q2}){
+    const {i,mount,down,p}=target,side=i%2?1:-1;
+    const angle=(i<2?38:-38)*D+yaw;
+    const ax=Math.sin(angle),az=side*Math.cos(angle);
+    const u=C.upper*Math.sin(q1),v=C.upper*Math.cos(q1);
+    const r=u+C.lower*Math.sin(q1+q2),d=v+C.lower*Math.cos(q1+q2);
+    const hip=[mount[0]+28*ax,mount[1],mount[2]+28*az];
+    const knee=[hip[0]+u*ax,hip[1]-v,hip[2]+u*az];
+    const foot=[hip[0]+r*ax,hip[1]-d,hip[2]+r*az];
+    return {i,mount:mount.slice(),hip,knee,foot,ax,az,q1,q2,yaw,down,p,
+      valid:true,reach:Math.hypot(r,d)};
+  }
+
+  // J·q̇, gövdeye göre doğrusal hız (m/s). Sol ve sağda artan yaw +X'e döner.
+  function velocity({i,mount,hip,knee,foot,ax,az},rates){
+    const turn=(i%2?1:-1)*rates.yaw;
+    const radial=(hip[1]-foot[1])*rates.hip+(knee[1]-foot[1])*rates.knee;
+    const up=((foot[0]-hip[0])*ax+(foot[2]-hip[2])*az)*rates.hip+
+      ((foot[0]-knee[0])*ax+(foot[2]-knee[2])*az)*rates.knee;
+    return {x:(ax*radial+(foot[2]-mount[2])*turn)*.001,y:up*.001,
+      z:(az*radial-(foot[0]-mount[0])*turn)*.001};
+  }
+
+  function create(C,{speed,accel}){
+    if(!(speed>0 && accel>0 && Number.isFinite(speed) && Number.isFinite(accel)))
+      throw new RangeError('Servo hızı ve ivmesi pozitif ve sonlu olmalı.');
+    const maxSpeed=speed*D,a=accel*D,legs=[];
+    const axes=['yaw','hip','knee'];
+    function track(target,dt){
+      const {i,yaw,q1,q2}=target;
+      if(!target.valid||!Number.isInteger(i)||i<0||i>=4||!Number.isFinite(yaw)||
+          !Number.isFinite(q1)||!Number.isFinite(q2)||!Number.isFinite(dt)||dt<0)
+        throw new RangeError('ARC-4 için geçerli bir servo hedefi ve zaman adımı gerekli.');
+      const goal={yaw,hip:q1,knee:q2};
+      let leg=legs[i],limited=false,error=0;
+      if(!leg)leg=legs[i]={q:{...goal},v:{yaw:0,hip:0,knee:0},last:goal};
+      const {q,v,last}=leg;
+      for(const key of axes){
+        if(dt>0){
+          const dv=a*dt;
+          // Hareketli hedefin hızı ile biriken konum hatasını ayrı izle.
+          // Düzeltme hızı w için |w|·dt + w²/(2a) = |hata|. Böylece
+          // durgun hedefe yaklaşırken frenleme mesafesi kalır.
+          const e=last[key]-q[key];
+          const correction=e===0?0:2*a*e/(Math.sqrt(dv*dv+2*a*Math.abs(e))+dv);
+          const wanted=(goal[key]-last[key])/dt+correction;
+          const w=Math.max(-maxSpeed,v[key]-dv,Math.min(maxSpeed,v[key]+dv,wanted));
+          if(w!==wanted)limited=true;
+          v[key]=w;
+          q[key]+=w*dt;
+        }
+        error=Math.max(error,Math.abs(goal[key]-q[key]));
+      }
+      leg.last=goal;
+      const p=pose(target,C,q);
+      return {p,v:velocity(p,v),rates:{...v},limited,error};
+    }
+    return {track};
+  }
+  return {create,pose,velocity};
+})();
+if(typeof module!=='undefined')module.exports=TAservo;

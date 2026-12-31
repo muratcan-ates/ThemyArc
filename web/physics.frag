@@ -96,8 +96,12 @@
 #ph-fault-options .ph-labelling{margin-top:6px}
 #ph-fault-view[aria-busy=true]{opacity:.5}
 #ph-break{color:#963322;border-color:#dba094}
-#tripodNow,#roughNow{margin-inline-end:10px}
-#tripodNow{font-weight:750}
+#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
+#driveNow{font-weight:750}
+#ph-motor-settings{margin-top:12px;background:#eef6f7;border:1px solid #cee1e3;border-radius:10px;padding:0 12px 10px}
+#ph-motor-settings .ph-link{display:block;margin-top:7px}
+#ph-motor-settings p{margin:6px 0}
+#ph-motor-settings input[type=checkbox]{flex:none}
 #ph-tripod{border-top:1px solid #e8cbaf;padding-top:4px;margin-top:8px}
 #ph-tripod .ph-link{display:block}
 #ph-tripod input{flex:none}
@@ -135,6 +139,8 @@
 <div id="ph-feature" hidden><span id="ph-hint"></span><div id="ph-events">
 <button class="t-btn" id="ph-deviation" hidden>En büyük sapma</button>
 <button class="t-btn" id="ph-break" hidden>Arıza anı</button>
+<button class="t-btn" id="ph-detect" hidden>Algılama</button>
+<button class="t-btn" id="ph-power-peak" hidden>En yüksek güç</button>
 <button class="t-btn" id="ph-steady" hidden>Geçiş sonu</button>
 <button class="t-btn" id="ph-swing" hidden>İlk adım</button>
 <button class="t-btn" id="ph-most-tilt" hidden>En büyük eğilme</button>
@@ -143,6 +149,7 @@
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+<section id="ph-drive-view" class="t-card" hidden></section>
 <section id="ph-shift-view" class="t-card" hidden></section>
 <section class="t-card" id="ph-rough-view" hidden>
 <div class="t-row"><h2>Ayak yüksekliği ayarı</h2><span class="t-small" id="ph-foot-time"></span></div>
@@ -156,6 +163,18 @@
 <div class="ph-profile"><strong id="ph-profile"></strong><p id="ph-params"></p></div>
 <label for="ph-preset" class="ph-labelling">Deney koşulu</label>
 <select class="t-select" id="ph-preset"><option value="default">Başlangıç</option><option value="free">Sürtünmesiz</option><option value="ice">Düşük sürtünme</option><option value="weak">Düşük tork sınırı</option><option value="soft">Yumuşak temas</option><option value="moon">Düşük yer çekimi</option><option value="custom" disabled>Özel ayarlar</option></select>
+<div id="ph-motor-settings" hidden>
+<label class="ph-balance-check"><input id="ph-drive" type="checkbox">Servo sınırları ve gecikme</label>
+<div id="ph-motor-detail" hidden>
+<p class="t-small">Hız ve ivme her eklem için ayrı sınırlanır. Arıza yükü hemen keser. Yeni plan, sinyal gelince başlar.</p>
+<div id="ph-motor-controls"></div>
+<label class="ph-balance-check"><input id="ph-paced" type="checkbox">Adımları servoya uyarla</label>
+<div id="ph-stride-controls"></div>
+<p class="t-small" id="ph-motor-profile"></p>
+<button class="ph-link" type="button" id="ph-compare-paced">Adım planını karşılaştır</button>
+<p class="t-small">Tüketim, varsayımsal bir motorun tahminidir. Gerçek batarya ölçümü içermez.</p>
+</div>
+</div>
 <div id="ph-fault-options" class="ph-extra" hidden>
 <label for="ph-failed-leg" class="ph-labelling">Devre dışı kalacak bacak</label>
 <select class="t-select" id="ph-failed-leg"></select>
@@ -222,7 +241,8 @@
 <p>Gövde ileri ve yukarı hareket eder. Bacak konumlarını ters kinematik belirler. Eklemlerin kendi kütlesi hesaba katılmaz. Eğim deneyinde gövde öne ve arkaya dönebilir.</p>
 <p><b>Engebe.</b> Her ayak planlanan adımın altındaki yüksekliği ayrı okur. Gövde yana da hareket eder ve sağa veya sola yatabilir. İleri yön sabittir. Dengeleyici, ayağın taşıdığı yükü değiştirerek gövdeyi yatay tutmaya çalışır. Gösterge merkezdeyken gövde yataydır. Nokta yukarı çıktığında burun yükselir, sağa gittiğinde sağ taraf alçalır. Yanal konum sağa doğru pozitiftir.</p>
 <p><b>Arıza.</b> Kırmızı çarpı, yük taşımayı bırakan bacağın gövde bağlantısını gösterir. Ayak o andan itibaren kuvvet ve tork üretmez. Sürüklenme ve eklem kilitlenmesi modellenmez. Yeni plan kalan ayakları yarım çevrimde sıraya sokar. Ardından ARC-4 için seçtiğin 1–3 çevrim, diğer modellerde bir çevrim daha izlenir. Eski sırayı koruduğunda da süre aynıdır. En büyük eğilme, geçiş dahil arıza sonrasındaki tepedir. Kuvvet ve tork düğmeleri deneyin tümünü tarar.</p>
-<p><b>Üç ayakla yürüyüş.</b> ARC-4 gövdesinin merkezi ağırlık merkezi kabul edilir. Ayak hedefleri öne ve yana kayar, gövde temas kuvvetleriyle hareket eder. Bir adım sayılması için yük taşıyan ayak zeminden en az 1 mm ayrılmalı ve sıradaki adım başlamadan yeniden yük almalıdır. Kısa salınımlar ve arıza tepkisi motor hız sınırı olmadan hesaplanır.</p>
+<p><b>Üç ayakla yürüyüş.</b> ARC-4 gövdesinin merkezi ağırlık merkezi kabul edilir. Ayak hedefleri öne ve yana kayar, gövde temas kuvvetleriyle hareket eder. Bir adım sayılması için yük taşıyan ayak zeminden en az 1 mm ayrılmalı ve sıradaki adım başlamadan yeniden yük almalıdır.</p>
+<p><b>Servo ve enerji.</b> Servo seçeneği açıkken ayaklar gerçekleşen eklem açılarından çizilir. Gecikme yalnızca arıza bildirimine uygulanır. Pozitif iş için %75 verim, motor başına 0,12 W boşta tüketim ve torkun karesiyle orantılı ısı kaybı kabul edilir. Frenleme enerjisi geri kazanılmaz. Kapalıyken hedefler anında izlenir ve tüketim hesaplanmaz.</p>
 <p><b>Yürüyüş ve eğim.</b> Ayaklar programlanan yolu izler. Zemine gömülme ve ayak hızı tepki kuvvetini belirler. Eğimde sapma, gövde açısı ile zemin açısının farkıdır. Dengeleme ayakların taşıdığı yükü değiştirir. Yandan görünümde bu dönüşü izleyebilirsin.</p>
 <p><b>Bacak itişi.</b> Deney sıkışmış bacaklarla başlar. Ayaklar yerde sabit kalırken gövde yükselir. Enerjinin bir kısmı bu yükselmeye gider. Tork, sürtünme ve erişim sınırları kalkış hızını ve açısını etkiler. Menzil havadaki yatay mesafedir.</p>
 <p><b>İdeal kalkış.</b> Verilen enerjinin tamamı kalkış anındaki hareket enerjisidir. Her iki sıçramada da hava direnci yoktur. İnişte ayaklar birlikte basar ve bacaklar düşey yönde sıkışır.</p>

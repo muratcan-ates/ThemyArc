@@ -1,4 +1,4 @@
-# ThemyArc 0.7.0
+# ThemyArc 0.8.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
@@ -6,7 +6,27 @@
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
 
+## ARC-4 motor sınırlarıyla yürüyebiliyor mu?
+
+**ARC-4 servo ve enerji deneyi → Oynat** ile başla. İlk saniyede sol ön bacak yük taşımayı bırakır. **Arıza anı** ve **Algılama** düğmeleri arasındaki 20 ms boyunca kalan ayaklar ilk komutlarını izler. Algılamadan sonra üç ayaklı yürüyüşe geçiş başlar.
+
+**Servo takibi ve enerji** panelinden hız, açı hatası, güç veya birikimli tüketimi seç. **Adım planını karşılaştır** düğmesi aynı motor sınırlarıyla bir kez de özgün adımları dener. Uyarlama ilk adımdan itibaren basış süresini uzatır ve adımı kısaltır. İlk ayarlar 600°/s hız, 24.000°/s² ivme ve 1,2 N·m tork sınırıdır.
+
+| 4 zemin × 4 arıza, üç çevrim | Özgün komutlar | Uyarlanmış komutlar, 24 mm |
+| --- | ---: | ---: |
+| Süreyi tamamladı | 8/16 | 16/16 |
+| Dokuz adım attı ve her çevrimde ilerledi | 8/16 | 15/16 |
+| Herhangi bir eklemde en büyük takip hatası | 35,31° | 5,66° |
+
+**Tek istisnayı tekrarla.** Enine tümseği, sağ arka ayağı (**Sağ 2**) ve üç çevrimi seç. 24 mm sınırında gövde geçişten sonra 2,29 mm geriye kaydı. **Adım boyu sınırı** 30 mm olduğunda üç çevrimde toplam 32,05 mm ilerledi. Her iki koşuda da dokuz adım doğrulandı.
+
+Uyarlanmış planda geçiş sırasında tüm ayaklar toplam 23–66 ms yüksüz kaldı. Geçişten sonra her koşuda en az iki ayak yük taşıdı. Tüketim varsayımsal bir motor modeliyle hesaplanır. Donanım testi yapılmadı.
+
+[Servo modeli ve deney yöntemi](docs/Servo.md) · [32 koşu](examples/drive-4.csv) · [Gecikme taraması](examples/drive-delay.csv) · [Tümsekte adım boyu](examples/drive-ridge.csv)
+
 ## ARC-4 tek bacağını kaybedince nasıl ilerliyor?
+
+Bu bölümdeki v0.7 deneyi servo hız ve ivme sınırlarını kapalı tutar.
 
 İlk ekranda **ARC-4 ile üç ayaklı yürüyüş → Oynat** yolunu izle. Sol ön bacak birinci saniyede devre dışı kalır. Robot gövdesini sağlam ayaklara doğru kaydırır ve ayaklarını sırayla kaldırır. Sarı işaret gövdenin ağırlık merkezini, kırmızı çarpı arızalı bacağın bağlantısını gösterir.
 

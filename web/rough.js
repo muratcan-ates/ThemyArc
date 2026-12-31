@@ -18,7 +18,7 @@ const TArough = (() => {
       // Geçiş sırasında her sağlam ayağın fazı ve kaldırma yüksekliği farklıdır.
       const q=l.step ? model.pathXY(n,i,l.step.xMM,l.step.upMM,C,l.step.zMM) : model.pathAt(n,i,f.phase,C);
       if (l.step) {q.p=l.step.p; q.down=l.step.down;}
-      const p=model.solve(q,C,1000*l.adjustment);
+      const p=l.actual?(node?require('./servo.js'):TAservo).pose(q,C,l.actual):model.solve(q,C,1000*l.adjustment);
       if (l.disabled) {p.disabled=true; p.down=false;}
       for (const key of ['mount','hip','knee','foot']) if (p[key]) {
         const [x,y,z]=p[key];
@@ -68,14 +68,26 @@ const TArough = (() => {
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>3)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–3 arasında olmalı.');
     const arc4=fault&&n===4;
-    const recovery=fault ? (node?require('./recovery.js'):TArecovery).create(n,C,params) : null;
+    const {drive=false,paced=false}=params;
+    if(typeof drive!=='boolean'||typeof paced!=='boolean'||(drive&&!(arc4&&tripod)))
+      throw new RangeError('Servo deneyi ARC-4 arıza planını gerektirir.');
+    const motorModel=drive?(node?require('./drive.js'):TAdrive):null;
+    if(drive&&paced)C=motorModel.profile(C,params.maxStride);
+    const motors=drive?motorModel.create(C,params):null;
+    const lag=motors?motors.delay/1000:0;
+    const detectAt=faultAt+lag/C.period;
+    const recovery=fault ? (node?require('./recovery.js'):TArecovery).create(n,C,{...params,detectAt}) : null;
     const moving=!!recovery?.offset;
     const track=Math.min(.025,C.period*.08),release=Math.min(.13,C.period*.35);
     const faultTime=fault?faultAt*C.period:Infinity;
-    const transitionPhase=fault?faultAt+recovery.transition:Infinity;
-    const endPhase=fault?faultAt+(arc4?cycles+.5:1.5):1;
+    const detectTime=faultTime+lag;
+    const transitionPhase=fault?detectAt+recovery.transition:Infinity;
+    const endPhase=fault?detectAt+(arc4?cycles+.5:1.5):1;
     const transitionEnd=transitionPhase*C.period, endTime=endPhase*C.period;
     const roundoff=8*Number.EPSILON*C.period;
+    // Gecikme örnek aralığının katı olmayabilir. Her çevrim için tam
+    // sınırdaki pozu kaydet ki çevrim mesafeleri net ilerlemeyi versin.
+    let cycleEdge=drive&&moving&&cycles>1?transitionEnd+C.period:Infinity;
     const anchor=fault?Array.from({length:n},(_,i)=>model.pathXY(n,i,0,0,C).foot[0]):null;
     const sample=ground.create(terrain,roughness);
     const nominal=C.height*.001, crest=roughness*.001;
@@ -92,20 +104,21 @@ const TArough = (() => {
     }
     let stop=null,slips=0,limits=0,saturations=0;
     let low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak;
-    let lost,postTilt,postForce,postTorque,postMin,postSlipTime=0;
+    let lost,postTilt,postForce,postTorque,postMin,postSlipTime=0,powerPeak,speedPeak,errorPeak;
     let freeTime=0,walkFreeTime=0,minLoads=n,walkTilt=0;
     const feet=Array.from({length:n},()=>({trim:0,rate:0})), frames=[];
     let t=0,tick=0,next=0;
     for (;;) {
-      // Olayı iki adım arasında yuvarlama. Plan ve kuvvet hesabı aynı anda değişsin.
+      // Arıza yükü hemen keser. Algılanana kadar sağlam ayaklar eski planı uygular.
       const after=t>=faultTime;
-      const phase=t===faultTime?faultAt:t===transitionEnd?transitionPhase:t===endTime?endPhase:t/C.period;
+      const detected=t>=detectTime;
+      const phase=t===faultTime?faultAt:t===detectTime?detectAt:t===transitionEnd?transitionPhase:t===endTime?endPhase:t/C.period;
       const cp=Math.cos(pitch), sp=Math.sin(pitch), cr=Math.cos(roll), sr=Math.sin(roll);
       const {world,local}=ground.rotation(pitch,roll);
       // Rz(pitch) Rx(roll) için açısal kinetik enerji = (Ip·pitchRate² + Ix·rollRate²)/2.
       const ip=iy*sr*sr+iz*cr*cr, pitchRate=pitchMomentum/ip;
-      if(moving&&t===faultTime)recovery.start(pitch,roll,vx,vz);
-      const offset=moving&&after?recovery.offset((phase-faultAt)*C.period):null;
+      if(moving&&t===detectTime)recovery.start(pitch,roll,vx,vz);
+      const offset=moving&&detected?recovery.offset((phase-detectAt)*C.period):null;
       const tilt=Math.acos(Math.min(1,cp*cr)), clearance=y-sample(x,z).height;
       if (tilt>=Math.PI/4) stop='Gövde eğikliği 45° sınırına ulaştı. Devrilme riski.';
       if (clearance<=.5*(length*Math.abs(sp)+width*Math.abs(cp*sr))+.02*cp*cr)
@@ -113,7 +126,12 @@ const TArough = (() => {
       if (after&&n===1) stop=stop || 'Tek bacak devre dışı kaldı. Gövdeyi taşıyacak ayak kalmadı.';
       let normalSum=0,biasSum=0,saturated=0,adjustment=0,inverseMass=0;
       for (let i=0;i<n;i++) {
-        const f=feet[i], target=plan(n,i,phase,C,x,z,vx,vz,adapt,sample,after?recovery:null,offset,f.trim), {p,v}=target;
+        const f=feet[i];
+        const target=after&&i===failedLeg&&drive?
+          {p:model.pathAt(n,i,phase,C),disabled:true,adjustment:0,saturated:false}:
+          plan(n,i,phase,C,x,z,vx,vz,adapt,sample,detected?recovery:null,offset,f.trim);
+        if(motors)motors.apply(f,target);
+        const {p,v}=target;
         f.target=target; f.normal=0;
         if (target.disabled) {f.ground=0; continue;}
         const [rx,ry,rz]=world([p.foot[0]*.001,p.foot[1]*.001-nominal,p.foot[2]*.001]);
@@ -124,12 +142,12 @@ const TArough = (() => {
         if (!p.valid) {stop=stop || (i+1)+'. bacağın hedefi erişim dışında.';continue;}
         const [kx,ky,kz]=world([p.knee[0]*.001,p.knee[1]*.001-nominal,p.knee[2]*.001]);
         if (y+ky<crest && y+ky<sample(x+kx,z+kz).height-1e-6) stop=stop || (i+1)+'. bacağın dizi zeminin altına geçti.';
-        const age=t-faultTime;
+        const age=t-detectTime;
         f.rate=0;
         if(offset&&age>=track&&f.trim){
           f.rate=-2*f.trim/Math.max(.001,track+release-age);
           // Kırpılmış hedefte hız, erişim sınırının geometrisinden gelir.
-          if(!target.saturated)v.y+=f.rate;
+          if(!target.saturated&&!drive)v.y+=f.rate;
         }
         if (y+ry>h.height+.0001) continue;
         // Temasa en fazla 0,1 mm uzak ayakların iki dönme kolunu hesaba kat.
@@ -147,7 +165,7 @@ const TArough = (() => {
         let vn=sx*nx+sy*ny+sz*nz;
         // İlk anda yük taşıyan ayağın gömülmesini 0,12 mm'ye yaklaştır.
         // Düşey hız düzeltmesi yerel Y'dedir, tepki yine yay ve sürtünmeden gelir.
-        if(offset&&age>0&&age<track&&!target.saturated){
+        if(!drive&&offset&&age>0&&age<track&&!target.saturated){
           const projection=cp*cr+sp*cr*h.dx-sr*h.dz;
           if(projection>.1){
             const rate=(116*(h.height-y-ry-.00012)-vn/ny)/projection;
@@ -179,9 +197,10 @@ const TArough = (() => {
         const ratio=f.slip?mu*normal/demand:1;
         const ax=normal*f.nx+ratio*f.tx, ay=normal*f.ny+ratio*f.ty, az=normal*f.nz+ratio*f.tz;
         const [lx,ly,lz]=local([ax,ay,az]);
-        const asked=torques(f.target.p,lx,ly,lz).peak;
+        const load=torques(f.target.p,lx,ly,lz), asked=load.peak;
         f.limited=asked>torque;
         const scale=f.limited?torque/asked:1;
+        if(motors)f.load={yaw:load.yaw*scale,hip:load.hip*scale,knee:load.knee*scale};
         f.fx=ax*scale;f.fy=ay*scale;f.fz=az*scale;f.peak=Math.min(asked,torque);
         fx+=f.fx;fy+=f.fy;fz+=f.fz;
         pitchMoment+=f.rx*f.fy-f.ry*f.fx;
@@ -195,8 +214,9 @@ const TArough = (() => {
         minLoads=Math.min(minLoads,contacts);
         walkTilt=Math.max(walkTilt,tilt);
       }
-      const regular=stop || t===next || t===faultTime || t===transitionEnd || t===endTime;
-      if (regular || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
+      const drivePeak=motors&&motors.sample(feet);
+      const regular=stop || t===next || t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
+      if (regular || drivePeak || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
           Math.abs(pitch)>Math.abs(pitchPeak.pitch) || Math.abs(roll)>Math.abs(rollPeak.roll) ||
           tilt>tiltPeak.tilt || fy>forcePeak.fy || peak>torquePeak.peak || adjustment>adjustPeak.adjustment ||
           (after&&(tilt>postTilt.tilt || fy>postForce.fy || peak>postTorque.peak || contacts<postMin.contacts))) {
@@ -228,6 +248,12 @@ const TArough = (() => {
             if (!postMin||contacts<postMin.contacts) postMin=frame;
           }
         }
+        if(motors){
+          motors.record(frame,feet);
+          if(!powerPeak||frame.power>powerPeak.power)powerPeak=frame;
+          if(!speedPeak||frame.speed>speedPeak.speed)speedPeak=frame;
+          if(!errorPeak||frame.error>errorPeak.error)errorPeak=frame;
+        }
         if (regular) frames.push(frame);
         if (!low||y<low.y) low=frame;
         if (!high||y>high.y) high=frame;
@@ -242,14 +268,17 @@ const TArough = (() => {
       }
       if (stop || t===endTime) break;
       if (t===next) next=++tick/400*C.period;
-      const event=after?(t<transitionEnd?transitionEnd:endTime):faultTime;
+      if(t===cycleEdge)cycleEdge+=C.period;
+      const event=!after?faultTime:!detected?detectTime:t<transitionEnd?transitionEnd:
+        cycleEdge<endTime-roundoff?cycleEdge:endTime;
       // Aynı ana denk gelen olay ve örnek, yuvarlama yüzünden iki kareye bölünmesin.
       if (Math.abs(next-event)<=roundoff) next=event;
       const boundary=Math.min(next,event);
       let dt=Math.min(after?postDt:dtMax,1.55/(inverseMass*resistance),.16/Math.sqrt(1.9*stiffness*inverseMass),boundary-t);
       if (after && boundary-t-dt<=roundoff) dt=boundary-t;
       t=Math.min(boundary,t+dt);
-      if(offset)for(const f of feet)f.trim=t-faultTime>=track+release?0:f.trim+dt*f.rate;
+      if(motors)motors.advance(dt);
+      if(offset)for(const f of feet)f.trim=t-detectTime>=track+release?0:f.trim+dt*f.rate;
       if (after&&slip) postSlipTime+=dt;
       if (arc4&&after&&!contacts) {
         freeTime+=dt;
@@ -265,7 +294,7 @@ const TArough = (() => {
       pitch+=dt*pitchMomentum/ip; roll+=dt*rollRate;
     }
     for (const f of [low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak,
-        postTilt,postForce,postTorque,postMin])
+        postTilt,postForce,postTorque,postMin,powerPeak,speedPeak,errorPeak])
       if (f&&!frames.includes(f)) frames.push(f);
     frames.sort((a,b)=>a.t-b.t);
     if(arc4)for(const f of frames){
@@ -285,6 +314,8 @@ const TArough = (() => {
       maxAdjustment:adjustPeak.adjustment,saturationTime:saturations,
       maxForce:forcePeak.fy,peakTime:forcePeak.t,maxTorque:torquePeak.peak,torqueTime:torquePeak.t,
       slipTime:slips,limitTime:limits,stop,
+      ...(motors?{...motors.summary(),detectTime,powerTime:powerPeak.t,errorTime:errorPeak.t,
+        initialDuty:C.duty,initialTravel:C.travel,initialLift:C.lift}:{}),
       ...(arc4?{freeTime:lost?freeTime:null}:{}),
       ...(moving?{strides,stride:recovery.stride,lift:recovery.lift,swing:recovery.swing,crouch:recovery.crouch,
         walkDistance:joined?x-joined.x:null,walkTilt:joined?walkTilt:null,walkMinContacts:joined?minLoads:null,

@@ -16,11 +16,11 @@
 @media(max-width:790px){.comp-grid{grid-template-columns:1fr;gap:10px}.compare{padding:14px}.comp-row{padding:12px}.comp-row .t-row{gap:5px}.t-actions{gap:6px}.t-actions button{padding:7px 10px}.compare>.t-row{gap:5px}.compare .t-actions{display:flex;justify-content:space-between}.t-slider .t-row{flex-wrap:wrap}}
 @media(max-width:420px){.t-head .t-actions{display:grid;width:100%;grid-template-columns:1fr 1fr}.t-actions button{min-height:40px}.cam{gap:3px}.controls{grid-template-columns:1fr}}
 </style></head><body>
-<header class="top"><div class="shell"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" stroke="#00796e" stroke-width="2.6" stroke-linejoin="round" fill="none"><path d="M3 28L18 7L33 28M18 5V32"/><path d="M4 28Q18 18 32 28" stroke="#b56224"/></svg>ThemyArc<span>0.7.0</span></div>
+<header class="top"><div class="shell"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" stroke="#00796e" stroke-width="2.6" stroke-linejoin="round" fill="none"><path d="M3 28L18 7L33 28M18 5V32"/><path d="M4 28Q18 18 32 28" stroke="#b56224"/></svg>ThemyArc<span>0.8.0</span></div>
 <nav class="nav" aria-label="Çalışma alanı"><button data-tab="sim" aria-pressed="true">3B model</button><button data-tab="physics">Fizik</button><button data-tab="one">Tek bacak</button><button data-tab="video">Video ölçümü</button><button data-tab="boost">Nitro</button><button data-tab="notes">Araştırma</button></nav></div></header>
 <main class="shell"><noscript>Deneyler için JavaScript etkin olmalı.</noscript>
 <section id="sim">
-<div class="t-row t-head"><div><h1>Yürüyüş laboratuvarı</h1><p><button id="tripodNow" class="ph-link">ARC-4 ile üç ayaklı yürüyüş →</button> <button id="roughNow" class="ph-link">Engebeli zeminde dene →</button> <button id="faultNow" class="ph-link">Bacak arızasını dene →</button></p></div><div class="t-actions"><button id="resetAll" class="t-btn">Sıfırla</button><input id="profile" type="file" accept=".json,application/json" hidden><button class="t-btn" id="loadProfile">JSON aç</button><button class="t-btn" id="gaitFile">Unity için JSON</button><button class="t-btn" id="csvAll">CSV indir ↓</button></div></div>
+<div class="t-row t-head"><div><h1>Yürüyüş laboratuvarı</h1><p><button id="driveNow" class="ph-link">ARC-4 servo ve enerji deneyi →</button> <button id="tripodNow" class="ph-link">ARC-4 ile üç ayaklı yürüyüş →</button> <button id="roughNow" class="ph-link">Engebeli zeminde dene →</button> <button id="faultNow" class="ph-link">Bacak arızasını dene →</button></p></div><div class="t-actions"><button id="resetAll" class="t-btn">Sıfırla</button><input id="profile" type="file" accept=".json,application/json" hidden><button class="t-btn" id="loadProfile">JSON aç</button><button class="t-btn" id="gaitFile">Unity için JSON</button><button class="t-btn" id="csvAll">CSV indir ↓</button></div></div>
 <div id="profileInfo" role="status" class="t-note"></div>
 <div class="dashboard"><div><div class="t-card studio"><div class="stage">
 <canvas aria-hidden="true" id="floor"></canvas><canvas id="robot" tabindex="0" aria-label="3B robotu ok tuşlarıyla veya sürükleyerek döndür. Artı ve eksi tuşlarıyla yakınlaştır."></canvas>
@@ -169,8 +169,12 @@
 #ph-fault-options .ph-labelling{margin-top:6px}
 #ph-fault-view[aria-busy=true]{opacity:.5}
 #ph-break{color:#963322;border-color:#dba094}
-#tripodNow,#roughNow{margin-inline-end:10px}
-#tripodNow{font-weight:750}
+#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
+#driveNow{font-weight:750}
+#ph-motor-settings{margin-top:12px;background:#eef6f7;border:1px solid #cee1e3;border-radius:10px;padding:0 12px 10px}
+#ph-motor-settings .ph-link{display:block;margin-top:7px}
+#ph-motor-settings p{margin:6px 0}
+#ph-motor-settings input[type=checkbox]{flex:none}
 #ph-tripod{border-top:1px solid #e8cbaf;padding-top:4px;margin-top:8px}
 #ph-tripod .ph-link{display:block}
 #ph-tripod input{flex:none}
@@ -208,6 +212,8 @@
 <div id="ph-feature" hidden><span id="ph-hint"></span><div id="ph-events">
 <button class="t-btn" id="ph-deviation" hidden>En büyük sapma</button>
 <button class="t-btn" id="ph-break" hidden>Arıza anı</button>
+<button class="t-btn" id="ph-detect" hidden>Algılama</button>
+<button class="t-btn" id="ph-power-peak" hidden>En yüksek güç</button>
 <button class="t-btn" id="ph-steady" hidden>Geçiş sonu</button>
 <button class="t-btn" id="ph-swing" hidden>İlk adım</button>
 <button class="t-btn" id="ph-most-tilt" hidden>En büyük eğilme</button>
@@ -216,6 +222,7 @@
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+<section id="ph-drive-view" class="t-card" hidden></section>
 <section id="ph-shift-view" class="t-card" hidden></section>
 <section class="t-card" id="ph-rough-view" hidden>
 <div class="t-row"><h2>Ayak yüksekliği ayarı</h2><span class="t-small" id="ph-foot-time"></span></div>
@@ -229,6 +236,18 @@
 <div class="ph-profile"><strong id="ph-profile"></strong><p id="ph-params"></p></div>
 <label for="ph-preset" class="ph-labelling">Deney koşulu</label>
 <select class="t-select" id="ph-preset"><option value="default">Başlangıç</option><option value="free">Sürtünmesiz</option><option value="ice">Düşük sürtünme</option><option value="weak">Düşük tork sınırı</option><option value="soft">Yumuşak temas</option><option value="moon">Düşük yer çekimi</option><option value="custom" disabled>Özel ayarlar</option></select>
+<div id="ph-motor-settings" hidden>
+<label class="ph-balance-check"><input id="ph-drive" type="checkbox">Servo sınırları ve gecikme</label>
+<div id="ph-motor-detail" hidden>
+<p class="t-small">Hız ve ivme her eklem için ayrı sınırlanır. Arıza yükü hemen keser. Yeni plan, sinyal gelince başlar.</p>
+<div id="ph-motor-controls"></div>
+<label class="ph-balance-check"><input id="ph-paced" type="checkbox">Adımları servoya uyarla</label>
+<div id="ph-stride-controls"></div>
+<p class="t-small" id="ph-motor-profile"></p>
+<button class="ph-link" type="button" id="ph-compare-paced">Adım planını karşılaştır</button>
+<p class="t-small">Tüketim, varsayımsal bir motorun tahminidir. Gerçek batarya ölçümü içermez.</p>
+</div>
+</div>
 <div id="ph-fault-options" class="ph-extra" hidden>
 <label for="ph-failed-leg" class="ph-labelling">Devre dışı kalacak bacak</label>
 <select class="t-select" id="ph-failed-leg"></select>
@@ -295,7 +314,8 @@
 <p>Gövde ileri ve yukarı hareket eder. Bacak konumlarını ters kinematik belirler. Eklemlerin kendi kütlesi hesaba katılmaz. Eğim deneyinde gövde öne ve arkaya dönebilir.</p>
 <p><b>Engebe.</b> Her ayak planlanan adımın altındaki yüksekliği ayrı okur. Gövde yana da hareket eder ve sağa veya sola yatabilir. İleri yön sabittir. Dengeleyici, ayağın taşıdığı yükü değiştirerek gövdeyi yatay tutmaya çalışır. Gösterge merkezdeyken gövde yataydır. Nokta yukarı çıktığında burun yükselir, sağa gittiğinde sağ taraf alçalır. Yanal konum sağa doğru pozitiftir.</p>
 <p><b>Arıza.</b> Kırmızı çarpı, yük taşımayı bırakan bacağın gövde bağlantısını gösterir. Ayak o andan itibaren kuvvet ve tork üretmez. Sürüklenme ve eklem kilitlenmesi modellenmez. Yeni plan kalan ayakları yarım çevrimde sıraya sokar. Ardından ARC-4 için seçtiğin 1–3 çevrim, diğer modellerde bir çevrim daha izlenir. Eski sırayı koruduğunda da süre aynıdır. En büyük eğilme, geçiş dahil arıza sonrasındaki tepedir. Kuvvet ve tork düğmeleri deneyin tümünü tarar.</p>
-<p><b>Üç ayakla yürüyüş.</b> ARC-4 gövdesinin merkezi ağırlık merkezi kabul edilir. Ayak hedefleri öne ve yana kayar, gövde temas kuvvetleriyle hareket eder. Bir adım sayılması için yük taşıyan ayak zeminden en az 1 mm ayrılmalı ve sıradaki adım başlamadan yeniden yük almalıdır. Kısa salınımlar ve arıza tepkisi motor hız sınırı olmadan hesaplanır.</p>
+<p><b>Üç ayakla yürüyüş.</b> ARC-4 gövdesinin merkezi ağırlık merkezi kabul edilir. Ayak hedefleri öne ve yana kayar, gövde temas kuvvetleriyle hareket eder. Bir adım sayılması için yük taşıyan ayak zeminden en az 1 mm ayrılmalı ve sıradaki adım başlamadan yeniden yük almalıdır.</p>
+<p><b>Servo ve enerji.</b> Servo seçeneği açıkken ayaklar gerçekleşen eklem açılarından çizilir. Gecikme yalnızca arıza bildirimine uygulanır. Pozitif iş için %75 verim, motor başına 0,12 W boşta tüketim ve torkun karesiyle orantılı ısı kaybı kabul edilir. Frenleme enerjisi geri kazanılmaz. Kapalıyken hedefler anında izlenir ve tüketim hesaplanmaz.</p>
 <p><b>Yürüyüş ve eğim.</b> Ayaklar programlanan yolu izler. Zemine gömülme ve ayak hızı tepki kuvvetini belirler. Eğimde sapma, gövde açısı ile zemin açısının farkıdır. Dengeleme ayakların taşıdığı yükü değiştirir. Yandan görünümde bu dönüşü izleyebilirsin.</p>
 <p><b>Bacak itişi.</b> Deney sıkışmış bacaklarla başlar. Ayaklar yerde sabit kalırken gövde yükselir. Enerjinin bir kısmı bu yükselmeye gider. Tork, sürtünme ve erişim sınırları kalkış hızını ve açısını etkiler. Menzil havadaki yatay mesafedir.</p>
 <p><b>İdeal kalkış.</b> Verilen enerjinin tamamı kalkış anındaki hareket enerjisidir. Her iki sıçramada da hava direnci yoktur. İnişte ayaklar birlikte basar ve bacaklar düşey yönde sıkışır.</p>
@@ -1769,6 +1789,186 @@ const TAsupport=(()=>{
 })();
 if(typeof module!=='undefined')module.exports=TAsupport;
 
+// ARC-4 • Komut açılarını mafsal başına hız ve ivme sınırlarıyla izle.
+// Ayarlar °/s ve °/s², çözücüde açılar rad, zaman s, geometri mm.
+const TAservo=(()=>{
+  'use strict';
+  const D=Math.PI/180;
+
+  function pose(target,C,{yaw,hip:q1,knee:q2}){
+    const {i,mount,down,p}=target,side=i%2?1:-1;
+    const angle=(i<2?38:-38)*D+yaw;
+    const ax=Math.sin(angle),az=side*Math.cos(angle);
+    const u=C.upper*Math.sin(q1),v=C.upper*Math.cos(q1);
+    const r=u+C.lower*Math.sin(q1+q2),d=v+C.lower*Math.cos(q1+q2);
+    const hip=[mount[0]+28*ax,mount[1],mount[2]+28*az];
+    const knee=[hip[0]+u*ax,hip[1]-v,hip[2]+u*az];
+    const foot=[hip[0]+r*ax,hip[1]-d,hip[2]+r*az];
+    return {i,mount:mount.slice(),hip,knee,foot,ax,az,q1,q2,yaw,down,p,
+      valid:true,reach:Math.hypot(r,d)};
+  }
+
+  // J·q̇, gövdeye göre doğrusal hız (m/s). Sol ve sağda artan yaw +X'e döner.
+  function velocity({i,mount,hip,knee,foot,ax,az},rates){
+    const turn=(i%2?1:-1)*rates.yaw;
+    const radial=(hip[1]-foot[1])*rates.hip+(knee[1]-foot[1])*rates.knee;
+    const up=((foot[0]-hip[0])*ax+(foot[2]-hip[2])*az)*rates.hip+
+      ((foot[0]-knee[0])*ax+(foot[2]-knee[2])*az)*rates.knee;
+    return {x:(ax*radial+(foot[2]-mount[2])*turn)*.001,y:up*.001,
+      z:(az*radial-(foot[0]-mount[0])*turn)*.001};
+  }
+
+  function create(C,{speed,accel}){
+    if(!(speed>0 && accel>0 && Number.isFinite(speed) && Number.isFinite(accel)))
+      throw new RangeError('Servo hızı ve ivmesi pozitif ve sonlu olmalı.');
+    const maxSpeed=speed*D,a=accel*D,legs=[];
+    const axes=['yaw','hip','knee'];
+    function track(target,dt){
+      const {i,yaw,q1,q2}=target;
+      if(!target.valid||!Number.isInteger(i)||i<0||i>=4||!Number.isFinite(yaw)||
+          !Number.isFinite(q1)||!Number.isFinite(q2)||!Number.isFinite(dt)||dt<0)
+        throw new RangeError('ARC-4 için geçerli bir servo hedefi ve zaman adımı gerekli.');
+      const goal={yaw,hip:q1,knee:q2};
+      let leg=legs[i],limited=false,error=0;
+      if(!leg)leg=legs[i]={q:{...goal},v:{yaw:0,hip:0,knee:0},last:goal};
+      const {q,v,last}=leg;
+      for(const key of axes){
+        if(dt>0){
+          const dv=a*dt;
+          // Hareketli hedefin hızı ile biriken konum hatasını ayrı izle.
+          // Düzeltme hızı w için |w|·dt + w²/(2a) = |hata|. Böylece
+          // durgun hedefe yaklaşırken frenleme mesafesi kalır.
+          const e=last[key]-q[key];
+          const correction=e===0?0:2*a*e/(Math.sqrt(dv*dv+2*a*Math.abs(e))+dv);
+          const wanted=(goal[key]-last[key])/dt+correction;
+          const w=Math.max(-maxSpeed,v[key]-dv,Math.min(maxSpeed,v[key]+dv,wanted));
+          if(w!==wanted)limited=true;
+          v[key]=w;
+          q[key]+=w*dt;
+        }
+        error=Math.max(error,Math.abs(goal[key]-q[key]));
+      }
+      leg.last=goal;
+      const p=pose(target,C,q);
+      return {p,v:velocity(p,v),rates:{...v},limited,error};
+    }
+    return {track};
+  }
+  return {create,pose,velocity};
+})();
+if(typeof module!=='undefined')module.exports=TAservo;
+
+// ARC-4'te tek etkin bacağın anlık güçleri (W). Donanımla kalibre edilmemiş
+// varsayımlar. Kütlesiz bacakta motor, dış yükün tersini uygular.
+const TAenergy = (() => {
+  'use strict';
+  const defaults = Object.freeze({
+    idle: .12,      // W / etkin motor
+    loss: 2,        // W / (N·m)², tutma sırasında da oluşan ısı kaybı
+    efficiency: .75 // pozitif mekanik güç dönüşüm verimi
+  });
+  const axes = ['yaw', 'hip', 'knee'];
+
+  // Tork sınırı uygulandıktan sonraki dış moment (N·m) ve gerçek hız (rad/s).
+  // Yüksüz bacakta üç tork da sıfırdır. Devre dışı bacak çağrıya dahil edilmez.
+  function power(torques, rates) {
+    let mechanical = 0, braking = 0, squared = 0;
+    for (const key of axes) {
+      const torque = torques?.[key], rate = rates?.[key];
+      if (!Number.isFinite(torque) || !Number.isFinite(rate))
+        throw new RangeError('Her eksen için sonlu bir tork ve açısal hız gerekli.');
+      const watts = -torque * rate;
+      if (watts > 0) mechanical += watts;
+      else braking -= watts;
+      squared += torque * torque;
+    }
+    // Frenleme enerjisi geri kazanılmaz. Motorlar birbirinin tüketimini düşürmez.
+    const electric = axes.length * defaults.idle + defaults.loss * squared +
+      mechanical / defaults.efficiency;
+    if (!Number.isFinite(electric) || !Number.isFinite(braking))
+      throw new RangeError('Motor gücü sayısal sınırın dışında.');
+    return {mechanical, braking, electric};
+  }
+  return {power, defaults};
+})();
+if (typeof module !== 'undefined') module.exports = TAenergy;
+
+// ARC-4 • eklem takibi ve temas yüklerinden güç hesabı. Tümleşik büyüklükler SI.
+const TAdrive=(()=>{
+  'use strict';
+  const node=typeof module!=='undefined' && module.exports;
+  const servo=node?require('./servo.js'):TAservo;
+  const meter=node?require('./energy.js'):TAenergy;
+  const defaults=Object.freeze({speed:600,accel:24000,delay:20,maxStride:24});
+  const zero={yaw:0,hip:0,knee:0};
+  const angles=p=>({yaw:p.yaw,hip:p.q1,knee:p.q2});
+  // Arızanın hangi bacakta ve ne zaman olacağını kullanmadan, ilk adımdan
+  // itibaren daha uzun basış ve daha küçük bir çalışma alanı seç.
+  function profile(C,maxStride=defaults.maxStride){
+    if(!Number.isFinite(maxStride)||maxStride<12||maxStride>36)
+      throw new RangeError('Uyarlanmış adım sınırı 12–36 mm arasında olmalı.');
+    return {...C,duty:Math.max(.84,C.duty),travel:Math.min(maxStride,C.travel),lift:Math.min(12,C.lift)};
+  }
+
+  function create(C,options){
+    const {speed,accel,delay}={...defaults,...options};
+    if(!Number.isFinite(delay)||delay<0||delay>200||!Number.isFinite(speed)||speed<60||speed>1200||
+       !Number.isFinite(accel)||accel<1000||accel>100000)
+      throw new RangeError('Servo hızı, ivmesi veya algılama gecikmesi aralık dışında.');
+    const tracker=servo.create(C,{speed,accel});
+    let dt=0,energy=0,work=0,braking=0,maxPower=0,maxSpeed=0,maxError=0,limitDuration=0;
+    let power,error,rate,limited,positive,negative;
+    function apply(f,target){
+      f.load=zero;
+      f.motor=null;
+      if(target.disabled||!target.p.valid)return;
+      const measured=tracker.track(target.p,dt);
+      f.motor=measured;
+      measured.goal=angles(target.p);
+      target.v=measured.v;
+      target.p=measured.p;
+    }
+    function sample(feet){
+      power=error=rate=positive=negative=0;
+      limited=false;
+      for(const f of feet){
+        const m=f.motor;
+        if(!m)continue;
+        const w=meter.power(f.load,m.rates);
+        m.power=w.electric;
+        m.speed=Math.max(Math.abs(m.rates.yaw),Math.abs(m.rates.hip),Math.abs(m.rates.knee));
+        rate=Math.max(rate,m.speed);
+        error=Math.max(error,m.error);
+        power+=w.electric;positive+=w.mechanical;negative+=w.braking;
+        limited=limited||m.limited;
+      }
+      const peak=power>maxPower||rate>maxSpeed||error>maxError;
+      maxPower=Math.max(maxPower,power);
+      maxSpeed=Math.max(maxSpeed,rate);
+      maxError=Math.max(maxError,error);
+      return peak;
+    }
+    function record(frame,feet){
+      Object.assign(frame,{energy,work,braking,power,error,speed:rate,servoLimited:limited});
+      feet.forEach(({motor:m,load},i)=>{
+        const leg=frame.legs[i];
+        Object.assign(leg,{speed:m?.speed??0,power:m?.power??0,error:m?.error??0,servoLimited:m?.limited??false});
+        if(m)Object.assign(leg,{actual:angles(m.p),goal:m.goal,rates:m.rates,load});
+      });
+    }
+    function advance(step){
+      // Sol uçtaki güç tüm adım için geçerli. Kopan bacağı geriye dönük silme.
+      dt=step;
+      energy+=power*dt;work+=positive*dt;braking+=negative*dt;
+      if(limited)limitDuration+=dt;
+    }
+    const summary=()=>({energy,work,braking,maxPower,maxSpeed,maxError,limitDuration});
+    return {apply,sample,record,advance,summary,delay};
+  }
+  return {create,defaults,profile};
+})();
+if(typeof module!=='undefined')module.exports=TAdrive;
+
 // Üç ayakla yürüyüş. +X ileri, +Z sağ. Ayak konumları mm, süre s.
 // Gövdenin konumu ve açısı burada atanmaz. Onları temas kuvvetleri belirler.
 const TAtripod=(()=>{
@@ -1787,12 +1987,14 @@ const TAtripod=(()=>{
       slope(u)*(b-a)/h+r*(1-3*u)*v+u*(3*u-2)*w];
   }
 
-  function create(C,{failedLeg:k,faultAt=.25,shift=true}){
+  function create(C,{failedLeg:k,faultAt=.25,shift=true,drive=false,paced=false}){
     // Çaprazdaki, aynı sıradaki ve aynı taraftaki ayak.
     const order=[k^3,k^1,k^2], sx=k<2?1:-1, sz=k%2?1:-1;
     const P=C.period, transition=.5, T=P*transition;
-    const swing=Math.min(.065,P/8), duty=1-swing/P, stride=Math.min(C.travel,40);
-    const lift=Math.min(C.lift,9), crouch=10, omega=2*Math.PI/P;
+    const adapted=drive&&paced;
+    const swing=Math.min(adapted ? .090 : .065,P/8), duty=1-swing/P, stride=adapted?C.travel:Math.min(C.travel,40);
+    const lift=Math.min(C.lift,adapted?8:9), crouch=10, omega=2*Math.PI/P;
+    const onset=adapted?Math.min(.010,T*.1):0;
     const biasX=shift?sx*35:0,biasZ=shift?sz*32:0;
     const init=Array.from({length:4},(_,i)=>{
       const q=model.pathAt(4,i,faultAt,C), v=walk.footVelocity(q,C);
@@ -1804,6 +2006,10 @@ const TAtripod=(()=>{
     // eğilme varsa yük taşıyan ayağı birden yere itme.
     let move,land;
     function start(pitch,roll,vx=0,vz=0){
+      if(adapted){
+        move=land=Math.min(.070,T*.7);
+        return;
+      }
       const rise=sx*Math.sin(pitch)-sz*Math.cos(pitch)*Math.sin(roll);
       // Kayıp köşeye doğru hız (m/s). Gövde o yöne hızla gidiyorsa
       // eğim tek başına yanıltıcıdır. Yük aktarımını daha erken bitir.
@@ -1832,7 +2038,7 @@ const TAtripod=(()=>{
         w.x+=biasX;w.z+=biasZ;
         return w;
       }
-      const g=clip(t/move);
+      const g=clip((t-onset)/move);
       const [x,vx]=join(0,0,first.x,first.vx,t,T);
       const [z,vz]=join(0,0,first.z,first.vz,t,T);
       return {x:x+biasX*smooth(g),z:z+biasZ*smooth(g),
@@ -1852,7 +2058,17 @@ const TAtripod=(()=>{
         const end=stride*(j/3-.5+swing/(2*P));
         [x,vx]=join(a.x,a.vx,end,-stride/P,t,T);
         [y,vy]=join(a.y,a.vy,0,0,t,land);
-        y+=crouch*smooth(g);vx+=w.vx;vy+=crouch*slope(g)/move;
+        if(adapted){
+          // Önce gövdeyi alçaltarak ayakların yükünü azalt, ardından
+          // yürüyüş yüksekliğine yavaşça dön. Hız iki birleşimde de sürekli.
+          const h=onset+move, settle=Math.min(.32,T-h);
+          const u=clip(t/h),v=clip((t-h)/settle),drop=20;
+          y+=drop*smooth(u)+(crouch-drop)*smooth(v);
+          vy+=drop*slope(u)/h+(crouch-drop)*slope(v)/settle;
+        }else{
+          y+=crouch*smooth(g);vy+=crouch*slope(g)/move;
+        }
+        vx+=w.vx;
         down=a.down||t>=land;
         p=down?0:duty;
       }else{
@@ -1862,7 +2078,7 @@ const TAtripod=(()=>{
         if(Math.abs(r-swing)<=8*Number.EPSILON*P)r=swing;
         const u=clip(r/swing);
         // Ayak yerden uzaklaşmadan hızlı yatay hareketi başlatma.
-        const gate=.24,h=clip((u-gate)/(1-2*gate));
+        const gate=adapted ? .16 : .24,h=clip((u-gate)/(1-2*gate));
         x=stride*(smooth(h)-(r-swing/2)/P-.5);
         vx=stride*(slope(h)/((1-2*gate)*swing)-1/P)+w.vx;
         y=crouch+lift*Math.sin(Math.PI*u)**2;
@@ -1948,7 +2164,7 @@ const TArecovery=(()=>{
       throw new RangeError('Arızalı bacak, arıza evresi veya yeniden planlama seçimi geçersiz.');
     const enabled=recover&&n>=4, m=n-1;
     if(enabled&&n===4&&options.tripod)
-      return (node?require('./tripod.js'):TAtripod).create(C,{...options,faultAt});
+      return (node?require('./tripod.js'):TAtripod).create(C,{...options,faultAt:options.detectAt??faultAt});
     const transition=enabled ? .5 : 0, duty=enabled ? (n===8 ? .88 : .91) : C.duty;
     const order=[], schedules=[];
     // Basışın ortasında tüm destekler aynı hızla geriye gider. Kısa hız
@@ -2053,7 +2269,7 @@ const TArough = (() => {
       // Geçiş sırasında her sağlam ayağın fazı ve kaldırma yüksekliği farklıdır.
       const q=l.step ? model.pathXY(n,i,l.step.xMM,l.step.upMM,C,l.step.zMM) : model.pathAt(n,i,f.phase,C);
       if (l.step) {q.p=l.step.p; q.down=l.step.down;}
-      const p=model.solve(q,C,1000*l.adjustment);
+      const p=l.actual?(node?require('./servo.js'):TAservo).pose(q,C,l.actual):model.solve(q,C,1000*l.adjustment);
       if (l.disabled) {p.disabled=true; p.down=false;}
       for (const key of ['mount','hip','knee','foot']) if (p[key]) {
         const [x,y,z]=p[key];
@@ -2103,14 +2319,26 @@ const TArough = (() => {
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>3)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–3 arasında olmalı.');
     const arc4=fault&&n===4;
-    const recovery=fault ? (node?require('./recovery.js'):TArecovery).create(n,C,params) : null;
+    const {drive=false,paced=false}=params;
+    if(typeof drive!=='boolean'||typeof paced!=='boolean'||(drive&&!(arc4&&tripod)))
+      throw new RangeError('Servo deneyi ARC-4 arıza planını gerektirir.');
+    const motorModel=drive?(node?require('./drive.js'):TAdrive):null;
+    if(drive&&paced)C=motorModel.profile(C,params.maxStride);
+    const motors=drive?motorModel.create(C,params):null;
+    const lag=motors?motors.delay/1000:0;
+    const detectAt=faultAt+lag/C.period;
+    const recovery=fault ? (node?require('./recovery.js'):TArecovery).create(n,C,{...params,detectAt}) : null;
     const moving=!!recovery?.offset;
     const track=Math.min(.025,C.period*.08),release=Math.min(.13,C.period*.35);
     const faultTime=fault?faultAt*C.period:Infinity;
-    const transitionPhase=fault?faultAt+recovery.transition:Infinity;
-    const endPhase=fault?faultAt+(arc4?cycles+.5:1.5):1;
+    const detectTime=faultTime+lag;
+    const transitionPhase=fault?detectAt+recovery.transition:Infinity;
+    const endPhase=fault?detectAt+(arc4?cycles+.5:1.5):1;
     const transitionEnd=transitionPhase*C.period, endTime=endPhase*C.period;
     const roundoff=8*Number.EPSILON*C.period;
+    // Gecikme örnek aralığının katı olmayabilir. Her çevrim için tam
+    // sınırdaki pozu kaydet ki çevrim mesafeleri net ilerlemeyi versin.
+    let cycleEdge=drive&&moving&&cycles>1?transitionEnd+C.period:Infinity;
     const anchor=fault?Array.from({length:n},(_,i)=>model.pathXY(n,i,0,0,C).foot[0]):null;
     const sample=ground.create(terrain,roughness);
     const nominal=C.height*.001, crest=roughness*.001;
@@ -2127,20 +2355,21 @@ const TArough = (() => {
     }
     let stop=null,slips=0,limits=0,saturations=0;
     let low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak;
-    let lost,postTilt,postForce,postTorque,postMin,postSlipTime=0;
+    let lost,postTilt,postForce,postTorque,postMin,postSlipTime=0,powerPeak,speedPeak,errorPeak;
     let freeTime=0,walkFreeTime=0,minLoads=n,walkTilt=0;
     const feet=Array.from({length:n},()=>({trim:0,rate:0})), frames=[];
     let t=0,tick=0,next=0;
     for (;;) {
-      // Olayı iki adım arasında yuvarlama. Plan ve kuvvet hesabı aynı anda değişsin.
+      // Arıza yükü hemen keser. Algılanana kadar sağlam ayaklar eski planı uygular.
       const after=t>=faultTime;
-      const phase=t===faultTime?faultAt:t===transitionEnd?transitionPhase:t===endTime?endPhase:t/C.period;
+      const detected=t>=detectTime;
+      const phase=t===faultTime?faultAt:t===detectTime?detectAt:t===transitionEnd?transitionPhase:t===endTime?endPhase:t/C.period;
       const cp=Math.cos(pitch), sp=Math.sin(pitch), cr=Math.cos(roll), sr=Math.sin(roll);
       const {world,local}=ground.rotation(pitch,roll);
       // Rz(pitch) Rx(roll) için açısal kinetik enerji = (Ip·pitchRate² + Ix·rollRate²)/2.
       const ip=iy*sr*sr+iz*cr*cr, pitchRate=pitchMomentum/ip;
-      if(moving&&t===faultTime)recovery.start(pitch,roll,vx,vz);
-      const offset=moving&&after?recovery.offset((phase-faultAt)*C.period):null;
+      if(moving&&t===detectTime)recovery.start(pitch,roll,vx,vz);
+      const offset=moving&&detected?recovery.offset((phase-detectAt)*C.period):null;
       const tilt=Math.acos(Math.min(1,cp*cr)), clearance=y-sample(x,z).height;
       if (tilt>=Math.PI/4) stop='Gövde eğikliği 45° sınırına ulaştı. Devrilme riski.';
       if (clearance<=.5*(length*Math.abs(sp)+width*Math.abs(cp*sr))+.02*cp*cr)
@@ -2148,7 +2377,12 @@ const TArough = (() => {
       if (after&&n===1) stop=stop || 'Tek bacak devre dışı kaldı. Gövdeyi taşıyacak ayak kalmadı.';
       let normalSum=0,biasSum=0,saturated=0,adjustment=0,inverseMass=0;
       for (let i=0;i<n;i++) {
-        const f=feet[i], target=plan(n,i,phase,C,x,z,vx,vz,adapt,sample,after?recovery:null,offset,f.trim), {p,v}=target;
+        const f=feet[i];
+        const target=after&&i===failedLeg&&drive?
+          {p:model.pathAt(n,i,phase,C),disabled:true,adjustment:0,saturated:false}:
+          plan(n,i,phase,C,x,z,vx,vz,adapt,sample,detected?recovery:null,offset,f.trim);
+        if(motors)motors.apply(f,target);
+        const {p,v}=target;
         f.target=target; f.normal=0;
         if (target.disabled) {f.ground=0; continue;}
         const [rx,ry,rz]=world([p.foot[0]*.001,p.foot[1]*.001-nominal,p.foot[2]*.001]);
@@ -2159,12 +2393,12 @@ const TArough = (() => {
         if (!p.valid) {stop=stop || (i+1)+'. bacağın hedefi erişim dışında.';continue;}
         const [kx,ky,kz]=world([p.knee[0]*.001,p.knee[1]*.001-nominal,p.knee[2]*.001]);
         if (y+ky<crest && y+ky<sample(x+kx,z+kz).height-1e-6) stop=stop || (i+1)+'. bacağın dizi zeminin altına geçti.';
-        const age=t-faultTime;
+        const age=t-detectTime;
         f.rate=0;
         if(offset&&age>=track&&f.trim){
           f.rate=-2*f.trim/Math.max(.001,track+release-age);
           // Kırpılmış hedefte hız, erişim sınırının geometrisinden gelir.
-          if(!target.saturated)v.y+=f.rate;
+          if(!target.saturated&&!drive)v.y+=f.rate;
         }
         if (y+ry>h.height+.0001) continue;
         // Temasa en fazla 0,1 mm uzak ayakların iki dönme kolunu hesaba kat.
@@ -2182,7 +2416,7 @@ const TArough = (() => {
         let vn=sx*nx+sy*ny+sz*nz;
         // İlk anda yük taşıyan ayağın gömülmesini 0,12 mm'ye yaklaştır.
         // Düşey hız düzeltmesi yerel Y'dedir, tepki yine yay ve sürtünmeden gelir.
-        if(offset&&age>0&&age<track&&!target.saturated){
+        if(!drive&&offset&&age>0&&age<track&&!target.saturated){
           const projection=cp*cr+sp*cr*h.dx-sr*h.dz;
           if(projection>.1){
             const rate=(116*(h.height-y-ry-.00012)-vn/ny)/projection;
@@ -2214,9 +2448,10 @@ const TArough = (() => {
         const ratio=f.slip?mu*normal/demand:1;
         const ax=normal*f.nx+ratio*f.tx, ay=normal*f.ny+ratio*f.ty, az=normal*f.nz+ratio*f.tz;
         const [lx,ly,lz]=local([ax,ay,az]);
-        const asked=torques(f.target.p,lx,ly,lz).peak;
+        const load=torques(f.target.p,lx,ly,lz), asked=load.peak;
         f.limited=asked>torque;
         const scale=f.limited?torque/asked:1;
+        if(motors)f.load={yaw:load.yaw*scale,hip:load.hip*scale,knee:load.knee*scale};
         f.fx=ax*scale;f.fy=ay*scale;f.fz=az*scale;f.peak=Math.min(asked,torque);
         fx+=f.fx;fy+=f.fy;fz+=f.fz;
         pitchMoment+=f.rx*f.fy-f.ry*f.fx;
@@ -2230,8 +2465,9 @@ const TArough = (() => {
         minLoads=Math.min(minLoads,contacts);
         walkTilt=Math.max(walkTilt,tilt);
       }
-      const regular=stop || t===next || t===faultTime || t===transitionEnd || t===endTime;
-      if (regular || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
+      const drivePeak=motors&&motors.sample(feet);
+      const regular=stop || t===next || t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
+      if (regular || drivePeak || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
           Math.abs(pitch)>Math.abs(pitchPeak.pitch) || Math.abs(roll)>Math.abs(rollPeak.roll) ||
           tilt>tiltPeak.tilt || fy>forcePeak.fy || peak>torquePeak.peak || adjustment>adjustPeak.adjustment ||
           (after&&(tilt>postTilt.tilt || fy>postForce.fy || peak>postTorque.peak || contacts<postMin.contacts))) {
@@ -2263,6 +2499,12 @@ const TArough = (() => {
             if (!postMin||contacts<postMin.contacts) postMin=frame;
           }
         }
+        if(motors){
+          motors.record(frame,feet);
+          if(!powerPeak||frame.power>powerPeak.power)powerPeak=frame;
+          if(!speedPeak||frame.speed>speedPeak.speed)speedPeak=frame;
+          if(!errorPeak||frame.error>errorPeak.error)errorPeak=frame;
+        }
         if (regular) frames.push(frame);
         if (!low||y<low.y) low=frame;
         if (!high||y>high.y) high=frame;
@@ -2277,14 +2519,17 @@ const TArough = (() => {
       }
       if (stop || t===endTime) break;
       if (t===next) next=++tick/400*C.period;
-      const event=after?(t<transitionEnd?transitionEnd:endTime):faultTime;
+      if(t===cycleEdge)cycleEdge+=C.period;
+      const event=!after?faultTime:!detected?detectTime:t<transitionEnd?transitionEnd:
+        cycleEdge<endTime-roundoff?cycleEdge:endTime;
       // Aynı ana denk gelen olay ve örnek, yuvarlama yüzünden iki kareye bölünmesin.
       if (Math.abs(next-event)<=roundoff) next=event;
       const boundary=Math.min(next,event);
       let dt=Math.min(after?postDt:dtMax,1.55/(inverseMass*resistance),.16/Math.sqrt(1.9*stiffness*inverseMass),boundary-t);
       if (after && boundary-t-dt<=roundoff) dt=boundary-t;
       t=Math.min(boundary,t+dt);
-      if(offset)for(const f of feet)f.trim=t-faultTime>=track+release?0:f.trim+dt*f.rate;
+      if(motors)motors.advance(dt);
+      if(offset)for(const f of feet)f.trim=t-detectTime>=track+release?0:f.trim+dt*f.rate;
       if (after&&slip) postSlipTime+=dt;
       if (arc4&&after&&!contacts) {
         freeTime+=dt;
@@ -2300,7 +2545,7 @@ const TArough = (() => {
       pitch+=dt*pitchMomentum/ip; roll+=dt*rollRate;
     }
     for (const f of [low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak,
-        postTilt,postForce,postTorque,postMin])
+        postTilt,postForce,postTorque,postMin,powerPeak,speedPeak,errorPeak])
       if (f&&!frames.includes(f)) frames.push(f);
     frames.sort((a,b)=>a.t-b.t);
     if(arc4)for(const f of frames){
@@ -2320,6 +2565,8 @@ const TArough = (() => {
       maxAdjustment:adjustPeak.adjustment,saturationTime:saturations,
       maxForce:forcePeak.fy,peakTime:forcePeak.t,maxTorque:torquePeak.peak,torqueTime:torquePeak.t,
       slipTime:slips,limitTime:limits,stop,
+      ...(motors?{...motors.summary(),detectTime,powerTime:powerPeak.t,errorTime:errorPeak.t,
+        initialDuty:C.duty,initialTravel:C.travel,initialLift:C.lift}:{}),
       ...(arc4?{freeTime:lost?freeTime:null}:{}),
       ...(moving?{strides,stride:recovery.stride,lift:recovery.lift,swing:recovery.swing,crouch:recovery.crouch,
         walkDistance:joined?x-joined.x:null,walkTilt:joined?walkTilt:null,walkMinContacts:joined?minLoads:null,
@@ -3213,6 +3460,162 @@ function createShiftView(api){
   return {setup,draw};
 }
 
+// Servo hedefleri ile gerçekleşen açıları karşılaştır. Grafik kayıtlı kareleri,
+// deney toplamları ve tepe değerleri ise çözücünün bütün adımlarını kullanır.
+function createDriveView(api){
+  'use strict';
+  const {container,num,legName}=api;
+  const deg=180/Math.PI;
+  const series=[
+    ['error','Açı hatası','En büyük eklem takip hatası','°',deg,3],
+    ['speed','Hız','En yüksek eklem hızı','°/s',deg,1],
+    ['power','Güç','Tahmini elektrik gücü','W',1,2],
+    ['energy','Enerji','Birikimli elektrik tüketimi','J',1,3]
+  ];
+  container.classList.add('dv-panel');
+  container.innerHTML=`
+    <style>
+      .dv-panel{margin-top:12px;padding:14px 16px;font-size:14px;color:#365565}
+      .dv-panel[aria-busy=true]{opacity:.55}
+      .dv-panel h2,.dv-panel b{color:var(--ink)}
+      .dv-panel .dv-layout{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:12px}
+      .dv-panel .dv-main{flex:2 1 385px;min-width:0}
+      .dv-panel .dv-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+      .dv-panel button{background:white;color:#365565;border:1px solid var(--line);border-radius:8px;padding:5px 2px;font-size:13px}
+      .dv-panel button:hover{border-color:var(--teal)}
+      .dv-panel button[aria-pressed=true]{background:#e8f7f3;color:#005e55;border-color:#559c93}
+      .dv-panel button b{display:block;font-size:15px;font-weight:650;overflow-wrap:anywhere}
+      .dv-panel .dv-chart{display:grid;grid-template-columns:auto 1fr;gap:0 10px;font-size:13px;margin-top:12px}
+      .dv-panel .dv-scale{display:flex;flex-direction:column;justify-content:space-between;text-align:right;line-height:1}
+      .dv-panel .dv-plot{position:relative;margin-block:6px}
+      .dv-panel svg{display:block;width:100%;height:84px;overflow:visible}
+      .dv-panel svg path{vector-effect:non-scaling-stroke}
+      .dv-panel .dv-dot{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:#112e44;box-shadow:0 0 0 2px white}
+      .dv-panel .dv-axis{grid-column:2;display:flex;justify-content:space-between}
+      .dv-panel .dv-events{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:13px;margin-top:4px}
+      .dv-panel .dv-events span:before{content:"";display:inline-block;vertical-align:middle;height:13px;border-left:3px solid #b63941;margin-right:5px}
+      .dv-panel .dv-events .dv-sense:before{border-left:3px dashed #9e5600}
+      .dv-panel .dv-summary{flex:1 1 210px;min-width:0;padding:10px 12px;border-radius:10px;background:#f1f6f6}
+      .dv-panel .dv-summary dl{margin:5px 0 0;font-size:13px;display:grid;gap:3px 18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr))}
+      .dv-panel .dv-summary dl div{display:flex;justify-content:space-between;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
+      .dv-panel dd{margin:0;font-weight:650;color:var(--ink)}
+      .dv-panel .dv-status{font-weight:600;color:#00665c}
+      .dv-panel .dv-status.wait{color:#9a411c}
+      .dv-panel .dv-bottom{display:flex;flex-wrap:wrap;gap:2px 16px;border-top:1px solid var(--line);padding-top:8px;margin-top:10px;font-size:13px}
+      @media(max-width:435px){
+        .dv-panel{padding:12px}
+        .dv-panel .dv-options{grid-template-columns:1fr 1fr}
+        .dv-panel button{padding:5px 8px;min-height:36px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 5px}
+        .dv-panel button b{font-size:14px}
+      }
+    </style>
+    <div class="t-row"><h2>Servo takibi ve enerji</h2><span class="dv-time"></span></div>
+    <div class="dv-layout">
+      <div class="dv-main">
+        <div class="dv-options" role="group" aria-label="Grafikte izle">${series.map(([,name,label])=>
+          '<button type="button" title="'+label+'">'+name+'<b></b></button>').join('')}</div>
+        <div class="dv-chart" role="img">
+          <div class="dv-scale"><span class="dv-top"></span><span>0</span></div>
+          <div class="dv-plot">
+            <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 0H1000M0 50H1000M0 100H1000" stroke="#c6d8db"/>
+              <path class="dv-wait" fill="#ffebc9"/>
+              <path class="dv-fill" fill="#00796e22"/>
+              <path class="dv-line" fill="none" stroke="#00796e" stroke-width="2" stroke-linejoin="round"/>
+              <path class="dv-fault" stroke="#b63941" stroke-width="2"/>
+              <path class="dv-detect" stroke="#9e5600" stroke-width="2" stroke-dasharray="4 3"/>
+              <path class="dv-cursor" stroke="#112e44" stroke-width="1.5"/>
+            </svg>
+            <span class="dv-dot"></span>
+          </div>
+          <div class="dv-axis"><span>0 s</span><span class="dv-end"></span></div>
+        </div>
+        <div class="dv-events"><span class="dv-loss"></span><span class="dv-sense"></span></div>
+      </div>
+      <div class="dv-summary"><b>Deney özeti</b><dl>
+        <div><dt>Tahmini tüketim</dt><dd class="dv-energy"></dd></div>
+        <div><dt>Pozitif mekanik iş</dt><dd class="dv-work"></dd></div>
+        <div><dt>Frenleme enerjisi</dt><dd class="dv-braking"></dd></div>
+        <div><dt>En yüksek güç</dt><dd class="dv-maxPower"></dd></div>
+        <div><dt>En yüksek hız</dt><dd class="dv-maxSpeed"></dd></div>
+        <div><dt>En büyük hata</dt><dd class="dv-maxError"></dd></div>
+        <div><dt>Sınırda geçen süre</dt><dd class="dv-limit"></dd></div>
+      </dl></div>
+    </div>
+    <div class="dv-bottom"><span class="dv-status"></span><span class="dv-legs"></span></div>`;
+  const get=key=>container.querySelector('.dv-'+key);
+  const text=(key,value)=>{get(key).textContent=value};
+  const path=(key,d)=>get(key).setAttribute('d',d);
+  const buttons=Array.from(get('options').children);
+  const fields=buttons.map(b=>b.querySelector('b'));
+  const reading=(v,unit,scale=1,digits=2)=>Number.isFinite(v)?num(v*scale,unit,digits):'—';
+  const duration=t=>reading(t,'s',1,4);
+  const value=(v,[,,,unit,scale,digits])=>reading(v,unit,scale,digits);
+  let current,frame,active=0,end,ceiling;
+  const x=t=>end>0?1000*t/end:0;
+  const y=v=>100-100*(v??0)/ceiling;
+  const mark=t=>Number.isFinite(t)&&t<=end?'M'+x(t)+' 0V100':'';
+
+  function chart(){
+    const data=series[active], [key,,label]=data;
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));
+    // Kullanıcı ekranı yeniden boyutlandırdığında eksen yazıları sabit kalır.
+    const {frames}=current;
+    const peak=frames.reduce((max,f)=>Math.max(max,f[key]??0),0);
+    ceiling=peak||1/data[4];
+    text('top',value(ceiling,data));
+    const d=frames.map(f=>x(f.t).toFixed(3)+' '+y(f[key]).toFixed(3)).join('L');
+    path('line','M'+d);
+    path('fill','M'+d+'L'+x(end)+' 100H0Z');
+    get('chart').setAttribute('aria-label',label+'. Kayıtlardaki en yüksek değer '+value(peak,data)+'. Süre '+duration(end)+'.');
+    draw(frame);
+  }
+  buttons.forEach((b,i)=>b.onclick=()=>{if(current){active=i;chart()}});
+
+  function setup(run){
+    container.hidden=run?.mode!=='fault'||run.n!==4||!run.options.drive||!run.frames.length;
+    current=container.hidden?null:run;
+    if(!current)return;
+    frame=run.frames[0];
+    end=run.frames.at(-1).t;
+    const s=run.summary,{faultTime:a,detectTime:b}=s;
+    const reached=Number.isFinite(a)&&a<=end, detected=Number.isFinite(b)&&b<=end;
+    text('end',duration(end));
+    path('fault',mark(a));
+    path('detect',b!==a?mark(b):'');
+    path('wait',reached&&b>a?'M'+x(a)+' 0H'+x(Math.min(b,end))+'V100H'+x(a)+'Z':'');
+    text('loss',!reached?'Arızadan önce durdu':b===a?'Arıza ve algılama '+duration(a):'Arıza '+duration(a));
+    get('sense').hidden=!reached||a===b;
+    text('sense',detected?'Algılama '+duration(b)+' (+'+num(run.options.delay,'ms')+')':'Algılanmadan durdu');
+    for(const key of ['energy','work','braking'])text(key,reading(s[key],'J',1,3));
+    text('maxError',value(s.maxError,series[0]));
+    text('maxSpeed',value(s.maxSpeed,series[1]));
+    text('maxPower',value(s.maxPower,series[2]));
+    text('limit',duration(s.limitDuration));
+    chart();
+  }
+
+  function draw(f){
+    if(!current)return;
+    frame=f;
+    const {faultTime,detectTime}=current.summary;
+    const before=f.t<faultTime, waiting=!before&&(!Number.isFinite(detectTime)||f.t<detectTime);
+    const state=before?'Arıza öncesi':waiting?'Algılama bekleniyor':'Arıza algılandı';
+    get('status').classList.toggle('wait',waiting);
+    text('status',state);
+    text('time',duration(f.t));
+    const names=[];
+    f.legs.forEach((l,i)=>{if(!l.disabled&&l.servoLimited)names.push(legName(4,i))});
+    text('legs',names.length?names.join(', ')+' hız veya ivme sınırında.':'Etkin servolar hız ve ivme sınırları içinde.');
+    series.forEach((data,i)=>{fields[i].textContent=value(f[data[0]],data)});
+    path('cursor','M'+x(f.t)+' 0V100');
+    const dot=get('dot');
+    dot.style.left=x(f.t)/10+'%';
+    dot.style.top=y(f[series[active][0]])+'%';
+  }
+  return {setup,draw};
+}
+
 // Tarayıcıdaki aynı çözücüleri çevrimdışı bir Web Worker içinde çalıştır.
 function runPhysicsCase({mode,n,C,options}){
   const solver={walk:TAwalk,land:TAlanding,balance:TAbalance,push:TApush,rough:TArough,fault:TArough}[mode];
@@ -3266,12 +3669,13 @@ function createPhysicsLab(api){
   let current=null,worker=null,job=0,timer=0,playingAt=0,animation=0,instant=0,index=0;
   let fromNitro=false,canvasRect=null,drag=null,focusLaunch=false;
   const uneven=()=>mode==='rough'||mode==='fault';
-  const faultDefaults={failedLeg:0,faultAt:.25,recover:true,shift:true,cycles:1};
+  const faultDefaults={failedLeg:0,faultAt:.25,recover:true,shift:true,cycles:1,drive:false,paced:true,...TAdrive.defaults};
   const fault={...faultDefaults};
   function inputFor(overrides={}){
     const {n,C}=profile();
     const extra=mode==='fault'?{failedLeg:fault.failedLeg,faultAt:fault.faultAt,recover:n>=4&&fault.recover}:{};
-    if(mode==='fault'&&n===4)Object.assign(extra,{tripod:true,shift:fault.shift,cycles:fault.cycles});
+    if(mode==='fault'&&n===4)Object.assign(extra,{tripod:true,shift:fault.shift,cycles:fault.cycles,
+      drive:fault.drive,paced:fault.paced,speed:fault.speed,accel:fault.accel,delay:fault.delay,maxStride:fault.maxStride});
     return {mode,n,C,options:{...opts,...extra,...overrides}};
   }
   const jumping=()=>mode==='land'||mode==='push';
@@ -3285,6 +3689,16 @@ function createPhysicsLab(api){
   }});
   const faultPanel=createFaultView({container:$('fault-view'),seek:inspect,legName,num});
   const shiftPanel=createShiftView({container:$('shift-view'),num,legName});
+  const drivePanel=createDriveView({container:$('drive-view'),num,legName});
+  const motorControls=[['speed','Hız sınırı',60,1200,20,'°/s'],
+    ['accel','İvme sınırı',1000,100000,1000,'°/s²'],['delay','Arıza algılama',0,200,1,'ms'],
+    ['maxStride','Adım boyu sınırı',12,36,1,'mm']];
+  for(const [key,label,min,max,step] of motorControls){
+    const id='ph-motor-'+key;
+    $(key==='maxStride'?'stride-controls':'motor-controls').insertAdjacentHTML('beforeend','<label class="t-slider" for="'+id+'"><span class="t-row">'+label+
+      '<output id="'+id+'-value" for="'+id+'"></output></span><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'"></label>');
+    $('motor-'+key).oninput=()=>{fault[key]=+$('motor-'+key).value;changeFault()};
+  }
 
   function updateFaultFields(n,C){
     const select=$('failed-leg');
@@ -3300,6 +3714,18 @@ function createPhysicsLab(api){
     $('recover').checked=n>=4&&fault.recover;
     $('recover').disabled=$('compare-recovery').hidden=n<4;
     $('tripod').hidden=n!==4;
+    $('drive').checked=fault.drive;
+    $('motor-detail').hidden=!fault.drive;
+    $('paced').checked=fault.paced;
+    $('stride-controls').hidden=!fault.paced;
+    const configured=fault.paced?TAdrive.profile(C,fault.maxStride):C;
+    txt('motor-profile','Başlangıçta %'+fmt(100*configured.duty)+' basış, '+num(configured.travel,'mm')+
+      ' adım ve '+num(configured.lift,'mm')+' kaldırma. '+(fault.paced?'Uyarlama ilk adımdan itibaren etkin.':'3B modeldeki yürüyüş korunur.'));
+    for(const [key,,,,,unit] of motorControls){
+      const el=$('motor-'+key),label=num(fault[key],unit);
+      el.value=fault[key];el.setAttribute('aria-valuetext',label);
+      txt('motor-'+key+'-value',label);
+    }
     $('shift').checked=fault.shift&&fault.recover;
     $('cycles').value=fault.cycles;
     $('shift').disabled=$('compare-shift').hidden=!fault.recover;
@@ -3339,9 +3765,12 @@ function createPhysicsLab(api){
     $('fault-options').hidden=$('break').hidden=mode!=='fault';
     $('steady').hidden=mode!=='fault'||n<4||!fault.recover;
     $('swing').hidden=mode!=='fault'||n!==4||!fault.recover;
+    $('motor-settings').hidden=mode!=='fault'||n!==4;
+    $('detect').hidden=$('power-peak').hidden=$('motor-settings').hidden||!fault.drive;
     if(mode==='fault')updateFaultFields(n,C);
     txt('profile',n+' bacak · '+(push?'Eş zamanlı itiş':jumping()?'Eş zamanlı iniş':pattern(n,C)));
-    txt('params',(jumping()?'':fmt(C.period,4)+' s · %'+fmt(C.duty*100,2)+' basış · ')+'Kalça '+fmt(C.height)+' mm');
+    const start=mode==='fault'&&n===4&&fault.drive&&fault.paced?TAdrive.profile(C,fault.maxStride):C;
+    txt('params',(jumping()?'':fmt(C.period,4)+' s · %'+fmt(start.duty*100,2)+' basış · ')+'Kalça '+fmt(C.height)+' mm');
     txt('title-energy',push?'İtiş enerjisi':'Kalkış enerjisi');
     txt('title-angle',push?'Hedef açı':'Kalkış açısı');
     txt('source',(fromNitro?'Kütle, açı ve enerji Nitro’daki kısa salımdan alındı. ':'')+
@@ -3375,12 +3804,14 @@ function createPhysicsLab(api){
     for(const k of ['play','time','start','impact','thrust','takeoff','deviation','compare','most-tilt','compare-adapt','peak','torque-peak','end','pin','clear','csv','break','steady','compare-recovery'])$(k).disabled=locked;
     for(const b of document.querySelectorAll('[data-curve]'))b.disabled=locked;
     $('robot').setAttribute('aria-busy',String(locked));
-    for(const key of ['rough-view','level','fault-view','shift-view'])$(key).setAttribute('aria-busy',String(locked));
+    for(const key of ['rough-view','level','fault-view','shift-view','drive-view'])$(key).setAttribute('aria-busy',String(locked));
+    $('detect').disabled=$('power-peak').disabled=$('compare-paced').disabled=locked;
     $('swing').disabled=$('compare-shift').disabled=locked;
     $('fault-view').inert=locked;
     if(mode!=='fault')$('fault-view').hidden=true;
     for(const b of $('footsteps').children)b.disabled=locked;
     if(locked){
+      drivePanel.setup(null);
       if(mode!=='fault'||profile().n!==4)shiftPanel.setup(null);
       $('shift-result').hidden=true;
       if(!uneven())terrainPanel.setup(null);
@@ -3485,6 +3916,9 @@ function createPhysicsLab(api){
     $('most-tilt').disabled=!end;
     terrainPanel.setup(current);
     shiftPanel.setup(current);
+    drivePanel.setup(current);
+    $('detect').disabled=!(s.detectTime<=end);
+    $('power-peak').disabled=s.powerTime==null;
     $('fault-view').hidden=mode!=='fault';
     if(mode==='fault'){
       faultPanel.setup(current);
@@ -3531,7 +3965,8 @@ function createPhysicsLab(api){
   }
 
   function description(run){
-    const {n,C,options:o}=run;
+    const {n,options:o}=run;
+    const C=o.drive&&o.paced?TAdrive.profile(run.C,o.maxStride):run.C;
     const gait=run.mode==='land'||run.mode==='push'?
       num(o.energy,'J',4)+' · '+fmt(o.angle)+'°'+(run.mode==='push'?' · sıkışma '+num(o.compression,'mm'):''):
       pattern(n,C)+' · %'+fmt(C.duty*100)+' · '+num(C.period,'s',4)+' · adım '+num(C.travel,'mm')+' · kaldırma '+num(C.lift,'mm')+
@@ -3541,7 +3976,9 @@ function createPhysicsLab(api){
     const loss=run.mode==='fault'?' · '+legName(n,o.failedLeg)+' arızası '+num(run.summary.faultTime,'s',4)+
       ' · '+(o.recover?'yeni adım sırası':'eski adım sırası')+
       (o.tripod?' · '+o.cycles+' çevrim'+(o.recover?' · kaydırma '+(o.shift?'açık':'kapalı'):''):''):'';
-    return n+' bacak · '+gait+loss+' · '+num(o.mass,'kg')+' · μ '+fmt(o.mu)+' · '+num(o.torque,'N·m')+
+    const motor=o.drive?' · '+num(o.speed,'°/s')+' · '+num(o.accel,'°/s²')+' · gecikme '+num(o.delay,'ms')+
+      (o.paced?' · uyarlanmış adım':''):'';
+    return n+' bacak · '+gait+loss+motor+' · '+num(o.mass,'kg')+' · μ '+fmt(o.mu)+' · '+num(o.torque,'N·m')+
       ' · '+num(o.stiffness,'N/m')+' · '+num(o.damping,'N·s/m')+' · '+num(o.gravity,'m/s²')+
       ' · '+fmt(C.upper)+' + '+fmt(C.lower)+' mm · kalça '+fmt(C.height)+' mm'+(run.summary.stop?' · erken durdu':'');
   }
@@ -3567,14 +4004,16 @@ function createPhysicsLab(api){
     // Tek bir seçeneğin değiştiği tam çevrimlerde etkiyi ayrı hesapla.
     const rough=uneven(),loss=mode==='fault';
     txt('summary-title',loss?'Arıza sonrası':'Deney özeti');
-    const toggle=old&&(rough||mode==='balance')&&(loss?['recover','stabilize','adapt','shift']:['stabilize','adapt']).find(k=>
+    const toggle=old&&(rough||mode==='balance')&&(loss?['recover','stabilize','adapt','shift','paced']:['stabilize','adapt']).find(k=>
       old.id===JSON.stringify(inputFor({[k]:!current.options[k]})));
     if(toggle&&loss){
       const [on,off]=current.options[toggle]?[s,old.summary]:[old.summary,s];
-      const label={recover:'Yeniden planlama',adapt:'Ayak uyumu',stabilize:'Dengeleme',shift:'Ağırlık kaydırma'}[toggle];
+      const label={recover:'Yeniden planlama',adapt:'Ayak uyumu',stabilize:'Dengeleme',shift:'Ağırlık kaydırma',paced:'Servoya uyarlama'}[toggle];
       const result=r=>r.postTilt===null?'arıza öncesi durdu':
         num(r.postTilt/TAmodel.D,'°',3)+' eğilme ve '+num(r.postDistance*1000,'mm')+' ileri eksen hareketi'+(r.stop?' (erken durdu)':'');
-      txt('gain',label+' kapalıyken '+result(off)+', açıkken '+result(on)+'.'+
+      const extra=toggle==='paced'&&!on.stop&&!off.stop?
+        ' Tüketim '+num(off.energy,'J')+' → '+num(on.energy,'J')+', en büyük takip hatası '+num(off.maxError/TAmodel.D,'°')+' → '+num(on.maxError/TAmodel.D,'°')+'.':'';
+      txt('gain',label+' kapalıyken '+result(off)+', açıkken '+result(on)+'.'+extra+
         (on.stop||off.stop?' Deney erken durduğu için fark hesaplanmadı.':''));
       $('gain').hidden=false;
     }else if(toggle&&!s.stop&&!old.summary.stop){
@@ -3628,9 +4067,12 @@ function createPhysicsLab(api){
       const plan='Adım '+num(s.stride,'mm')+' · Kaldırma '+num(s.lift,'mm')+' · Salınım '+num(s.swing*1000,'ms')+'. ';
       const steps=s.strides.reduce((count,row)=>count+row.steps.length,0);
       const count=s.strides.length?' Tamamlanan '+s.strides.length+' çevrimde '+steps+' adım doğrulandı.':'';
+      const distances=current.options.drive&&s.strides.length?' Çevrim başına ilerleme '+
+        s.strides.map(row=>num(row.distance*1000,'mm')).join(' / ')+'.'+
+        (s.strides.some(row=>row.distance<=0)?' En az bir çevrimde ileri hareket yok.':''):'';
       txt('shift-result',plan+(s.walkDistance==null?'Geçiş tamamlanamadı.':
         'Geçişten sonra '+num(1000*s.walkDistance,'mm')+' net ilerleme, '+num(s.walkTilt/TAmodel.D,'°',3)+
-        ' en büyük eğilme ve en az '+s.walkMinContacts+' yüklü ayak.')+count+
+        ' en büyük eğilme ve en az '+s.walkMinContacts+' yüklü ayak.')+count+distances+
         (s.freeTime>0?' Arıza sonrası toplam '+num(s.freeTime*1000,'ms')+' boyunca yük taşıyan ayak yoktu.':''));
     }
     if(loss){
@@ -3677,6 +4119,7 @@ function createPhysicsLab(api){
 
   function faultStage(f,s){
     if(f.t<s.faultTime)return 'before';
+    if(f.t<s.detectTime)return 'waiting';
     if(!s.order.length)return 'unchanged';
     return f.t<s.transitionEnd?'transition':'replanned';
   }
@@ -3690,7 +4133,7 @@ function createPhysicsLab(api){
     const lost=mode==='fault'&&stageName!=='before';
     txt('label','ARC / 0'+n+' · '+titles[mode]);
     txt('status',s.stop&&index===frames.length-1?'Deney durdu':
-      stageName?{before:'Arıza öncesi',transition:'Yeni sıraya geçiş',replanned:'Yeni adım sırası',unchanged:'Eski adım sırası'}[stageName]:
+      stageName?{before:'Arıza öncesi',waiting:'Algılama bekleniyor',transition:'Yeni sıraya geçiş',replanned:'Yeni adım sırası',unchanged:'Eski adım sırası'}[stageName]:
       f.stage==='push'?'Bacak itişi':flight?(f.t===s.takeoffTime?'Kalkış':'Serbest uçuş'):
       impact?'İlk temas':jumping()&&f.y>current.C.height/1000+1e-9?'Sekme':
       f.limited?'Tork sınırında':f.slip?'Sürtünme sınırında':f.contacts?'Zemin teması':f.t===0?'Başlangıç':'Yüksüz');
@@ -3698,7 +4141,7 @@ function createPhysicsLab(api){
     $('contact').classList.toggle('bad',!!f.limited);
     txt('x',num(1000*f.x,'mm',1));txt('y',num(1000*(f.clearance??f.y),'mm',1));
     if(uneven())terrainPanel.draw(f,n);
-    if(mode==='fault'){faultPanel.draw(f);if(n===4)shiftPanel.draw(f)}
+    if(mode==='fault'){faultPanel.draw(f);if(n===4){shiftPanel.draw(f);drivePanel.draw(f)}}
     if(mode==='balance'){
       txt('terrain',fmt(current.options.slope)+'°');txt('body',fmt(f.pitch/TAmodel.D,3)+'°');
       txt('error',fmt(f.error,3)+'°');
@@ -3868,6 +4311,8 @@ function createPhysicsLab(api){
   $('deviation').onclick=()=>{selectCurve('error');inspect(current.summary.errorTime)};
   $('most-tilt').onclick=()=>{selectCurve('tilt');inspect(current.summary.postTiltTime??current.summary.tiltTime)};
   $('break').onclick=()=>inspect(current.summary.faultTime);
+  $('detect').onclick=()=>inspect(current.summary.detectTime);
+  $('power-peak').onclick=()=>inspect(current.summary.powerTime);
   $('steady').onclick=()=>inspect(current.summary.transitionEnd);
   $('swing').onclick=()=>inspect(current.summary.transitionEnd+current.summary.swing/2);
   $('window').onclick=()=>{
@@ -3900,13 +4345,15 @@ function createPhysicsLab(api){
     fault.faultAt=+$('fault-at').value/100;
     if(!$('recover').disabled)fault.recover=$('recover').checked;
     if(!$('shift').disabled)fault.shift=$('shift').checked;
+    fault.drive=$('drive').checked;
+    if(!$('paced').disabled)fault.paced=$('paced').checked;
     fault.cycles=+$('cycles').value;
     $('preset').value='custom';
     updateFields();request(120);
   }
   $('failed-leg').onchange=$('recover').onchange=$('fault-at').oninput=changeFault;
-  $('shift').onchange=$('cycles').onchange=changeFault;
-  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift']])$(button).onclick=()=>{
+  $('drive').onchange=$('paced').onchange=$('shift').onchange=$('cycles').onchange=changeFault;
+  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced']])$(button).onclick=()=>{
     refs[mode]=current;
     selectCurve(defaultCurve());
     $(toggle).click();
@@ -3920,6 +4367,8 @@ function createPhysicsLab(api){
     if(rough)cols.push(...TAroughCSV.fields);
     if(mode==='fault')cols.push('failed_leg','fault_time_s','recover','transition_end_s','recovery_duty','fault_stage','planned_order');
     if(o.tripod)cols.push('shift_enabled','cycles','shift_target_x_m','shift_target_z_m','support_margin_m','stride_mm','swing_lift_mm','swing_duration_s','crouch_mm');
+    if(o.drive)cols.push('servo_paced','stride_limit_mm','initial_duty','initial_travel_mm','initial_lift_mm','speed_limit_deg_s','accel_limit_deg_s2','delay_ms','detection_s',
+      'speed_deg_s','tracking_error_deg','servo_limited','power_w','electric_j','positive_work_j','braking_j');
     if(incline)cols.push('slope_deg','stabilize','pitch_deg','error_deg','omega_rad_s','moment_nm','clearance_m');
     if(push)cols.push('compression_mm','stage','kinetic_j','work_j','takeoff_s','takeoff_energy_j','takeoff_angle_deg',
       'impact_s','flight_range_m','torque_bound','friction_bound','reach_bound');
@@ -3927,6 +4376,11 @@ function createPhysicsLab(api){
     if(rough)legCols.push(...TAroughCSV.footFields);
     if(mode==='fault')legCols.push('disabled');
     if(o.tripod)legCols.push('trim_m');
+    const axes=['yaw','hip','knee'];
+    if(o.drive){
+      legCols.push('power_w','servo_limited','tracking_error_deg');
+      for(const axis of axes)legCols.push(axis+'_goal_deg',axis+'_actual_deg',axis+'_deg_s',axis+'_external_nm');
+    }
     for(let i=1;i<=n;i++)for(const k of legCols)cols.push('leg_'+i+'_'+k);
     const lines=[cols.join(',')];
     for(const f of frames){
@@ -3944,11 +4398,20 @@ function createPhysicsLab(api){
         summary.recoveryDuty,faultStage(f,summary),summary.order.map(i=>i+1).join('>'));
       if(o.tripod)row.push(+(o.shift&&o.recover),o.cycles,f.shiftX,f.shiftZ,f.margin??'',
         summary.stride??'',summary.lift??'',summary.swing??'',summary.crouch??'');
+      if(o.drive)row.push(+o.paced,o.paced?o.maxStride:'',summary.initialDuty,summary.initialTravel,summary.initialLift,o.speed,o.accel,o.delay,summary.detectTime,
+        f.speed/TAmodel.D,f.error/TAmodel.D,+f.servoLimited,f.power,f.energy,f.work,f.braking);
       for(const [i,l] of f.legs.entries()){
         row.push(l.fx,l.fy,l.peak,+l.slip,+l.limited);
         if(rough)row.push(...TAroughCSV.leg(f,i,pose[i]));
         if(mode==='fault')row.push(+l.disabled);
         if(o.tripod)row.push(l.disabled?'':l.trim??0);
+        if(o.drive){
+          row.push(l.power,+l.servoLimited,l.actual?l.error/TAmodel.D:'');
+          for(const key of axes){
+            if(l.actual)row.push(l.goal[key]/TAmodel.D,l.actual[key]/TAmodel.D,l.rates[key]/TAmodel.D,l.load[key]);
+            else row.push('','','','');
+          }
+        }
       }
       lines.push(row.join(','));
     }
@@ -4015,6 +4478,13 @@ function createPhysicsLab(api){
     document.querySelector('[data-count="4"]').click();
     Object.assign(fault,faultDefaults);
     refs.fault=null;
+    choose('fault');visit('physics');
+  };
+  document.getElementById('driveNow').onclick=()=>{
+    document.querySelector('[data-count="4"]').click();
+    Object.assign(fault,faultDefaults,{drive:true});
+    refs.fault=null;
+    opts={...defaults};$('preset').value='default';fromNitro=false;
     choose('fault');visit('physics');
   };
   document.getElementById('landNow').onclick=()=>{importJump('land');visit('physics')};

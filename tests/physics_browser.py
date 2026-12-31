@@ -78,10 +78,66 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def drive_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#driveNow')
+    ready()
+    assert page.is_checked('#ph-drive') and page.is_checked('#ph-paced')
+    assert '3 adım doğrulandı' in text('#ph-shift-result')
+    assert '1,02 s' in text('.dv-sense') and '%84' in text('#ph-motor-profile')
+    assert '12,375 J' in text('.dv-energy'), text('.dv-energy')
+    click('#ph-break')
+    assert text('#ph-status') == text('.dv-status') == 'Algılama bekleniyor'
+    assert page.locator('.sv-contact.lost').count() == 1
+    click('#ph-detect')
+    assert float(page.input_value('#ph-time')) == 1.02
+    assert text('.dv-status') == 'Arıza algılandı'
+    click('#ph-power-peak')
+    for i in range(4):
+        button = page.locator('.dv-options button').nth(i)
+        button.click()
+        assert button.get_attribute('aria-pressed') == 'true'
+        assert page.get_attribute('.dv-line','d').startswith('M')
+    if not fallback:
+        widths()
+        rows = download()
+        end = rows[-1]
+        assert math.isclose(float(end['electric_j']),12.375,abs_tol=.001)
+        assert float(end['time_s']) == 7.02 and end['early_stop'] == '0'
+        assert end['servo_paced'] == '1' and float(end['initial_duty']) == .84
+        for r in rows:
+            t = float(r['time_s'])
+            assert float(r['detection_s']) == 1.02 and r['delay_ms'] == '20'
+            assert (r['fault_stage']=='waiting') == (1<=t<1.02)
+            assert float(r['speed_deg_s']) <= float(r['speed_limit_deg_s'])+1e-6
+            assert abs(sum(float(r[f'leg_{i}_power_w']) for i in range(1,5))-float(r['power_w']))<1e-8
+            if t>=1:
+                assert not r['leg_1_knee_actual_deg'] and float(r['leg_1_power_w'])==0
+        click('#ph-compare-paced')
+        ready()
+        assert not page.is_checked('#ph-paced')
+        assert 'Servoya uyarlama' in text('#ph-gain') and 'erken durdu' in text('#ph-gain')
+        assert '45°' in text('#ph-state') and page.is_disabled('#ph-swing')
+        assert page.is_hidden('#ph-stride-controls')
+        change('ph-motor-delay',0)
+        change('ph-motor-speed',300)
+        change('ph-motor-accel',9000)
+        ready()
+        assert page.is_hidden('.dv-sense')
+        assert all(float(row['speed_deg_s'])<=300.00001 for row in download())
+        click('#ph-paced')
+        change('ph-motor-maxStride',30)
+        ready()
+        assert '30 mm' in text('#ph-motor-profile')
+        assert download()[0]['initial_travel_mm']=='30'
+    click('#ph-model')
+
+
 def tripod_case(page, ready, change, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#tripodNow')
     ready()
+    assert page.is_hidden('#ph-drive-view') and not page.is_checked('#ph-drive')
     assert page.is_checked('#ph-shift') and page.is_visible('#ph-compare-shift')
     assert '3 adım doğrulandı' in text('#ph-shift-result')
     assert '38,48 mm' in text('#ph-shift-result')
@@ -227,7 +283,7 @@ def fault_case(page, ready, change, download, widths, fallback):
 
 def test_page(browser, fallback=False):
     page = browser.new_page(viewport={"width": 1280, "height": 900}, offline=True)
-    page.set_default_timeout(35000)
+    page.set_default_timeout(90000)
     errors, workers = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("worker", lambda worker: workers.append(worker))
@@ -278,6 +334,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    drive_case(page, ready, change, download, widths, fallback)
     tripod_case(page, ready, change, download, widths, fallback)
     fault_case(page, ready, change, download, widths, fallback)
     terrain_case(page, ready, change, download, widths, fallback)

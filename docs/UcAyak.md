@@ -1,5 +1,7 @@
 # ARC-4 • Bir bacak kaybından sonra ağırlık aktarımı
 
+Bu deney v0.7’deki anlık eklem takibini korur. Aynı robotun hız ve ivme kısıtlarıyla davranışını görmek için [servo ve enerji deneyini](Servo.md) aç.
+
 **Deneyin sorusu** — Dört bacaklı bir robot tek ayağının desteğini kaybettiğinde, kalan üç ayakla yük taşıyıp ileriye adım atabilir mi?
 
 [ThemyArc.html](../ThemyArc.html) dosyasını tarayıcıda açıp **ARC-4 ile üç ayaklı yürüyüş → Oynat** yolunu izle. Başlangıç profiliyle sol ön ayak ilk saniyede devre dışı kalır. **Geçiş sonu** ile 3. saniyeye, **İlk adım** ile hemen ardından başlayan kısa salınımın ortasına git. Hareketi yavaş izlemek için hızı **0,1×** yap.

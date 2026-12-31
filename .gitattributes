@@ -1,0 +1,10 @@
+*.cs text eol=lf
+*.csproj text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.tpl text eol=lf
+*.frag text eol=lf
+*.stl binary
+*.step binary
+*.pdf binary

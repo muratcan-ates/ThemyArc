@@ -30,14 +30,15 @@
 <section id="ph-traction-view" class="t-card" aria-labelledby="ph-traction-title" hidden>
   <div class="t-row"><h2 id="ph-traction-title">Tutunma ve yük aktarımı</h2><span class="tv-stage"></span></div>
   <dl class="tv-metrics">
-    <div><dt>Sürtünme tahmini</dt><dd>μ <span class="tv-estimate"></span> <span class="tv-lower"></span></dd></div>
+    <div><dt class="tv-kind">Sürtünme tahmini</dt><dd>μ <span class="tv-estimate"></span> <span class="tv-lower"></span></dd></div>
     <div><dt>Dik yük</dt><dd class="tv-normal"></dd></div>
     <div><dt>Zemin açıklığı</dt><dd class="tv-clearance"></dd></div>
     <div><dt>Diğer ayakların payı</dt><dd><span class="tv-share"></span>
       <span class="tv-meter" aria-hidden="true"><i></i></span></dd></div>
   </dl>
+  <span class="tv-support"></span>
   <div class="tv-surface" hidden>
-    <div class="t-row"><b class="tv-ground"></b><b class="tv-track"></b><span class="tv-support"></span></div>
+    <div class="t-row"><b class="tv-ground"></b><b class="tv-track"></b></div>
     <svg viewBox="0 0 1000 72" preserveAspectRatio="none" role="img" aria-label="Koşu boyunca sürtünme. Kesikli çizgi gerçek değeri, düz çizgi tahmini gösterir.">
       <path class="tv-actual" stroke="#ab551b" stroke-width="5" stroke-dasharray="5 4"></path>
       <path class="tv-sensed" stroke="#00796e" stroke-width="2"></path>

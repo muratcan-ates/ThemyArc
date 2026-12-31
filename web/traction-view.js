@@ -16,7 +16,9 @@ const TAtractionView=(()=>{
   // değerlendirme içindir. Denetleyici gerçek yüzeyi okumaz.
   function surface(run){
     const {frames,summary:s}=run,g=s.traction;
-    get('surface').hidden=!g.adaptive&&!g.surfaceEvents.length;
+    get('surface').hidden=g.mixed||g.localControl||(!g.adaptive&&!g.surfaceEvents.length);
+    text('support',s.walkUnderTwo==null?'Yürüyüş başlamadı':
+      'İkiden az temas · '+num(1000*s.walkUnderTwo)+' ms');
     if(get('surface').hidden)return;
     const end=frames.at(-1).t||1;
     for(const [key,field] of [['actual','actualMu'],['sensed','estimate']]){
@@ -48,8 +50,6 @@ const TAtractionView=(()=>{
       else block.append(g.adaptive?'Yeni değer doğrulanamadı.':'v0.11 ilk duruşu korur.');
       events.append(block);
     }
-    text('support',s.walkUnderTwo==null?'Yürüyüş başlamadı':
-      'İkiden az temas · '+num(1000*s.walkUnderTwo)+' ms');
   }
 
   function setup({enabled,steps:list,firstEstimate}){
@@ -87,6 +87,7 @@ const TAtractionView=(()=>{
     seek=inspect;
     if(current!==run){
       current=run;
+      text('kind',s.localControl?'En düşük tahmin':'Sürtünme tahmini');
       setup(s);
       surface(run);
       panel.hidden=false;

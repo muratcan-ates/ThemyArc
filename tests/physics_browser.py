@@ -78,6 +78,66 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def contact_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#contactNow')
+    ready()
+    assert page.is_checked('#ph-localControl') and page.is_checked('#ph-autoRescue')
+    assert page.is_disabled('#ph-mu') and page.is_hidden('.tv-surface')
+    assert page.input_value('#ph-dropMM') == '9' and page.is_disabled('#ph-dropLeg option[value="3"]')
+    assert '9/9 adım' in text('.rv-outcome') and '0 ms' in text('.tv-support')
+    jumps = page.locator('.cv-jumps button')
+    assert jumps.count() == 4 and page.locator('.cv-card').count() == 4
+    for i, stage in enumerate(('idle', 'searching', 'searching', 'landed')):
+        jumps.nth(i).click()
+        assert page.get_attribute('.cv-state', 'data-phase') == stage, text('.cv-state')
+        assert jumps.nth(i).get_attribute('aria-current') == 'true'
+    assert page.locator('.cv-grip').all_inner_texts() == [
+        'Tahmin 0,65', 'Tahmin 0,25', 'Tahmin 0,45', 'Yük yok']
+    assert 'Aşağı 9 mm' in text('.cv-command')
+    assert 'Adım 2' in text('.cv-motor') and 'Yatay hedef' in text('.cv-motor')
+    assert 'Yük doğrulandı' in text('#ph-status')
+    if not fallback:
+        widths()
+        rows = download()
+        assert all(r['friction'] == r['initial_friction'] == '' and r['local_control'] == '1' for r in rows)
+        assert [rows[-1][f'leg_{i}_friction'] for i in range(1, 5)] == ['0.65', '0.25', '0.45', '0.55']
+        assert [rows[-1][f'leg_{i}_mu_estimate'] for i in range(1, 5)] == ['0.65', '0.25', '0.45', '']
+        assert {r['rescue_stage'] for r in rows} == {'idle', 'searching', 'landed'}
+        assert all(0 < float(r['lift_peak_ms']) < float(r['horizontal_end_ms']) <= 90
+                   for r in rows if r['lift_peak_ms'])
+        assert all(r['rescue_leg'] == '1' and r['drop_active'] == '1' for r in rows if r['rescue_stage'] != 'idle')
+        click('#ph-compare-rescue')
+        ready()
+        assert not page.is_checked('#ph-autoRescue') and jumps.count() == 3
+        assert 'Yükün doğrulanması' in text('#ph-gain') and '49,52' in text('#ph-gain')
+        click('#ph-compare-local')
+        ready()
+        assert not page.is_checked('#ph-localControl') and page.is_hidden('#ph-rescue-settings')
+        assert 'takip hatası' in text('#ph-gain') and 'Ortak tahmin' in text('.cv-feet')
+        assert page.input_value('#ph-mu-leg-1') == '0.25'
+        click('#ph-compare-local')
+        ready()
+        change('ph-dropMM', 0)
+        ready()
+        assert 'Düşüş kapalı' in text('.cv-result') and jumps.count() == 0
+        assert page.is_disabled('#ph-dropLeg') and page.is_hidden('#ph-compare-rescue')
+        page.select_option('#ph-patch', '0.25')
+        page.select_option('#ph-surfaceLeg', '0')
+        change('ph-mu-leg-2', .47)
+        ready()
+        assert jumps.count() == 2
+        for i, expected in enumerate(['0,25', '0,65']):
+            jumps.nth(i).click()
+            assert page.locator('.cv-real').all_inner_texts() == [
+                'Yüzey μ '+expected, 'Yüzey μ 0,25', 'Yüzey μ 0,47', 'Yüzey μ 0,55']
+        page.select_option('#ph-preset', 'ice')
+        ready()
+        assert page.is_enabled('#ph-mu') and not page.is_checked('#ph-independent')
+    click('#ph-model')
+    print('Bağımsız tutunma, yük kaybı, kurtarma ve karşılaştırma geçti.', flush=True)
+
+
 def adaptive_case(page, ready, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#adaptiveNow')
@@ -505,6 +565,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    contact_case(page, ready, change, download, widths, fallback)
     adaptive_case(page, ready, download, widths, fallback)
     traction_case(page, ready, download, widths, fallback)
     resilience_case(page, ready, change, download, widths, fallback)

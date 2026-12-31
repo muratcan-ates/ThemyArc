@@ -1,10 +1,23 @@
-# ThemyArc 0.12.0
+# ThemyArc 0.13.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## Bir ayağın altındaki zemin aniden alçalırsa ne olur?
+
+**ARC-4 ayak teması ve kurtarma** deneyini aç. Sağ arka bacak devre dışı kaldıktan sonra diğer üç ayak farklı sürtünmelerde yürür. 4,820 s anında sol ön ayağın altı 9 mm alçalır.
+
+1. **Ayak teması ve kurtarma** panelinde **Temas kaybı** ile o ana git. Üç sağlam ayakta ölçülen sürtünme katsayıları sırasıyla 0,65, 0,25 ve 0,45. Sol ön ayakta yük 0 N’a düşer.
+2. **Arama başladı**, **İlk yük** ve **Yük doğrulandı** düğmeleriyle ayağın ileri ve aşağı hareketini izle. Yük en az 20 ms boyunca 0,5 N veya üzerinde kalınca temas doğrulanır.
+3. **Kurtarma kapalıyken dene** ile aynı olayı tekrarla. Bu örnekte doğrulama süresi kurtarma kapalıyken 49,52 ms, açıkken 37,14 ms.
+4. Düşüşü sıfırla. **Yürüyüş sırasında sürtünme** menüsünden ikinci yüzeyi seç ve tek bir ayağa uygula. Gerçek yüzey değeri ile ayağın kuvvetten öğrendiği tahmini karşılaştır.
+
+**25 eşleştirilmiş düşüş deneyinde** kurtarma adımı ortalama yük doğrulama süresini 67,88 ms’den 43,00 ms’ye indirdi. Kurtarma açıkken 25 koşunun hepsinde dokuz adım tamamlandı ve en az iki destek korundu. Ayrı bir grupta v0.12 ile aynı 50 koşuda motorların ortalama tepe takip hatası 5,21°’den 3,87°’ye, ortalama ilerleme 89,73 mm’den 88,52 mm’ye indi. Deneyler simülasyonda yapıldı.
+
+[Yöntem, sonuçlar ve sınırlar](docs/AyakTemasi.md) · [Karma zeminler](examples/contact-mixed.csv) · [Kurtarma açık ve kapalı](examples/contact-rescue.csv) · [Farklı düşüşler](examples/contact-variation.csv)
 
 ## ARC-4 yürürken sürtünme değişirse ne olur?
 

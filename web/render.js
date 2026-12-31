@@ -372,16 +372,22 @@ function createStage(canvas,back) {
      const {dx,dz}=surface(p[0],p[2]);
      groundUp=unit([-dx,1,-dz]);
      if(n===2)footRot=TAground.rotation(Math.atan(dx),Math.atan2(-dz,Math.hypot(1,dx)));
-     const floor=ground(p[0],p[2]);
+     // Yalnız seçili temas düzlemini indir. Kesikli çember eski kotu gösterir.
+     const drop=state.dynamic.drop?.leg===s.i?state.dynamic.drop.mm:0;
+     const floor=plus(ground(p[0],p[2]),Y,-drop);
      const ring=Array.from({length:25},(_,j)=>{
        const t=Math.PI*j/12;
        return ground(p[0]+13*Math.cos(t),p[2]+13*Math.sin(t));
      });
-     line(ring,s.down?color:gold,s.down?1.6:1,s.down?[]:[3,3]);
+     if(drop){
+       line(ring,'#ffda90',1,[2,3]);
+       for(let j=0;j<24;j+=6)line([ring[j],plus(ring[j],Y,-drop)],'#ffbc66',1);
+       line(ring.map(q=>plus(q,Y,-drop)),'#ffae50',2.4);
+     }else line(ring,s.down?color:gold,s.down?1.6:1,s.down?[]:[3,3]);
      if(state.dynamic.slipping&(1<<s.i)){
        const halo=Array.from({length:25},(_,j)=>{
          const t=Math.PI*j/12;
-         return ground(p[0]+21*Math.cos(t),p[2]+21*Math.sin(t));
+         return plus(ground(p[0]+21*Math.cos(t),p[2]+21*Math.sin(t)),Y,-drop);
        });
        line(halo,'#e7baff',2.6);
      }

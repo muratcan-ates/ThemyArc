@@ -42,12 +42,13 @@ const TAresilience=(()=>{
       reacting=reflex&&stabilize&&m.t-alarm<.20;
       return reacting;
     }
-    function step(t,x,z,offset,gripCut=0){
+    function step(t,x,z,offset,gripCut=0,supportCut){
       if(t<nextStep-eps)return false;
       const status=sensor.state(),leg=recovery.order[decisions.length%3];
       // İki kalkış arasındaki kısa bir kaymayı da sonraki kararda değerlendir.
       const slip=status.events>previousEvents||status.recent,disturbed=t-alarm<.45;
       previousEvents=status.events;
+      if(supportCut)gripCut=Math.max(gripCut,supportCut(leg));
       const choice=planner?planner.choose(x,z,leg,slip,disturbed,offset,gripCut):{stride,terrainStride:stride};
       stride=choice.stride;
       if(online)recovery.retarget(leg,stride);

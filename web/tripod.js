@@ -135,6 +135,11 @@ const TAtripod=(()=>{
         const delay=command&&!heldBack?command.at-command.t:gate*swing;
         const span=command?swing*(command.swingEnd??.88)-delay:(1-2*gate)*swing;
         const h=command?(heldBack?0:clip((r-delay)/span)):clip((u-gate)/(1-2*gate));
+        // Zamanın iki ucunda da sorunsuz birleşen asimetrik geçiş.
+        // |shape| <= 3 olduğunda türevin işareti değişmez.
+        const shape=command?.shape??0;
+        const curved=smooth(h)+shape*h*h*(1-h)*(1-h);
+        const turn=(slope(h)+2*shape*h*(1-h)*(1-2*h))/span;
         const history=targets?.[i];
         const before=history?history[Math.max(0,Math.min(cycle,history.length-1))]:stride;
         const after=history?.[cycle+1]??before;
@@ -146,14 +151,14 @@ const TAtripod=(()=>{
             after*(-.5+swing/(2*P)),-after/P,r-held,P-held);
           vx+=w.vx;
         }else if(before===after){
-          x=before*(smooth(h)-(r-swing/2)/P-.5);
-          vx=before*(slope(h)/span-1/P)+w.vx;
+          x=before*(curved-(r-swing/2)/P-.5);
+          vx=before*(turn-1/P)+w.vx;
         }else{
           // Eski basışın devamından yeni basışın başlangıcına geç.
           // Katsayı türevi iki uçta sıfırdır. Yatay hıza zincir kuralı
           // ile eklenir. Kalkış ve iniş boyunca konum ve hız süreklidir.
           const f=(r-swing/2)/P, a=before*(-.5-f), b=after*(.5-f);
-          const mix=smooth(h),rate=slope(h)/span;
+          const mix=curved,rate=turn;
           x=a+mix*(b-a);
           vx=rate*(b-a)-(before+mix*(after-before))/P+w.vx;
         }
@@ -166,6 +171,15 @@ const TAtripod=(()=>{
         vy=u===1?0:lift*Math.PI*Math.sin(2*Math.PI*vertical)*rate/swing;
         down=r>=swing;
         p=down?(r-swing)/P:duty+r/P;
+      }
+      if(w.extraCrouch!==undefined){
+        y+=w.extraCrouch;
+        vy+=w.extraCrouchRate;
+      }
+      // Kurtarma hareketi de gerçek mafsal, hız ve ivme sınırlarından geçer.
+      const search=w.rescue?.offset(phase*P,i);
+      if(search){
+        x+=search.x;y+=search.y;vx+=search.vx;vy+=search.vy;
       }
       const narrow=i%2!==k%2&&w.inset!==undefined;
       const single=j===1&&w.singleInset!==undefined;

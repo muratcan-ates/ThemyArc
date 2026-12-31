@@ -1,9 +1,13 @@
-# ThemyArc 0.12.0 • Doğrulama notları
+# ThemyArc 0.13.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Ayak yükü | [Bağımsız tahmin](../tests/foot-grip.test.js) ve [temas modeli](../tests/contact.test.js) | Her ayakta ayrı sürtünme sınırı, tek ayakta geçiş, geçersiz girdiler ve düşüşten önce aynı hareket |
+| ARC-4 • Arazi ve motor | [Yörünge testi](../tests/terrain-motion.test.js) | Ön ve arka bacak arızası, farklı yükseklikler, izin anı, konum ve hız sürekliliği |
+| ARC-4 • Kurtarma | [Algılama ve komut](../tests/rescue.test.js) | Yük kesintisi, ikinci desteğin kaybı, salınım, zaman aşımı, yeniden yüklenme ve hız türevleri |
+| ARC-4 • Sürüm karşılaştırması | [Yedi kayıt dizisi](../tests/contact-matrix.test.js) | 50 eski koşul, 16 karma yüzey ve 25 eşleştirilmiş düşüş. [Deney sonuçları](AyakTemasi.md) |
 | ARC-4 • Yüzey geçişi | [Dinamik ölçüm](../tests/dynamic-friction.test.js) | Çelişen ölçüm, kayma penceresi, iki yönlü değişim, doğrulanmamış değer ve sabit yüzey denetlendi |
 | ARC-4 • Motor | [Servo frenleme](../tests/servo-anticipation.test.js) | Değişken zaman aralığı, hız, ivme, gerçek mafsal hatası ve ayak başına ayrı geçmiş |
 | ARC-4 • Değişen zemin | [Birleşik deneyler](../tests/adaptive.test.js) | Girişten önce hareketlerin eşitliği, iki tarafın geometrisi, yürüyüşte destek, adım seçimi ve dalgalı zemin |
@@ -92,6 +96,11 @@ node tests/dynamic-friction.test.js
 node tests/servo-anticipation.test.js
 node tests/adaptive.test.js
 node tests/adaptive-matrix.test.js
+node tests/foot-grip.test.js
+node tests/terrain-motion.test.js
+node tests/rescue.test.js
+node tests/contact.test.js
+node tests/contact-matrix.test.js
 node tools/adaptive_compare.js surface > gecis.csv
 node tools/adaptive_compare.js directions > yonler-012.csv
 node tools/adaptive_compare.js slick > kaygan-012.csv
@@ -201,9 +210,18 @@ ARC-4 sütunları
 
 [Üç ayak deneyinin toplu sonuçları](UcAyak.md) · [Önceki arıza deneyini yeniden üretme](Ariza.md)
 
+### Ayak teması ve kurtarma sütunları
+
+- `local_control` bağımsız ölçüm ve motor uyarlamasını, `auto_rescue` kurtarma denetimini gösterir. Deney düzeneği ile denetleyici ayrı seçilebilir.
+- `leg_1_friction` ilk ayağa uygulanan gerçek katsayıdır. Diğer ayaklarda numara 2, 3 veya 4 olur. Ayaklara ayrı yüzey tanımlandığında ortak `initial_friction` ve `friction` boştur.
+- `leg_1_mu_estimate`, `leg_1_mu_lower`, `leg_1_mu_samples` ve `leg_1_mu_changes` sırasıyla tahmin, alt sınır, örnek ve doğrulanan değişim sayılarıdır. Ölçüm bekleyen ayağın tahmini boştur. Bağımsız ölçümde ortak `mu_estimate` mevcut sağlam ayak tahminlerinin en küçüğüdür.
+- `drop_leg` ve `drop_mm` deneyde seçilen ayağı ve derinliği verir. `drop_active` ilk defa 1 olduğu anda zemin alçalır. `rescue_stage` kapalı, izliyor, arıyor, doğrulandı veya süre doldu durumlarını `off`, `idle`, `searching`, `landed`, `failed` olarak kaydeder.
+- `lift_peak_ms` ve `horizontal_end_ms` son planlı adımın başlangıcına göre kaldırma tepesini ve yatay hedef zamanını verir. `swing_shape` yatay eğriye eklenen asimetrinin katsayısıdır. Bunlar planlanan zamanlardır. Kalkış izni ayrıca kaydedilir.
+- `rescue_leg` kurtarma komutu alan ayaktır. `rescue_x_mm` ve `rescue_y_mm` bu ayağın ileri ve yukarı yönlü komut düzeltmeleridir. Düşey değer ortak `rescue_crouch_mm` terimini içerir. Negatif değer aşağı yönü gösterir. Gerçek hareketi servo açıları ve normal yükten kontrol et.
+
 ### Değişen zemin sütunları
 
-- `adaptive` yeni denetleyicinin açık olduğunu, `initial_friction` başlangıç katsayısını ve `friction` o karede uygulanan katsayıyı gösterir.
+- `adaptive` değişen tutunmaya uyumun açık olduğunu, `initial_friction` başlangıç katsayısını ve `friction` o karede uygulanan katsayıyı gösterir.
 - `mu_estimate` yeterli kanıt yokken boştur. `mu_lower_bound` ölçülen alt sınırdır. `mu_changes` doğrulanan değişim sayısıdır. İlk tahmin sayılmaz. Sabit yüzey kestiriminde bu hücre boştur.
 - `grip_cut_mm` son adım seçiminde yüzey değişimi için ayrılan paydır. Arazi, kayma, gövde hareketi ve ardışık adım sınırlarının birlikte belirlediği hedef `target_stride_mm` sütunundadır.
 - `under_two_ms` üç ayaklı yürüyüşün başlangıcından o kareye kadar ikiden az temasla geçen toplam süredir. Çözücü her alt adımı sayar. Kare aralıklarından toplanmaz.

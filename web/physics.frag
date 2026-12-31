@@ -96,8 +96,8 @@
 #ph-fault-options .ph-labelling{margin-top:6px}
 #ph-fault-view[aria-busy=true]{opacity:.5}
 #ph-break{color:#963322;border-color:#dba094}
-#adaptiveNow,#tractionNow,#resilienceNow,#feedbackNow,#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
-#adaptiveNow{font-weight:750}
+#contactNow,#adaptiveNow,#tractionNow,#resilienceNow,#feedbackNow,#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
+#contactNow{font-weight:750}
 #ph-trial{background:#eff8f5;border:1px solid #bbdbcf}
 #ph-trial .ph-link{display:block;margin:6px 0}
 #ph-trial .ph-labelling{margin:8px 0 2px}
@@ -158,6 +158,7 @@
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-trial-key" hidden>Mor ok darbe yönünü, çift halka kayan ayağı gösterir</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+@@CONTACT@@
 @@TRACTION@@
 @@RESILIENCE@@
 @@FEEDBACK@@
@@ -185,9 +186,28 @@
 <label class="ph-balance-check"><input id="ph-adaptive" type="checkbox">Değişen tutunmaya uyum</label>
 <p class="t-small">Sürtünmeyi yeniden ölç, adımı ayarla ve yavaşlayan eklem hedefini daha erken frenle.</p>
 <button type="button" class="ph-link" id="ph-compare-adaptive">v0.11 ile karşılaştır</button>
+<div id="ph-local-settings" hidden>
+<label class="ph-balance-check"><input id="ph-localControl" type="checkbox">Her ayağı ayrı ölç ve motorları uyarla</label>
+<button type="button" class="ph-link" id="ph-compare-local">v0.12 ile karşılaştır</button>
+<label class="ph-balance-check"><input id="ph-independent" type="checkbox">Ayaklara farklı sürtünme uygula</label>
+<div id="ph-coefficients" hidden></div>
+<label class="ph-labelling" for="ph-dropLeg">Aniden alçalan yüzey</label>
+<select id="ph-dropLeg" class="t-select"></select>
+<label class="t-slider" for="ph-dropMM"><span class="t-row">Düşüş <output id="ph-drop-value" for="ph-dropMM"></output></span>
+<input type="range" min="0" max="25" step="1" id="ph-dropMM"></label>
+<label class="t-slider" for="ph-dropPct"><span class="t-row">İlk çevrimde an <output id="ph-drop-time" for="ph-dropPct"></output></span>
+<input type="range" min="1" max="99" step="1" id="ph-dropPct"></label>
+<p class="t-small" id="ph-drop-note"></p>
+<div id="ph-rescue-settings">
+<label class="ph-balance-check"><input id="ph-autoRescue" type="checkbox">Otomatik kurtarma adımı</label>
+<button type="button" class="ph-link" id="ph-compare-rescue">Kurtarma kapalıyken dene</button>
+</div>
+</div>
 </div>
 <label class="ph-labelling" for="ph-patch">Yürüyüş sırasında sürtünme</label>
 <select class="t-select" id="ph-patch"><option value="">Sabit</option><option value="0.25">İkinci yüzey · μ 0,25</option><option value="0.65">İkinci yüzey · μ 0,65</option></select>
+<div id="ph-patch-foot" hidden><label class="ph-labelling" for="ph-surfaceLeg">İkinci yüzeyi uygulayacağın ayak</label>
+<select id="ph-surfaceLeg" class="t-select"></select></div>
 <p id="ph-patch-note" class="t-small"></p>
 <label class="ph-balance-check"><input id="ph-online" type="checkbox">Her adımda yeniden seç</label>
 <p class="t-small" id="ph-online-note"></p>

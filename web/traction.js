@@ -9,8 +9,12 @@ const TAtraction=(()=>{
       throw new RangeError('Otomatik adım sınırı 12–36 mm arasında olmalı.');
     return Math.min(limits.stride,requested);
   }
-  function create({traction:enabled=false,shift=true,failedLeg:k,adaptive=false},gait,start,period,heights=[0,0,0,0]){
-    const sensor=friction.create({dynamic:adaptive}),steps=[],updates=[];
+  function create({traction:enabled=false,shift=true,failedLeg:k,adaptive=false,localControl=false},gait,start,period,heights=[0,0,0,0]){
+    const node=typeof module!=='undefined'&&module.exports;
+    const local=localControl?(node?require('./foot-grip.js'):TAfootGrip).create():null;
+    const sensor=local||friction.create({dynamic:adaptive}),steps=[],updates=[];
+    const last=Array(4).fill(null),confirmed=Array(4).fill(null);
+    const detectAt=start-.5*period;
     // İkinci kalkışta diğer iki ayak aynı sırada kalır. Ön ayak kaybında
     // tam geri aktarım gerekir. Arka ayak kaybında iki desteğin de
     // yükseldiği izlerde daha fazla ötele, çukurda erişime pay bırak (mm).
@@ -25,12 +29,49 @@ const TAtraction=(()=>{
     const sideCut=adaptive&&k>=2?clamp(-c/4):0;
     const duration=.35*period;
     let stance=false,gripCut=0;
+    // Arka bacak kaybında yüksek ilk tutunma, yanal aktarıma yeter.
+    // İlk düşük ölçümden sonra boyuna desteği 700 ms içinde ekle.
+    let longitudinalAt=-Infinity;
     let firstEstimate=null,estimate=null,step,stage='idle',since=null;
     let normal=0,clearance=0,share=0;
     function advance(dt,feet){
       sensor.advance(dt,feet);
     }
+    // Dört farklı katsayıyı birleştirip tek bir yüzey gibi öğrenme.
+    // Kaldırılacak ayak iki destekten daha iyi tutunuyorsa pay bırak.
+    function supportCut(leg){
+      const own=last[leg];
+      if(own===null)return 0;
+      const weak=gait.order.some(i=>i!==leg&&last[i]!==null&&last[i]<limits.lowGrip&&own-last[i]>=.10);
+      return weak?3:0;
+    }
+    function measureFeet(t){
+      let changed=false,weakest=Infinity;
+      for(let i=0;i<4;i++){
+        const reading=local.reading(i);
+        if(i===k&&t>=detectAt)continue;
+        if(reading!==null)weakest=Math.min(weakest,reading);
+        if(last[i]===reading)continue;
+        last[i]=reading;
+        changed=true;
+        if(reading===null||reading===confirmed[i])continue;
+        if(confirmed[i]!==null)gripCut=Math.max(gripCut,reading<confirmed[i]?6:3);
+        confirmed[i]=reading;
+        updates.push({t,leg:i,estimate:reading});
+      }
+      const next=weakest===Infinity?null:weakest;
+      if(estimate!==next)changed=true;
+      estimate=next;
+      if(estimate!==null&&firstEstimate===null){
+        firstEstimate=t;
+        stance=estimate<limits.lowGrip||k>=2;
+        if(k>=2&&estimate>=limits.lowGrip)longitudinalAt=Infinity;
+      }
+      if(longitudinalAt===Infinity&&estimate!=null&&estimate<limits.lowGrip)longitudinalAt=t;
+      return changed;
+    }
     function update(t){
+      if(local)return measureFeet(t);
       if(!adaptive&&firstEstimate!==null)return false;
       const reading=sensor.estimate;
       if(reading===estimate)return false;
@@ -59,11 +100,25 @@ const TAtraction=(()=>{
       // İkinci kaldırışı iyi tutunmada biraz daha zamana yay.
       // Devam eden salınım yeni ölçümle geriye dönük değişmez.
       let peak=shift&&stance?liftPeaks[index]:.5;
-      if(adaptive&&shift&&stance&&estimate>=limits.lowGrip&&index===1)peak=.46;
+      const legGrip=local?last[leg]:estimate;
+      if(adaptive&&shift&&stance&&legGrip>=limits.lowGrip&&index===1)peak=.46;
+      if(shift&&t<longitudinalAt&&index===1)peak=.5;
+      if(shift&&t<longitudinalAt&&index===2)peak=.47-.05*sideCut;
+      // Yük iki daha kaygan desteğe geçtiğinde erken kaldırarak
+      // ikinci ayağın yere sürtmeden ilerlemesine süre bırak.
+      if(local&&shift&&k>=2&&index===1&&legGrip!==null&&legGrip<limits.lowGrip&&
+         gait.order.every(i=>i===leg||(last[i]!==null&&legGrip-last[i]>=.10)))peak=.38;
       step={leg,t,at:null,blockedAt:null,peak};
       // Ön bacak arızasında ikinci ayağın dizi hızlı yön değiştirir.
       // Kalkış iznini koruyarak yatay hareketi salınımın %96’sına yay.
       if(adaptive&&k<2&&shift&&stance&&index===1)step.swingEnd=.96;
+      if(localControl&&shift&&k<2&&index===1){
+        // Çukura uzanan ayakta dize ek süre ayır. Ön ayak ilerlerken
+        // diz açılır, arka ayakta kapanır. Düzeltmeler zıt işaretlidir.
+        const depth=clamp(-heights[leg]/4);
+        step.swingEnd=.96;
+        step.shape=(leg<2?1:-1)*(2+.5*depth);
+      }
       gripCut=0;
       steps.push(step);
       stage='waiting';
@@ -115,10 +170,17 @@ const TAtraction=(()=>{
       const dx=sx*(2*(Math.cos(b)-Math.cos(a))+pushMM*push);
       const delta=Math.cos(c)-Math.cos(a), edge=Math.max(0,delta);
       const dz=sz*9*(delta-.5*sideCut*edge*edge);
-      w.x+=blend*dx;
+      const r=clamp((t-longitudinalAt)/.7),mix=r*r*(3-2*r);
+      w.x+=blend*mix*dx;
       w.z+=blend*dz;
-      w.vx+=rate*dx+blend*sx*(2*omega*(Math.sin(a)-Math.sin(b))+pushMM*speed);
+      w.vx+=mix*(rate*dx+blend*sx*(2*omega*(Math.sin(a)-Math.sin(b))+pushMM*speed))
+        +blend*dx*6*r*(1-r)/.7;
       w.vz+=rate*dz+blend*sz*9*(1-sideCut*edge)*omega*(Math.sin(a)-Math.sin(c));
+      if(localControl&&k<2){
+        const extra=8+2*clamp(-heights[gait.order[1]]/4);
+        w.extraCrouch=extra*blend;
+        w.extraCrouchRate=extra*rate;
+      }
       w.inset=sz*25*blend;
       w.insetRate=sz*25*rate;
       if(extraMM){
@@ -127,9 +189,15 @@ const TAtraction=(()=>{
       }
       return w;
     }
-    const frame=()=>({...sensor.state(),leg:step?.leg??null,stage,normal,clearance,share});
-    const summary=()=>({...sensor.state(),enabled,firstEstimate,steps,pushMM,adaptive,updates,extraMM});
-    return {advance,begin,update,transfer,observe,frame,summary,get gripCut(){return gripCut}};
+    function state(){
+      if(!local)return sensor.state();
+      const perFoot=local.state();
+      return {perFoot,estimate,lower:Math.min(...gait.order.map(i=>perFoot[i].lower)),
+        samples:perFoot.reduce((s,f)=>s+f.samples,0),changes:perFoot.reduce((s,f)=>s+f.changes,0)};
+    }
+    const frame=()=>({...state(),leg:step?.leg??null,stage,normal,clearance,share});
+    const summary=()=>({...state(),enabled,localControl,firstEstimate,steps,pushMM,adaptive,updates,extraMM});
+    return {advance,begin,update,transfer,observe,frame,summary,supportCut:local?supportCut:null,get gripCut(){return gripCut}};
   }
   return {create,limits,strideLimit};
 })();

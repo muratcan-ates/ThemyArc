@@ -10,9 +10,77 @@ ROOT = Path(__file__).resolve().parents[1]
 URL = (ROOT / "ThemyArc.html").as_uri()
 
 
+def terrain_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#roughNow')
+    ready()
+    assert page.is_checked('#ph-adapt') and page.is_checked('#ph-stabilize')
+    assert '112,77 mm' in text('#ph-metrics') and '11,77 mm' in text('#ph-metrics')
+    assert len(set(page.locator('#ph-footsteps button span:last-child').all_inner_texts())) == 8
+    click('#ph-most-tilt')
+    assert '2,526' in text('#ph-now') and '0,04°' in text('#ph-tilt')
+    assert '0,039°' in text('#ph-pitch') and '0,011°' in text('#ph-roll')
+    click('#ph-footsteps button:nth-child(5)')
+    assert 'Sol 3' in text('#ph-key') and 'Sol 3' in text('#ph-foot-detail')
+    assert page.locator('#ph-footsteps button:nth-child(5)').get_attribute('aria-pressed') == 'true'
+    if not fallback:
+        rows = download()
+        assert rows[0]['mode'] == 'rough' and rows[0]['terrain'] == 'ripples'
+        assert rows[-1]['early_stop'] == '0' and float(rows[-1]['time_s']) == 4
+        for r in rows:
+            assert r['adapt'] == r['stabilize'] == '1'
+            pitch, roll, tilt = [math.radians(float(r[k+'_deg'])) for k in ('pitch','roll','tilt')]
+            assert math.isclose(math.cos(tilt), math.cos(pitch)*math.cos(roll),abs_tol=1e-12)
+            for i in range(1,9):
+                k = f'leg_{i}_'
+                x, y, z = [float(r[k+'foot_'+axis+'_m']) for axis in 'xyz']
+                a = 2*math.pi*(x/.34 + z/.60)
+                b = 2*math.pi*(x/.55 - z/.38)
+                ground = .012*(.56*math.sin(a)+.44*math.sin(b))
+                assert math.isclose(ground,float(r[k+'ground_m']),abs_tol=1e-10)
+                if float(r[k+'fy_n'])>0:
+                    assert y <= ground+1e-10
+                assert abs(float(r[k+'adjustment_m'])) <= .012
+        assert math.isclose(float(rows[-1]['z_m']),-.00017613,abs_tol=1e-7)
+        for name in ('front','side','top','iso'):
+            click('#ph-'+name)
+        for key, label in [('z','Yanal konum'), ('roll','Sağ / sol'), ('pitch','Ön / arka'), ('y','Dikey açıklık')]:
+            click(f'[data-curve="{key}"]')
+            assert label in text('#ph-key')
+        click('#ph-compare-adapt')
+        ready()
+        assert not page.is_checked('#ph-adapt')
+        assert '1,266°' in text('#ph-metrics') and '%96,8' in text('#ph-gain')
+        assert all(float(row['leg_1_adjustment_m'])==0 for row in download())
+        widths()
+        click('#ph-compare')
+        ready()
+        assert not page.is_checked('#ph-stabilize') and 'Dengeleme' in text('#ph-gain')
+        click('#ph-reset')
+        ready()
+        assert page.is_hidden('#ph-gain')
+        for surface in ('cross','ridge','flat'):
+            page.select_option('#ph-surface',surface)
+            ready()
+            assert page.is_hidden('#ph-roughness') == (surface=='flat')
+        assert all(v=='0 mm' for v in page.locator('#ph-footsteps button span:last-child').all_inner_texts())
+        assert all(r['roughness_mm']=='0' and r['terrain']=='flat' for r in download())
+        page.select_option('#ph-surface','ripples')
+        change('ph-roughness',25)
+        ready()
+        assert 'Erişim sınırı' in text('#ph-state')
+        page.select_option('#ph-preset','weak')
+        ready()
+        assert page.input_value('#ph-roughness')=='25'
+        assert 'Destek yetersiz' in text('#ph-state') and download()[-1]['early_stop']=='1'
+        click('#ph-reset')
+        ready()
+    click('#ph-model')
+
+
 def test_page(browser, fallback=False):
     page = browser.new_page(viewport={"width": 1280, "height": 900}, offline=True)
-    page.set_default_timeout(15000)
+    page.set_default_timeout(35000)
     errors, workers = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("worker", lambda worker: workers.append(worker))
@@ -47,7 +115,7 @@ def test_page(browser, fallback=False):
         for r in rows:
             legs = range(1, int(r['leg_count']) + 1)
             assert None not in r and None not in r.values()
-            for key in ('fx_n', 'fy_n'):
+            for key in (('fx_n', 'fy_n', 'fz_n') if r['mode']=='rough' else ('fx_n', 'fy_n')):
                 total = sum(float(r[f'leg_{i}_{key}']) for i in legs)
                 assert math.isclose(total, float(r[key]), abs_tol=1e-8)
             assert max(float(r[f'leg_{i}_peak_nm']) for i in legs) == float(r['peak_nm'])
@@ -63,8 +131,10 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    terrain_case(page, ready, change, download, widths, fallback)
     click('#walkNow')
     ready()
+    assert page.is_hidden('#ph-level') and page.is_hidden('#ph-rough-view')
     assert bool(workers) != fallback
     assert '108,15 mm' in text('#ph-metrics')
     click('#ph-peak')
@@ -162,7 +232,7 @@ def test_page(browser, fallback=False):
     if fallback:
         assert not errors
         page.close()
-        print('Worker ve WebGL kapalıyken dört deney de geçti.')
+        print('Worker ve WebGL kapalıyken beş deney de geçti.')
         return
 
     click('#ph-impact')
@@ -261,7 +331,7 @@ def test_page(browser, fallback=False):
     ready()
     assert page.is_enabled('#ph-play')
     assert not errors, errors
-    print('Çevrimdışı fizik, aktif Worker, dört CSV, referans, Nitro, erken durma ve sekiz genişlik geçti.')
+    print('Çevrimdışı fizik, aktif Worker, beş CSV, referans, Nitro, erken durma ve sekiz genişlik geçti.')
     page.close()
 
 

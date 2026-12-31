@@ -4,9 +4,10 @@ function createStage(canvas,back) {
  const bg=back.getContext('2d'),ctx=gl?null:canvas.getContext('2d');
  let W,H,dpr,K,side,up,eye,center,aBuffer,program,data=new Float32Array(9*3*18000),cursor=0;
  const X=[1,0,0],Y=[0,1,0];
- let worldX=0,grade=0;
- // Modelde x gövdeye göre, y ise dünya yüksekliği. Zemini ikisiyle de eşleştir.
- const ground=(x,z)=>[x,(worldX+x)*grade,z];
+ let worldX=0,worldZ=0,grade=0,sample=null;
+ // X ve Z gövdeye göre, Y dünya yüksekliği. Çizim mm, arazi örnekleri metre.
+ const surface=(x,z)=>sample((worldX+x)*.001,(worldZ+z)*.001);
+ const ground=(x,z)=>[x,sample?1000*surface(x,z).height:(worldX+x)*grade,z];
  const tiltedUp=angle=>[-Math.sin(angle),Math.cos(angle),0];
  const plus=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t,a[2]+b[2]*t];
  const minus=(a,b)=>plus(a,b,-1);
@@ -44,6 +45,15 @@ function createStage(canvas,back) {
    data[i]=x+c*dx-s*dy;data[i+1]=y+s*dx+c*dy;
    data[i+3]=c*nx-s*ny;data[i+4]=s*nx+c*ny;
   }
+ }
+ // Engebeli zeminde konumla birlikte yüz normallerini de aynı eksenlerde döndür.
+ function orientMesh(start,origin,rotation){
+   const {world}=rotation;
+   for(let i=start;i<cursor;i+=9){
+     const point=minus(data.subarray(i,i+3),origin);
+     data.set(plus(origin,world(point)),i);
+     data.set(world(data.subarray(i+3,i+6)),i+3);
+   }
  }
  function tri(a,b,c,s){
   const n=unit(cross(minus(b,a),minus(c,a))),col=rgb(s);
@@ -108,6 +118,62 @@ function createStage(canvas,back) {
  function shadow(p,sx,sz,col){
   bg.beginPath();for(let i=0;i<=28;i++){let t=i*Math.PI/14;let [x,y]=proj(ground(p[0]+sx*Math.cos(t),p[2]+sz*Math.sin(t)));if(i)bg.lineTo(x,y);else bg.moveTo(x,y)}bg.closePath();bg.fillStyle=col;bg.fill()
  }
+ // Sabit dünya ızgarasını ayrı bir katmana çiz. Aynı kamera ve yüzeyde yalnızca
+ // gövde ile ayaklar hareket eder, arka planı yeniden örneklemeye gerek kalmaz.
+ let tile=null;
+ function reliefMap(flight,n){
+   const x0=Math.round(flight.focusX/40)*40,z0=Math.round(flight.focusZ/40)*40;
+   const key=[W,H,dpr,K,...eye,...side,center[1],x0,z0,n,flight.span,flight.roughness].join('/');
+   const offset=proj([x0-worldX,center[1],z0-worldZ]);
+   if(!tile||tile.key!==key||tile.sample!==sample){
+     const sheet=back.ownerDocument.createElement('canvas');
+     const ctx=sheet.getContext('2d');
+     // Kamera aynı hücre içinde kayarken kırpılan kenarlar boş kalmasın.
+     sheet.width=canvas.width+2*Math.ceil(40*K*dpr);
+     sheet.height=canvas.height+2*Math.ceil(40*K*dpr);
+     ctx.setTransform(dpr,0,0,dpr,sheet.width/2,sheet.height/2);
+     const sx=eye[0]<0?-1:1,sz=eye[2]<0?-1:1;
+     const columns=Math.ceil(((n>=4?260:180)+flight.span*.5)/40)+1;
+     const rows=(n>=4?6:5)+Math.ceil(Math.max(0,flight.span*.5-65)/40);
+     const edges=(count,sign)=>Array.from({length:4*count+1},(_,i)=>(i-2*count)*sign*20);
+     const terrain=edges(rows,sz).map(z=>edges(columns,sx).map(x=>{
+       const {height,dx,dz}=sample((x+x0)*.001,(z+z0)*.001);
+       const d=[x,height*1000-center[1],z];
+       const u=height*1000/Math.max(8,flight.roughness);
+       // Lacivert çukurlar ve turkuaz sırtlar. Türevler yamaçların yönünü belirtir.
+       const t=Math.min(1,Math.max(0,.38+.54*u-.40*dx-.31*dz));
+       return {x:K*dot(d,side),y:-K*dot(d,up),t};
+     }));
+     const color=t=>'rgb('+Math.round(11+t*14)+','+Math.round(36+t*73)+','+Math.round(57+t*57)+')';
+     function path(points){
+       ctx.beginPath();
+       ctx.moveTo(points[0].x,points[0].y);
+       for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
+     }
+     // Arkadan öne sırala. Dar açılarda yüksek hücreler arkadakileri örtebilir.
+     for(let j=1;j<terrain.length;j++){
+       const prev=terrain[j-1],row=terrain[j];
+       for(let i=1;i<row.length;i++){
+         const cell=[prev[i-1],prev[i],row[i],row[i-1]];
+         const [a,b,c,d]=cell;
+         const [lo,hi]=Math.abs(a.t-c.t)>Math.abs(b.t-d.t)?[a,c]:[b,d];
+         const paint=ctx.createLinearGradient(lo.x,lo.y,hi.x,hi.y);
+         paint.addColorStop(0,color(lo.t));paint.addColorStop(1,color(hi.t));
+         path(cell);ctx.closePath();
+         ctx.lineWidth=1;ctx.strokeStyle=ctx.fillStyle=paint;ctx.fill();ctx.stroke();
+       }
+     }
+     function gridLine(points,border){
+       path(points);
+       ctx.strokeStyle=border?'#6ebbc7':'#8cd3d84d';ctx.lineWidth=border?1.25:.8;ctx.stroke();
+     }
+     for(let i=0;i<terrain.length;i+=2)gridLine(terrain[i],i===0||i===terrain.length-1);
+     for(let i=0;i<terrain[0].length;i+=2)gridLine(terrain.map(row=>row[i]),i===0||i===terrain[0].length-1);
+     tile={key,sample,sheet};
+   }
+   const {sheet}=tile;
+   bg.drawImage(sheet,offset[0]-sheet.width/(2*dpr),offset[1]-sheet.height/(2*dpr),sheet.width/dpr,sheet.height/dpr);
+ }
  function setup(state){
    const {n,C,yaw,elev,zoom}=state;
    W=canvas.clientWidth;H=canvas.clientHeight;if(W<1||H<1)return false;
@@ -121,11 +187,15 @@ function createStage(canvas,back) {
    const flight=state.dynamic;
    // Fizik kipinde gövdeyi yerel merkezde tutup dünya ızgarasını kaydır.
    const x=flight?.x??0;
-   worldX=x;
+   worldX=x;worldZ=flight?.z??0;
+   sample=flight?.ground??null;
+   if(!sample){tile=null;raster=null}
    grade=Math.tan(flight?.slope??0);
    const visibleY=flight?.ceiling??C.height;
    const focusX=flight?flight.focusX-x:(n===1?-20:0);
-   center=[focusX,ground(focusX,0)[1]+visibleY*.5+13+(flight?.rise??0),0];
+   const depth=sample?flight.roughness:0;
+   center=sample?[focusX,(visibleY-depth)*.5+13,flight.focusZ-worldZ]:
+     [focusX,ground(focusX,0)[1]+visibleY*.5+13+(flight?.rise??0),0];
    let radius=[0,94,111,0,194,0,0,0,232][n];
    if(flight?.maxPitch>0){
      // Devrilme anında öne açılan ayak da sığsın. Tüm deneyde aynı ölçeği koru.
@@ -135,13 +205,19 @@ function createStage(canvas,back) {
      radius=Math.max(radius,Math.hypot(forward,z)+(n===2?21:4));
      if(n<4)radius=Math.max(radius,Math.hypot(C.upper,z));
    }
-   const r=radius+(flight?.span??0)*.5;
-   K=zoom*Math.min(W/(2*r+30),(H-58)/((visibleY+60+2*r*Math.abs(grade))*Math.cos(b)+2*r*Math.sin(b)+12));
+   if(sample){
+     const lean=(visibleY+depth)*Math.sin(Math.min(Math.PI/2,flight.maxRoll));
+     const spread=n>=4?140:n===2?46:9;
+     radius=Math.max(radius,spread+lean);
+   }
+   const r=radius+(flight?.span??0)*(sample?Math.SQRT1_2:.5);
+   K=zoom*Math.min(W/(2*r+30),(H-58)/((visibleY+depth+60+2*r*Math.abs(grade))*Math.cos(b)+2*r*Math.sin(b)+12));
    cursor=0;
    const extent=flight?Math.max(640,Math.ceil(0.7*W/K/40)*40+400):640;
    // Yan görünümde ızgara tek çizgiye düşer. 40 mm aralıkları ve başlangıcı koru.
    const edgeOn=grade!==0&&Math.abs(eye[2])>1-1e-6;
-   for(let i=-extent/40;i<=extent/40;i++){
+   if(sample)reliefMap(flight,n);
+   else for(let i=-extent/40;i<=extent/40;i++){
      const k=i*40,gx=k-x%40;
      if(edgeOn){
        const p=ground(gx,0);
@@ -155,11 +231,12 @@ function createStage(canvas,back) {
      line([ground(-extent,0),ground(extent,0)],'#69b5bd',1.4);
    }
    if(flight){
-     const path=flight.trace.map(([px,py])=>[px-x,py,0]);
+     const path=flight.trace.map(([px,py,pz=0])=>[px-x,py,pz-worldZ]);
      line(path,'#ffd597bd',1.65,[4,5]);
      for(const mark of flight.marks){
        const q=mark-x;
-       if(edgeOn)line([ground(q,0),plus(ground(q,0),Y,-11/K)],'#d7e6e9',2);
+       if(sample)line(Array.from({length:19},(_,i)=>ground(q,20*i-180-worldZ)),'#c2e8e996',1.4,[4,5]);
+       else if(edgeOn)line([ground(q,0),plus(ground(q,0),Y,-11/K)],'#d7e6e9',2);
        else line([ground(q,-180),ground(q,180)],'#96c5d3aa',1.6,[5,6]);
      }
    }
@@ -186,15 +263,53 @@ function createStage(canvas,back) {
    bg.beginPath();bg.moveTo(x-4,y);bg.lineTo(x+4,y);
    bg.moveTo(x,y-4);bg.lineTo(x,y+4);bg.strokeStyle='white';bg.stroke();
  }
+ // Üst üste binen uzun bacaklarda yüz sıralaması tek başına yetmez. WebGL
+ // bulunmadığında her piksel için kameraya en yakın yüzeyi tut.
+ let raster=null;
+ function drawDepth(){
+   const width=canvas.width,height=canvas.height;
+   if(!raster||raster.image.width!==width||raster.image.height!==height){
+     raster={image:ctx.createImageData(width,height),z:new Float32Array(width*height)};
+   }
+   const {image,z}=raster,pixels=image.data;
+   z.fill(-Infinity);pixels.fill(0);
+   function vertex(i){
+     const x=data[i]-center[0],y=data[i+1]-center[1],v=data[i+2]-center[2];
+     return [width/2+K*dpr*(side[0]*x+side[2]*v),height/2-K*dpr*(up[0]*x+up[1]*y+up[2]*v),eye[0]*x+eye[1]*y+eye[2]*v];
+   }
+   for(let i=0;i<cursor;i+=27){
+     // Pikselin üçgen içindeki koordinatlarından kamera derinliğini hesapla.
+     const [ax,ay,az]=vertex(i),[bx,by,bz]=vertex(i+9),[cx,cy,cz]=vertex(i+18);
+     const dx=bx-ax,dy=by-ay,ex=cx-ax,ey=cy-ay,det=dx*ey-dy*ex;
+     if(Math.abs(det)<1e-7)continue;
+     const left=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.5)),right=Math.min(width-1,Math.floor(Math.max(ax,bx,cx)-.5));
+     const top=Math.max(0,Math.ceil(Math.min(ay,by,cy)-.5)),bottom=Math.min(height-1,Math.floor(Math.max(ay,by,cy)-.5));
+     const gain=255*(.67+.38*Math.abs(.4*data[i+3]+.8*data[i+4]+.35*data[i+5]));
+     const r=gain*data[i+6],g=gain*data[i+7],b=gain*data[i+8];
+     for(let y=top;y<=bottom;y++){
+       for(let x=left;x<=right;x++){
+         const u=((x+.5-ax)*ey-(y+.5-ay)*ex)/det;
+         const v=((y+.5-ay)*dx-(x+.5-ax)*dy)/det;
+         if(u<0||v<0||u+v>1)continue;
+         const k=y*width+x,depth=az+u*(bz-az)+v*(cz-az);
+         if(depth<z[k])continue;
+         z[k]=depth;pixels[k*4]=r;pixels[k*4+1]=g;pixels[k*4+2]=b;pixels[k*4+3]=255;
+       }
+     }
+   }
+   ctx.putImageData(image,0,0);
+ }
  function draw(state,pose,support,com){
   if(!setup(state))return;
   const {n,C,selected,tracks}=state;
   if(support)footprint(support,com);
-  const bodyUp=tiltedUp(state.dynamic?.pitch??0),groundUp=tiltedUp(state.dynamic?.slope??0);
+  const rot=sample?TAground.rotation(state.dynamic.pitch,state.dynamic.roll):null;
+  const bodyUp=rot?rot.world(Y):tiltedUp(state.dynamic?.pitch??0);
   body(n,C.height,!state.dynamic);
-  tiltMesh(0,[0,C.height],bodyUp);
+  if(rot)orientMesh(0,[0,C.height,0],rot);
+  else tiltMesh(0,[0,C.height],bodyUp);
   for(let s of pose){
-   const v=[-s.az*bodyUp[1],s.az*bodyUp[0],s.ax],ac=s.i===selected?gold:teal;
+   const v=rot?rot.world([-s.az,0,s.ax]):[-s.az*bodyUp[1],s.az*bodyUp[0],s.ax],ac=s.i===selected?gold:teal;
    const color=s.valid&&!s.load?.limited?s.down?teal:gold:'#ff605d';
    shadow(s.foot,14,14,s.down?'#051623c4':'#0716236b');
    if(!state.dynamic&&(tracks||s.i===selected)){
@@ -209,11 +324,25 @@ function createStage(canvas,back) {
     beam(s.knee,s.foot,7.8,s.i===selected?'#e59747':'#87b5bf',ac);
    }else line([s.hip,s.foot],'#ff7363',2,[4,4]);
    const p=s.foot;
+   let groundUp=tiltedUp(state.dynamic?.slope??0),footRot;
+   if(sample){
+     const {dx,dz}=surface(p[0],p[2]);
+     groundUp=unit([-dx,1,-dz]);
+     if(n===2)footRot=TAground.rotation(Math.atan(dx),Math.atan2(-dz,Math.hypot(1,dx)));
+     const floor=ground(p[0],p[2]);
+     const ring=Array.from({length:25},(_,j)=>{
+       const t=Math.PI*j/12;
+       return ground(p[0]+13*Math.cos(t),p[2]+13*Math.sin(t));
+     });
+     line(ring,s.down?color:gold,s.down?1.6:1,s.down?[]:[3,3]);
+     if(p[1]>floor[1]+3)line([p,floor],'#ffbf68',1.2,[3,3]);
+   }
    if(s.load?.fy>0){
      const factor=state.dynamic.forceScale;
      const origin=plus(p,groundUp,4);
-     const end=plus(origin,[s.load.fx,s.load.fy,0],factor);
-     const axis=unit(minus(end,origin)),len=Math.hypot(s.load.fx,s.load.fy)*factor;
+     const force=[s.load.fx,s.load.fy,s.load.fz??0];
+     const end=plus(origin,force,factor);
+     const axis=unit(minus(end,origin)),len=Math.hypot(...force)*factor;
      const tip=plus(end,axis,-Math.min(len*.45,11));
      const tint=s.load.limited?'#ff7257':'#46ffe0';
      tube(origin,tip,1.55,1.55,tint,6);
@@ -222,7 +351,8 @@ function createStage(canvas,back) {
    if(n===2){
      const start=cursor;
      slab(plus(p,Y,4),46,8,24,4,metal);slab(plus(p,Y,2),47,4,25,5,color);
-     tiltMesh(start,p,groundUp);
+     if(footRot)orientMesh(start,p,footRot);
+     else tiltMesh(start,p,groundUp);
    }else{
      const sole=plus(p,groundUp,6);
      tube(p,sole,9,8,color,12);tube(sole,plus(p,groundUp,13),8,5,rubber,10)
@@ -233,6 +363,8 @@ function createStage(canvas,back) {
     gl.uniform2f(gl.getUniformLocation(program,'ratio'),2*K/W,2*K/H);
     for(let [k,v] of [['origin',center],['rightAxis',side],['upAxis',up],['eye',eye]])gl.uniform3fv(gl.getUniformLocation(program,k),v);
     gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,cursor),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,cursor/9);
+  }else if(sample){
+    drawDepth();
   }else{
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);let faces=[];
     for(let i=0;i<cursor;i+=27){

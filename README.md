@@ -1,4 +1,4 @@
-# ThemyArc 0.4.0
+# ThemyArc 0.5.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
@@ -6,7 +6,26 @@
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
 
-## İlk deney • Eğimde denge
+## Engebede her ayak farklı bir yükseklikte
+
+İlk ekrandaki **Engebeli zeminde dene** düğmesine bas. Sekiz bacaklı modelde **Oynat** ile başla. Turuncu bacak seçili ayağı gösterir. **Ön** görünümü sağa ve sola yatmayı, **Yan** görünümü öne ve arkaya dönmeyi gösterir.
+
+1. **Ayak yüksekliği ayarı** bölümünde bir ayak seç. Grafikte o ayağın programlanan adıma eklediği düşey düzeltmeyi izle. Artı değer ayağı kaldırır, eksi değer aşağı uzatır.
+2. **Ayak uyumunu karşılaştır** düğmesine bas. Uygulama ilk sonucu referans alır ve yalnızca ayakların araziyi izleme ayarını değiştirir. **En büyük eğilme** düğmesi gövdenin yataydan en fazla saptığı anı açar.
+3. **Sıfırla → Dengelemeyi karşılaştır** ile ayak uyumunu açık tutarak yalnızca yük paylaşımının etkisini gör. Ardından **Arazi tipi** menüsünden başka bir yüzey seç.
+
+| 12 mm dalgalı zemin, dengeleme açık | Ayak uyumu kapalı | Ayak uyumu açık |
+| --- | ---: | ---: |
+| En büyük gövde eğilmesi | 1,266° | 0,040° |
+| İleri yönde yer değişimi | 105,84 mm | 112,77 mm |
+| Sola kayma | 4,22 mm | 0,18 mm |
+| En yüksek dikey kuvvet | 22,56 N | 13,24 N |
+
+Bu tek çevrimlik simülasyonda ayak uyumu en büyük eğilmeyi %96,8 azalttı. Sonuç, seçilen profile ve yüzeye bağlıdır. Model araziyi tam olarak bilir. Her ayağın yüksekliğini bağımsız ayarlar. Yatay adım yolu önceden belirlenir.
+
+[16 koşunun sonuçları](examples/terrain-8.csv) · [Arazi modeli ve sınırları](docs/Engebe.md) · [Ölçümleri yeniden üret](tools/terrain_compare.js)
+
+## Eğimde denge
 
 **Fizik → Eğim → Dengelemeyi karşılaştır** yolunu izle. Başlangıçta dengeleme açıktır. Düğme bu sonucu referans alır ve dengelemeyi kapatır. **En büyük sapma** düğmesi, gövdenin zeminle paralelliğini en çok kaybettiği anı gösterir. Zaman grafiğinde iki koşuyu birlikte görebilirsin.
 
@@ -18,7 +37,7 @@
 
 Bu koşuda en büyük sapma %67,9 azalırken ilerleme yalnızca 0,07 mm değişti. Eğim kaydırıcısını sola çekerek yokuş aşağı yürümeyi dene. Tek veya iki bacağı seçersen açısal sapma 45° sınırına ulaşınca deney durabilir.
 
-## İkinci deney • Bacak itişi
+## Bacak itişi
 
 **Fizik → Bacak itişi → Sıfırla** ile sekiz bacaklı başlangıç profilinde 30 mm sıkışma, 1 J iş bütçesi ve 45° hedef açısı kullan. **Oynat** düğmesine bas. Grafikte **İtiş ve ilk temasa yakınlaş** seçeneği, bacakların açılmasını ve ilk teması daha ayrıntılı gösterir.
 
@@ -91,7 +110,7 @@ Unity Hub ile [Unity](Unity) klasörünü proje olarak aç. Proje Built-in 3D i�
 
 ## Modelin sınırı
 
-**3B model** gövdeyi sabit tutar ve erişim ile destek alanını inceler. **Fizik** gövdenin ileri ve yukarı hareketini hesaplar. **Eğim** deneyinde gövde öne ve arkaya da döner. Yana kayma, yana devrilme, bacak kütlesi, gerçek motor dinamiği ve malzeme dayanımı kapsam dışındadır. Simülasyondaki denge, fiziksel robotta doğrulanmadı.
+**3B model** gövdeyi sabit tutar ve erişim ile destek alanını inceler. **Fizik** gövdenin ileri ve yukarı hareketini hesaplar. **Eğim** deneyinde gövde öne ve arkaya da döner. **Engebe** deneyinde yana kayma ve sağa veya sola yatma da hesaplanır. İleri yön sabittir. Bacak kütlesi, gerçek motor dinamiği ve malzeme dayanımı kapsam dışındadır. Simülasyondaki denge, fiziksel robotta doğrulanmadı.
 
 **Nitro** güç ve süre sınırlarından aktarılabilir enerjiyi hesaplar. **Bacak itişi** hazır sıkışmış bacaklarla başlar. Ayaklar itiş boyunca yerde sabit kalır ve yükü eşit paylaşır. Motorun anlık gücü ve bacakları sıkıştırma süreci modellenmez. İki sıçrama deneyi de ilk temastan sonraki 1,2 saniyeyi inceler. Katsayılar varsayımsaldır. Proje motor komutu üretmez, insan kullanımına yönelik bir protez veya dış iskelet sunmaz.
 

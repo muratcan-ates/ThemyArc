@@ -31,12 +31,17 @@ const TAmodel = (() => {
    for(let j=0;j<=32;j++)path.push(target(n,i,false,j/32,C).foot);
    return path;
  }
- function leg(n,i,phase,C){
+ function pathAt(n,i,phase,C){
    const shifted=phase+offset(n,i,C.gait),local=shifted-Math.floor(shifted);
    // Faz kaydırılırken oluşan yuvarlama hatası basışa bir örnek eklemesin.
    const p=Math.abs(local-C.duty)<=2*Number.EPSILON?C.duty:local,down=p<C.duty;
    const t=down?p/C.duty:(p-C.duty)/(1-C.duty);
    const {mount,hip,foot,dx,ax,az,yaw}=target(n,i,down,t,C);
+   return {n,i,p,down,mount,hip,foot,dx,ax,az,yaw};
+ }
+ // Tek kullanımlık hedefi çözer. Düzeltme gövdenin yerel Y ekseninde ve mm cinsinden.
+ function solve({n,i,p,down,mount,hip,foot,dx,ax,az,yaw},C,adjustment=0){
+   foot[1]+=adjustment;
    const d=C.height-foot[1], reach=Math.hypot(dx,d), a=C.upper,b=C.lower;
    const valid=d>0 && reach<=a+b && reach>=Math.abs(a-b);
    const sol={i,p,down,mount,hip,foot,yaw,valid,reach,ax,az};
@@ -45,6 +50,9 @@ const TAmodel = (() => {
    const q1=Math.atan2(dx,d)-Math.atan2(b*Math.sin(q2),a+b*Math.cos(q2));
    return {...sol,q1,q2,knee:[hip[0]+ax*a*Math.sin(q1),hip[1]-a*Math.cos(q1),hip[2]+az*a*Math.sin(q1)]};
  }
- return {leg,offset,footPath,D};
+ function leg(n,i,phase,C,adjustment=0){
+   return solve(pathAt(n,i,phase,C),C,adjustment);
+ }
+ return {leg,offset,footPath,pathAt,solve,D};
 })();
 if(typeof module!=='undefined')module.exports=TAmodel;

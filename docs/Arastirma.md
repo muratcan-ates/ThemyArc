@@ -1,6 +1,6 @@
 # ThemyArc • Tasarım kararları
 
-[Fizik sekmesinin denklemleri ve sınırları](Fizik.md) eğimli zeminde dengeyi, eş zamanlı bacak itişini ve iniş temasını açıklar. Aşağıdaki geometrik karşılaştırmada gövde sabittir.
+[Fizik sekmesinin denklemleri ve sınırları](Fizik.md) eğimli zeminde dengeyi, eş zamanlı bacak itişini ve iniş temasını açıklar. [Engebe deneyinde](Engebe.md) ayaklar yüksekliği bağımsız izler ve gövde iki eksende döner. Aşağıdaki geometrik karşılaştırmada gövde sabittir.
 
 ## Bir bacağı dört düzene taşımak
 

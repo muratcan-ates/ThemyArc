@@ -1,4 +1,4 @@
-# ThemyArc 0.4.0 • Doğrulama notları
+# ThemyArc 0.5.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
@@ -8,12 +8,14 @@
 | Unity C# matematiği | 270.027 poz, .NET 8 ile Unity API taklitleri | 0,001 mm sayısal tolerans içinde |
 | Profil denetimi | Düzenleyici kipinde 893 doğrulama, farklı boylar ve hatalı veriler dahil | Geçti |
 | Dil karşılaştırması | 6 örnek, 401 faz, 10.827 poz | Basış ve erişim aynı, en büyük fark 0,0000456 mm, 0,00000074 rad ve 0,000000561 N·m |
-| Eklem momentleri | 65.448 sonlu fark karşılaştırması ve 8.942 C# kontrolü | Yatay ve düşey yükler, işaret, ölçek ve statik yük dağılımı geçti |
+| Eklem momentleri | 98.172 sonlu fark karşılaştırması ve 8.942 C# kontrolü | Web’de üç kuvvet ekseni, C# tarafında önceki statik yük dağılımı geçti |
 | Fizik • Yürüyüş | 18 senaryo, 6.058 kayıtlı an | Yatay momentum, serbest düşüş, denge sıkışması, tork ve durma sınırları geçti |
 | Fizik • İniş | 96 parametre birleşimi ve analitik sınamalar | İdeal uçuş, ilk temas, sönümsüz yay, sekme ve enerji denetimleri geçti |
 | Fizik • Eğim | 17 koşu, 4.959 kayıtlı an | Gövde dönüşü, momentum, normal yük paylaşımı, sürtünme, devrilme eşiği ve zemin uzaklığı geçti |
 | Fizik • Bacak itişi | 89 koşu, 68 kalkış | Sabit ayak, iş bütçesi, tork ve sürtünme sınırları, kalkış ve iniş geçişleri geçti |
-| Fizik • Arayüz | 320 / 390 / 510 / 600 / 785 / 820 / 990 / 1320 piksel, çevrimdışı Chromium | İki Nitro aktarımı, dört kipte CSV ve referans, yakınlaştırma, Worker ve WebGL kapalıyken yedek hesap ve çizim geçti |
+| Arazi geometrisi | 19.764 yüzey örneği ve 625 gövde dönüşü | Analitik türevler, yüzey normali, yerel ve dünya koordinatları geçti |
+| Fizik • Engebe | 15 senaryo ve 4.599 kayıtlı an | Bağımsız ayak konumları, üç eksende kuvvet, iki eksende gövde momenti, kayma ve erken duruş geçti |
+| Fizik • Arayüz | 320 / 390 / 510 / 600 / 785 / 820 / 990 / 1320 piksel, çevrimdışı Chromium | İki Nitro aktarımı, beş kipte CSV ve referans, ayak seçimi, yakınlaştırma, Worker ve WebGL kapalıyken yedek hesap ve çizim geçti |
 | Destek alanı | 9 senaryo, kritik faz seçimi ve iki desenin CSV dökümü | 200’er örnekte temas ve alan sayıları doğrulandı |
 | Nitro | 1.350 ideal uçuş ve sınır durumları | Enerji, uçuş süresi, yörünge, açı, sıfırlama ve güç tavanı geçti |
 | Dosya aktarımı | 6 JSON, kesirli ölçüler, hatalı içerik, 64 KiB üstünde dosya, yerel WebM | Geçersiz profil ayarları değiştirmedi. Kare hızı değiştiğinde yalnızca video işaretleri temizlendi |
@@ -38,6 +40,8 @@ node tests/walk.test.js
 node tests/landing.test.js
 node tests/balance.test.js
 node tests/push.test.js
+node tests/ground.test.js
+node tests/rough.test.js
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
@@ -98,7 +102,16 @@ Fizik CSV’sindeki `time_s` geçerli zaman eksenidir. Tepeleri korumak için d�
 - `contacts`, `slipping` ve `torque_limited` sırasıyla yük taşıyan, sürtünme sınırına gelen ve tork nedeniyle kuvveti azaltılan ayak sayılarını gösterir.
 - `leg_1_fx_n`, `leg_1_fy_n`, `leg_1_peak_nm`, `leg_1_slip` ve `leg_1_limited` birinci bacağın değerleridir. Her bacak için aynı beş sütun tekrarlanır.
 - `early_stop` deney erken kesildiyse tüm satırlarda 1’dir. Durma nedeni ekranda gösterilir. Bir kipte kullanılmayan giriş alanları boş kalır.
-- **Referans al** dört deneyin her biri için ayrı sonuç saklar. Sayfa kapandığında kayıtlar silinir. CSV her zaman etkin deneyi içerir.
+- **Referans al** beş deneyin her biri için ayrı sonuç saklar. Sayfa kapandığında kayıtlar silinir. CSV her zaman etkin deneyi içerir.
+
+### Engebe sütunları
+
+- `terrain`, `roughness_mm`, `adapt`, `stabilize` sırasıyla arazi biçimini, genliği, ayak uyumunu ve gövde dengelemesini gösterir. Düz zeminde genlik sıfırdır.
+- `z_m`, `vz_m_s` ve `fz_n` sağa doğru pozitif yanal konum, hız ve kuvvettir. `clearance_m` gövde merkeziyle doğrudan altındaki yüzey arasındaki düşey uzaklıktır.
+- `pitch_deg`, `roll_deg`, `tilt_deg` öne ve arkaya dönüşü, yana yatmayı ve yataydan toplam eğilmeyi verir. Açısal hızlar rad/s, bu açılara karşılık gelen momentler N·m birimindedir.
+- Her bacakta ek olarak `fz_n`, `ground_m`, `adjustment_m`, `saturated` ve `foot_x_m`, `foot_y_m`, `foot_z_m` bulunur. İlk bacakta sütunlar `leg_1_` ile başlar. Ayağın dünya konumu ve altındaki arazi yüksekliği metre cinsindendir. Düzeltme gövdenin yerel düşey eksenindedir. Erişim sınırı düzeltmeyi kısınca `saturated` değeri 1 olur.
+
+[Arazi deneylerinin karşılaştırması ve tekrar üretim komutu](Engebe.md)
 
 ### Eğim ve itiş sütunları
 

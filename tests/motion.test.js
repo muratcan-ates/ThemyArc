@@ -74,6 +74,18 @@ for(const n of [1,2,4,8]){
   }
 }
 assert(leg(1,0,.3,{...cfg,height:200}).valid);
+for (const n of [1,2,4,8]) for (let i=0;i<n;i++) {
+  const p=leg(n,i,.25,cfg);
+  for (const shift of [-6,7,18]) {
+    const q=leg(n,i,.25,cfg,shift);
+    assert(q.valid);
+    assert.deepEqual(q.hip,p.hip);
+    assert.deepEqual(q.foot,[p.foot[0],p.foot[1]+shift,p.foot[2]]);
+    near(dist(q.hip,q.knee),cfg.upper);
+    near(dist(q.foot,q.knee),cfg.lower);
+  }
+  assert(!leg(n,i,0,cfg,-50).valid);
+}
 for(const [p,x,h] of [[0,30,0],[.3,0,0],[.6,-30,0],[.8,0,30]]){
   const a=leg(1,0,p,cfg);
   near(a.foot[0],x);

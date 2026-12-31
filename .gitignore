@@ -22,3 +22,7 @@ node_modules/
 *.mov
 *.avi
 ThemyArc-*.csv
+
+!tests/dotnet/DemoTests.csproj
+tests/dotnet/bin/
+tests/dotnet/obj/

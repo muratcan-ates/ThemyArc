@@ -299,6 +299,16 @@ function createStage(canvas,back) {
    }
    ctx.putImageData(image,0,0);
  }
+ // Yuva gövdenin arkasında kalsa bile işaretin izdüşümü ve piksel boyu sabit.
+ function lostMount(mount){
+   const p=plus(mount,eye,800-dot(minus(mount,center),eye));
+   const at=(x,y)=>plus(plus(p,side,x/K),up,y/K);
+   tube(plus(p,eye,-3),plus(p,eye,-2),11/K,11/K,'#57172a',24);
+   tube(plus(p,eye,-2),plus(p,eye,-1),9.5/K,9.5/K,'#ff3845',24);
+   for(const d of [-1,1]){
+     quad(at(-5,-3*d),at(-3,-5*d),at(5,3*d),at(3,5*d),'#ffffff');
+   }
+ }
  function draw(state,pose,support,com){
   if(!setup(state))return;
   const {n,C,selected,tracks}=state;
@@ -309,6 +319,10 @@ function createStage(canvas,back) {
   if(rot)orientMesh(0,[0,C.height,0],rot);
   else tiltMesh(0,[0,C.height],bodyUp);
   for(let s of pose){
+   if(s.load?.disabled||s.disabled){
+    lostMount(s.mount);
+    continue;
+   }
    const v=rot?rot.world([-s.az,0,s.ax]):[-s.az*bodyUp[1],s.az*bodyUp[0],s.ax],ac=s.i===selected?gold:teal;
    const color=s.valid&&!s.load?.limited?s.down?teal:gold:'#ff605d';
    shadow(s.foot,14,14,s.down?'#051623c4':'#0716236b');

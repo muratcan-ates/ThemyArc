@@ -7,7 +7,7 @@ function createTerrainPanel(api){
   const mm=m=>num(m*1000,'mm',2);
 
   function setup(run){
-    const visible=run?.mode==='rough';
+    const visible=run?.mode==='rough'||run?.mode==='fault';
     for(const key of ['level','rough-view','ground-key'])$(key).hidden=!visible;
     if(!visible)return;
     const {n,summary}=run;
@@ -41,11 +41,17 @@ function createTerrainPanel(api){
       const button=$('footsteps').children[i],bar=button.children[1].firstChild;
       const percent=50*l.adjustment*1000/barLimit;
       button.setAttribute('aria-pressed',String(i===selected));
+      button.classList.toggle('offline',!!l.disabled);
+      if(l.disabled){button.lastChild.textContent='Arızalı';continue}
       bar.style.left=(50+Math.min(0,percent))+'%';
       bar.style.width=Math.abs(percent)+'%';bar.classList.toggle('lower',percent<0);
       button.lastChild.textContent=(l.adjustment>=.000005?'+':'')+mm(l.adjustment);
     }
     const leg=f.legs[selected];
+    if(leg.disabled){
+      txt('foot-detail',legName(n,selected)+' devre dışı. Yük taşımıyor ve ayak konumu hesaplanmıyor.');
+      return;
+    }
     txt('foot-detail',legName(n,selected)+' · Zemin '+mm(leg.ground)+' · Düzeltme '+mm(leg.adjustment)+
       ' · Dikey yük '+num(leg.fy,'N')+' · Yanal kuvvet '+num(leg.fz,'N',3)+(leg.saturated?' · Erişim sınırında':''));
   }
@@ -63,6 +69,7 @@ const TAroughCSV={
   },
   leg(f,i,p){
     const l=f.legs[i];
+    if(l.disabled)return [0,'','',0,'','',''];
     return [l.fz,l.ground,l.adjustment,+l.saturated,f.x+p.foot[0]/1000,p.foot[1]/1000,f.z+p.foot[2]/1000];
   }
 };

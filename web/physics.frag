@@ -66,8 +66,8 @@
 @media(max-width:1100px) and (min-width:791px){.ph-mode .choice{max-width:100%;min-width:100%}}
 @media(max-width:610px){.ph-mode .choice{max-width:100%;min-width:100%}}
 @media(max-width:448px){.ph-mode .choice{display:grid;grid-template-columns:1fr 1fr}.ph-reading{padding:8px 12px}.ph-extra .ph-sliders{grid-template-columns:1fr}.ph-reading b{white-space:nowrap}.ph-mode .choice button{white-space:normal}.ph-chart .choice:has(button[data-curve="error"]:not([hidden]),button[data-curve="energy"]:not([hidden])){display:grid;grid-template-columns:1fr 1fr}}
-.ph-mode .choice{max-width:560px;min-width:min(455px,100%)}
-.ph-stage:has(#ph-rough[aria-pressed=true]) .slabel{max-width:38%}
+.ph-mode .choice{max-width:620px;min-width:min(530px,100%)}
+.ph-stage:has(:is(#ph-rough,#ph-fault)[aria-pressed=true]) .slabel{max-width:38%}
 #ph-rough-view{margin-top:12px;padding:14px 16px}
 .ph-level{display:flex;align-items:center;gap:15px;padding:10px 14px;border-top:1px solid var(--line)}
 .ph-level svg{width:80px;flex:none}
@@ -89,14 +89,22 @@
 #ph-compare-adapt{display:block}.ph-extra input[type=range]:disabled{opacity:.45}
 @media(max-width:1100px) and (min-width:791px), (max-width:650px){.ph-mode .choice{min-width:100%;max-width:100%}}
 @media(max-width:940px) and (min-width:791px), (max-width:585px){.ph-level dl{grid-template-columns:1fr 1fr}.ph-level dd{font-size:16px}.ph-foot{padding:5px;grid-template-columns:40px minmax(24px,1fr) 67px;gap:4px;font-size:13px}}
-@media(max-width:525px){.ph-mode .choice{display:grid;grid-template-columns:repeat(6,1fr)}.ph-mode .choice button{grid-column:span 2;padding:5px 3px}.ph-mode .choice button:nth-last-child(-n+2){grid-column:span 3}.ph-level{padding:10px;gap:10px}.ph-level svg{width:62px}.ph-level dt{font-size:12px}.ph-level dd{font-size:15px}.ph-stage:has(#ph-rough[aria-pressed=true]) .slabel{font-size:10px;max-width:32%;left:11px}.ph-stage .cam{gap:3px;right:8px}.ph-stage .cam button{padding:5px 7px}#ph-rough-view{padding:12px}#ph-footsteps{gap:6px}.ph-foot{grid-template-columns:auto 1fr;padding:6px}.ph-axis{grid-column:1/-1;grid-row:2}.ph-chart .choice:has(button[data-curve="tilt"]:not([hidden])){display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:525px){.ph-mode .choice{display:grid;grid-template-columns:repeat(6,1fr)}.ph-mode .choice button{grid-column:span 2;padding:5px 3px}.ph-level{padding:10px;gap:10px}.ph-level svg{width:62px}.ph-level dt{font-size:12px}.ph-level dd{font-size:15px}.ph-stage:has(:is(#ph-rough,#ph-fault)[aria-pressed=true]) .slabel{font-size:10px;max-width:32%;left:11px}.ph-stage .cam{gap:3px;right:8px}.ph-stage .cam button{padding:5px 7px}#ph-rough-view{padding:12px}#ph-footsteps{gap:6px}.ph-foot{grid-template-columns:auto 1fr;padding:6px}.ph-axis{grid-column:1/-1;grid-row:2}.ph-chart .choice:has(button[data-curve="tilt"]:not([hidden])){display:grid;grid-template-columns:1fr 1fr}}
+.ph-leg.offline,.ph-foot.offline{background:#fff2ef;border-color:#cb7868;color:#952f21}
+.ph-leg.offline span{color:#952f21}.ph-foot.offline .ph-axis{visibility:hidden}
+#ph-fault-options{background:#fff5ed;border:1px solid #f1d5bd}
+#ph-fault-options .ph-labelling{margin-top:6px}
+#ph-fault-view[aria-busy=true]{opacity:.5}
+#ph-break{color:#963322;border-color:#dba094}
+#faultNow{margin-inline-start:6px}
+@media(max-width:865px) and (min-width:791px), (max-width:560px){.ph-mode .choice{display:grid;grid-template-columns:repeat(3,1fr)}.ph-mode .choice button{grid-column:span 1;padding:6px 3px;white-space:normal}}
 </style>
-<div class="t-row t-head"><div><h1>Hareket ve zemin kuvvetleri</h1><p>Engebede ayakların nasıl yerleştiğini, gövde dengesini ve sıçrama yüklerini incele.</p></div>
+<div class="t-row t-head"><div><h1>Hareket ve zemin kuvvetleri</h1><p>Engebede ayakları izle, bir bacağı devre dışı bırak veya sıçrama yüklerini ölç.</p></div>
 <div class="t-actions"><button class="t-btn" id="ph-reset">Sıfırla</button><button class="t-btn" id="ph-csv">Fizik CSV’si ↓</button></div></div>
 <div class="ph-form">
 <div class="ph-stage">
 <div class="t-card studio">
-<div class="ph-mode"><div class="choice" role="group" aria-label="Fizik deneyi"><button id="ph-walk" aria-pressed="true">Yürüyüş</button><button id="ph-balance" aria-pressed="false">Eğim</button><button id="ph-rough" aria-pressed="false">Engebe</button><button id="ph-push" aria-pressed="false">Bacak itişi</button><button id="ph-land" aria-pressed="false">İdeal kalkış</button></div>
+<div class="ph-mode"><div class="choice" role="group" aria-label="Fizik deneyi"><button id="ph-walk" aria-pressed="true">Yürüyüş</button><button id="ph-balance" aria-pressed="false">Eğim</button><button id="ph-rough" aria-pressed="false">Engebe</button><button id="ph-fault" aria-pressed="false">Arıza</button><button id="ph-push" aria-pressed="false">Bacak itişi</button><button id="ph-land" aria-pressed="false">İdeal kalkış</button></div>
 <button class="ph-link" id="ph-model">3B modeli değiştir</button></div>
 <div class="stage">
 <canvas aria-hidden="true" id="ph-floor"></canvas><canvas id="ph-robot" aria-label="Fizik deneyi. Sürükleyerek veya ok tuşlarıyla bakış açısını değiştir." tabindex="0"></canvas>
@@ -121,6 +129,8 @@
 </div>
 <div id="ph-feature" hidden><span id="ph-hint"></span><div id="ph-events">
 <button class="t-btn" id="ph-deviation" hidden>En büyük sapma</button>
+<button class="t-btn" id="ph-break" hidden>Arıza anı</button>
+<button class="t-btn" id="ph-steady" hidden>Geçiş sonu</button>
 <button class="t-btn" id="ph-most-tilt" hidden>En büyük eğilme</button>
 <button class="t-btn" id="ph-thrust" hidden>İtiş başlangıcı</button>
 <button class="t-btn" id="ph-takeoff" hidden>Kalkış</button>
@@ -139,6 +149,15 @@
 <div class="ph-profile"><strong id="ph-profile"></strong><p id="ph-params"></p></div>
 <label for="ph-preset" class="ph-labelling">Deney koşulu</label>
 <select class="t-select" id="ph-preset"><option value="default">Başlangıç</option><option value="free">Sürtünmesiz</option><option value="ice">Düşük sürtünme</option><option value="weak">Düşük tork sınırı</option><option value="soft">Yumuşak temas</option><option value="moon">Düşük yer çekimi</option><option value="custom" disabled>Özel ayarlar</option></select>
+<div id="ph-fault-options" class="ph-extra" hidden>
+<label for="ph-failed-leg" class="ph-labelling">Devre dışı kalacak bacak</label>
+<select class="t-select" id="ph-failed-leg"></select>
+<label class="t-slider" for="ph-fault-at"><span class="t-row"><span>İlk çevrimde arıza</span><output for="ph-fault-at" id="ph-fault-when"></output></span>
+<input type="range" id="ph-fault-at" min="0" max="80" step="5" value="25"></label>
+<label class="ph-balance-check"><input type="checkbox" id="ph-recover" checked>Adımları yeniden planla</label>
+<p class="t-small" id="ph-recovery-note"></p>
+<button type="button" class="ph-link" id="ph-compare-recovery">İki yürüyüşü karşılaştır</button>
+</div>
 <div id="ph-grade" class="ph-extra" hidden><div id="ph-slope-controls"></div>
 <div id="ph-terrain-options" hidden>
 <label class="ph-labelling" for="ph-surface">Arazi tipi</label>
@@ -159,7 +178,8 @@
 <p class="t-small">Yay ve sönüm değerleri ayak başına, tork sınırı eklem başına uygulanır.</p>
 </aside>
 </div>
-<section class="t-card ph-results"><div class="t-row"><h2>Deney özeti</h2><div class="t-actions"><button class="t-btn" id="ph-pin">Referans al</button><button class="t-btn" id="ph-clear" hidden>Kaldır</button></div></div>
+<section id="ph-fault-view" class="t-card" hidden></section>
+<section class="t-card ph-results"><div class="t-row"><h2 id="ph-summary-title">Deney özeti</h2><div class="t-actions"><button class="t-btn" id="ph-pin">Referans al</button><button class="t-btn" id="ph-clear" hidden>Kaldır</button></div></div>
 <p class="t-small" id="ph-saved">Bu sonucu referans alıp tek bir ayarı değiştirerek etkisini görebilirsin.</p>
 <dl class="ph-metrics" id="ph-metrics"></dl>
 <p class="t-note" id="ph-gain" hidden></p>
@@ -185,6 +205,7 @@
 <details class="t-card ph-details"><summary>Model nasıl çalışıyor ve nerede sınırlı?</summary>
 <p>Gövde ileri ve yukarı hareket eder. Bacak konumlarını ters kinematik belirler. Eklemlerin kendi kütlesi hesaba katılmaz. Eğim deneyinde gövde öne ve arkaya dönebilir.</p>
 <p><b>Engebe.</b> Her ayak planlanan adımın altındaki yüksekliği ayrı okur. Gövde yana da hareket eder ve sağa veya sola yatabilir. İleri yön sabittir. Dengeleyici, ayağın taşıdığı yükü değiştirerek gövdeyi yatay tutmaya çalışır. Gösterge merkezdeyken gövde yataydır. Nokta yukarı çıktığında burun yükselir, sağa gittiğinde sağ taraf alçalır. Yanal konum sağa doğru pozitiftir.</p>
+<p><b>Arıza.</b> Kırmızı çarpı, yük taşımayı bırakan bacağın gövde bağlantısını gösterir. Ayak o andan itibaren kuvvet ve tork üretmez. Sürüklenme ve eklem kilitlenmesi modellenmez. Yeni plan kalan ayakları yarım çevrimde sıraya sokar. Ardından bir çevrim daha izlenir. Eski sırayı koruduğunda da süre aynıdır. En büyük eğilme, geçiş dahil arıza sonrasındaki tepedir. Kuvvet ve tork düğmeleri deneyin tümünü tarar.</p>
 <p><b>Yürüyüş ve eğim.</b> Ayaklar programlanan yolu izler. Zemine gömülme ve ayak hızı tepki kuvvetini belirler. Eğimde sapma, gövde açısı ile zemin açısının farkıdır. Dengeleme ayakların taşıdığı yükü değiştirir. Yandan görünümde bu dönüşü izleyebilirsin.</p>
 <p><b>Bacak itişi.</b> Deney sıkışmış bacaklarla başlar. Ayaklar yerde sabit kalırken gövde yükselir. Enerjinin bir kısmı bu yükselmeye gider. Tork, sürtünme ve erişim sınırları kalkış hızını ve açısını etkiler. Menzil havadaki yatay mesafedir.</p>
 <p><b>İdeal kalkış.</b> Verilen enerjinin tamamı kalkış anındaki hareket enerjisidir. Her iki sıçramada da hava direnci yoktur. İnişte ayaklar birlikte basar ve bacaklar düşey yönde sıkışır.</p>

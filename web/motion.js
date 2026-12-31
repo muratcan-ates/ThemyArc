@@ -13,8 +13,12 @@ const TAmodel = (() => {
  }
  // Yerel evredeki t, basış ve salınım için ayrı ayrı 0'dan 1'e gider.
  function target(n,i,down,t,C){
-   const row=Math.floor(i/2),side=i%2?1:-1;
    const x=C.travel*(.5-t*t*(3-2*t))*(down?1:-1), up=down?0:C.lift*Math.sin(Math.PI*t)**2;
+   return pathXY(n,i,x,up,C);
+ }
+ // Yatay adım ve kaldırma yüksekliği mm. Plan değişse de aynı bağlantı geometrisini kullan.
+ function pathXY(n,i,x,up,C){
+   const row=Math.floor(i/2),side=i%2?1:-1;
    let mount=[0,C.height,n===1?0:32*side],hip=mount.slice(),foot=[x,up,mount[2]],dx=x,ax=1,az=0,yaw=0;
    if(n>=4){
      const r=n===4?1-2*row:1-2*row/3,theta=(n===4?38:57)*r*D;
@@ -23,7 +27,7 @@ const TAmodel = (() => {
      ax=u/l;az=v/l;dx=l-28;yaw=Math.atan2(u,side*v)-theta;
      hip=[mount[0]+ax*28,C.height,mount[2]+az*28];foot=[mount[0]+u,up,mount[2]+v];
    }
-   return {mount,hip,foot,dx,ax,az,yaw};
+   return {n,i,mount,hip,foot,dx,ax,az,yaw};
  }
  function footPath(n,i,C){
    // Basış doğrusal, salınım eğriseldir. Çok kısa salınımda da tepeyi örnekle.
@@ -53,6 +57,6 @@ const TAmodel = (() => {
  function leg(n,i,phase,C,adjustment=0){
    return solve(pathAt(n,i,phase,C),C,adjustment);
  }
- return {leg,offset,footPath,pathAt,solve,D};
+ return {leg,offset,footPath,pathAt,pathXY,solve,D};
 })();
 if(typeof module!=='undefined')module.exports=TAmodel;

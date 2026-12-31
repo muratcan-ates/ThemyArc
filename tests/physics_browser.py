@@ -78,6 +78,91 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def fault_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#faultNow')
+    ready()
+    assert page.is_checked('#ph-recover') and text('#ph-status') == 'Arıza öncesi'
+    assert '93,16 mm' in text('#ph-metrics') and '2,542°' in text('#ph-metrics')
+    assert page.locator('#ph-fault-view .fv-row').count() == 8
+    slider = page.locator('#ph-fault-view [role=slider]')
+    click('#ph-break')
+    assert text('#ph-status') == 'Yeni sıraya geçiş' and '/ 7 yükte' in text('#ph-contact')
+    assert float(page.input_value('#ph-time')) == 1
+    click('#ph-footsteps button:first-child')
+    assert 'Devre dışı' in text('#ph-key') and 'Arızalı' in text('#ph-legs')
+    slider.press('ArrowLeft')
+    assert 'Arızalı' not in text('#ph-legs') and 'Devre dışı' not in text('#ph-key')
+    slider.press('ArrowRight')
+    assert 'Kayıp' in slider.get_attribute('aria-valuetext')
+    click('#ph-steady')
+    assert text('#ph-status') == 'Yeni adım sırası' and float(page.input_value('#ph-time')) == 3
+    click('#ph-most-tilt')
+    assert text('#ph-tilt') == '2,542°'
+    if not fallback:
+        rows = download()
+        assert rows[0]['mode'] == 'fault' and float(rows[-1]['time_s']) == 7
+        for r in rows:
+            t = float(r['time_s'])
+            assert r['failed_leg'] == '1' and r['transition_end_s'] == '3' and r['fault_time_s'] == '1'
+            assert sorted(map(int,r['planned_order'].split('>'))) == list(range(2,9))
+            assert r['fault_stage'] == ('before' if t < 1 else 'transition' if t < 3 else 'replanned')
+            assert int(r['leg_1_disabled']) == int(t >= 1)
+            assert all(r[f'leg_{i}_disabled'] == '0' for i in range(2,9))
+            if t >= 1:
+                for k in ('fx_n','fy_n','fz_n','peak_nm'):
+                    assert float(r['leg_1_'+k]) == 0
+                for k in ('ground_m','adjustment_m','foot_x_m','foot_y_m','foot_z_m'):
+                    assert r['leg_1_'+k] == ''
+        click('#ph-compare-recovery')
+        ready()
+        assert not page.is_checked('#ph-recover') and page.is_hidden('#ph-steady')
+        assert '14,821°' in text('#ph-gain') and '93,16 mm' in text('#ph-gain')
+        assert '138,98 mm' in text('#ph-gain') and '2,542°' in text('#ph-gain')
+        click('#ph-fault-view [data-jump=fault]')
+        assert text('#ph-status') == 'Eski adım sırası'
+        widths()
+        page.select_option('#ph-failed-leg','7')
+        change('ph-fault-at', 0)
+        ready()
+        assert page.is_hidden('#ph-gain') and 'Sağ 4' in text('#ph-hint')
+        assert page.locator('#ph-footsteps button:last-child.offline').count() == 1
+        click('#ph-rough')
+        ready()
+        assert page.is_hidden('#ph-fault-view') and page.is_hidden('#ph-fault-options')
+        assert '112,77 mm' in text('#ph-metrics') and page.is_hidden('#ph-clear')
+        click('#ph-model')
+        click('[data-count="1"]')
+        click('#faultNow')
+        ready()
+        assert page.is_disabled('#ph-recover') and page.is_disabled('#ph-play')
+        assert 'Tek bacak' in text('#ph-state') and text('#ph-contact') == 'Destek yok'
+        assert len(download()) == 1
+        robot = page.locator('#ph-robot')
+        front_view = robot.screenshot()
+        click('#ph-top')
+        assert robot.screenshot() != front_view
+        page.set_viewport_size({'width':390, 'height':810})
+        page.wait_for_function("""() => {
+            const canvas=document.getElementById('ph-robot');
+            return canvas.width===canvas.clientWidth
+        }""")
+        page.set_viewport_size({'width':1120, 'height':855})
+        click('#ph-model')
+        click('[data-count="8"]')
+        change('gheight', 215)
+        click('#faultNow')
+        click('#ph-reset')
+        ready()
+        assert page.is_disabled('#ph-break') and 'ölçüm yok' in text('#ph-times')
+        assert page.is_disabled('#ph-steady') and page.is_disabled('#ph-most-tilt')
+        assert '—' in text('#ph-metrics') and 'Arızalı' not in text('#ph-legs')
+        click('#ph-model')
+        click('#resetAll')
+    else:
+        click('#ph-model')
+
+
 def test_page(browser, fallback=False):
     page = browser.new_page(viewport={"width": 1280, "height": 900}, offline=True)
     page.set_default_timeout(35000)
@@ -115,7 +200,7 @@ def test_page(browser, fallback=False):
         for r in rows:
             legs = range(1, int(r['leg_count']) + 1)
             assert None not in r and None not in r.values()
-            for key in (('fx_n', 'fy_n', 'fz_n') if r['mode']=='rough' else ('fx_n', 'fy_n')):
+            for key in (('fx_n', 'fy_n', 'fz_n') if r['mode'] in ('rough','fault') else ('fx_n', 'fy_n')):
                 total = sum(float(r[f'leg_{i}_{key}']) for i in legs)
                 assert math.isclose(total, float(r[key]), abs_tol=1e-8)
             assert max(float(r[f'leg_{i}_peak_nm']) for i in legs) == float(r['peak_nm'])
@@ -131,6 +216,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    fault_case(page, ready, change, download, widths, fallback)
     terrain_case(page, ready, change, download, widths, fallback)
     click('#walkNow')
     ready()
@@ -232,7 +318,7 @@ def test_page(browser, fallback=False):
     if fallback:
         assert not errors
         page.close()
-        print('Worker ve WebGL kapalıyken beş deney de geçti.')
+        print('Worker ve WebGL kapalıyken altı deney de geçti.')
         return
 
     click('#ph-impact')
@@ -331,7 +417,7 @@ def test_page(browser, fallback=False):
     ready()
     assert page.is_enabled('#ph-play')
     assert not errors, errors
-    print('Çevrimdışı fizik, aktif Worker, beş CSV, referans, Nitro, erken durma ve sekiz genişlik geçti.')
+    print('Çevrimdışı fizik, aktif Worker, altı CSV, referans, Nitro, erken durma ve sekiz genişlik geçti.')
     page.close()
 
 

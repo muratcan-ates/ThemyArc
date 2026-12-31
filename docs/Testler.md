@@ -1,4 +1,4 @@
-# ThemyArc 0.5.0 • Doğrulama notları
+# ThemyArc 0.6.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
@@ -15,7 +15,10 @@
 | Fizik • Bacak itişi | 89 koşu, 68 kalkış | Sabit ayak, iş bütçesi, tork ve sürtünme sınırları, kalkış ve iniş geçişleri geçti |
 | Arazi geometrisi | 19.764 yüzey örneği ve 625 gövde dönüşü | Analitik türevler, yüzey normali, yerel ve dünya koordinatları geçti |
 | Fizik • Engebe | 15 senaryo ve 4.599 kayıtlı an | Bağımsız ayak konumları, üç eksende kuvvet, iki eksende gövde momenti, kayma ve erken duruş geçti |
-| Fizik • Arayüz | 320 / 390 / 510 / 600 / 785 / 820 / 990 / 1320 piksel, çevrimdışı Chromium | İki Nitro aktarımı, beş kipte CSV ve referans, ayak seçimi, yakınlaştırma, Worker ve WebGL kapalıyken yedek hesap ve çizim geçti |
+| Adım sırası | 120 plan, 204.680 hedef ve hız örneği | Geçişte konum ve hız sürekliliği, sağlam ayakların sırası ve son çevrimde tek tek kalkış geçti |
+| Fizik • Arıza | 13 senaryo, 5.201 kayıtlı an | Olay zamanı, kayıp ayağın sıfır yükü, üç eksende kuvvet toplamları, gövde momentleri ve erken duruş geçti |
+| Dört zeminde tek bacak kaybı | [96 koşu](../examples/fault-matrix.csv) | Aynı ortamda iki üretim birebir eşleşti. ARC-8 iki sırayla da 32’şer koşuyu tamamladı. ARC-4 tüm koşularda erken durdu |
+| Fizik • Arayüz | 320 / 390 / 510 / 600 / 785 / 820 / 990 / 1320 piksel, çevrimdışı Chromium | İki Nitro aktarımı, altı kipte CSV ve referans, ayak seçimi, yakınlaştırma, Worker ve WebGL kapalıyken yedek hesap ve çizim geçti |
 | Destek alanı | 9 senaryo, kritik faz seçimi ve iki desenin CSV dökümü | 200’er örnekte temas ve alan sayıları doğrulandı |
 | Nitro | 1.350 ideal uçuş ve sınır durumları | Enerji, uçuş süresi, yörünge, açı, sıfırlama ve güç tavanı geçti |
 | Dosya aktarımı | 6 JSON, kesirli ölçüler, hatalı içerik, 64 KiB üstünde dosya, yerel WebM | Geçersiz profil ayarları değiştirmedi. Kare hızı değiştiğinde yalnızca video işaretleri temizlendi |
@@ -42,6 +45,8 @@ node tests/balance.test.js
 node tests/push.test.js
 node tests/ground.test.js
 node tests/rough.test.js
+node tests/recovery.test.js
+node tests/fault.test.js
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
@@ -102,7 +107,7 @@ Fizik CSV’sindeki `time_s` geçerli zaman eksenidir. Tepeleri korumak için d�
 - `contacts`, `slipping` ve `torque_limited` sırasıyla yük taşıyan, sürtünme sınırına gelen ve tork nedeniyle kuvveti azaltılan ayak sayılarını gösterir.
 - `leg_1_fx_n`, `leg_1_fy_n`, `leg_1_peak_nm`, `leg_1_slip` ve `leg_1_limited` birinci bacağın değerleridir. Her bacak için aynı beş sütun tekrarlanır.
 - `early_stop` deney erken kesildiyse tüm satırlarda 1’dir. Durma nedeni ekranda gösterilir. Bir kipte kullanılmayan giriş alanları boş kalır.
-- **Referans al** beş deneyin her biri için ayrı sonuç saklar. Sayfa kapandığında kayıtlar silinir. CSV her zaman etkin deneyi içerir.
+- **Referans al** altı deneyin her biri için ayrı sonuç saklar. Sayfa kapandığında kayıtlar silinir. CSV her zaman etkin deneyi içerir.
 
 ### Engebe sütunları
 
@@ -112,6 +117,17 @@ Fizik CSV’sindeki `time_s` geçerli zaman eksenidir. Tepeleri korumak için d�
 - Her bacakta ek olarak `fz_n`, `ground_m`, `adjustment_m`, `saturated` ve `foot_x_m`, `foot_y_m`, `foot_z_m` bulunur. İlk bacakta sütunlar `leg_1_` ile başlar. Ayağın dünya konumu ve altındaki arazi yüksekliği metre cinsindendir. Düzeltme gövdenin yerel düşey eksenindedir. Erişim sınırı düzeltmeyi kısınca `saturated` değeri 1 olur.
 
 [Arazi deneylerinin karşılaştırması ve tekrar üretim komutu](Engebe.md)
+
+### Arıza sütunları
+
+Engebe sütunlarına ek olarak şu değerler kaydedilir.
+
+- `failed_leg` 1’den başlayan bacak numarasıdır. `fault_time_s` ve `transition_end_s` deneyin başlangıcından itibaren planlanan olay zamanlarıdır. Erken duruşta bu anlara ulaşılmamış olabilir.
+- `recover` yeni adım sırası etkinse 1’dir. `recovery_duty` hedef basış oranı, `planned_order` ise `>` ile ayrılmış bacak numaralarıdır. Plan kapalıyken sıra boştur ve geçiş süresi sıfırdır.
+- `fault_stage` arıza öncesi için `before`, geçiş için `transition`, yeni yürüyüş için `replanned`, eski sıra korunuyorsa arızadan sonra `unchanged` olur.
+- `leg_1_disabled` ilk bacağın devre dışı kaldığı kareden itibaren 1 olur. O ayağın kuvvet ve torku sıfırdır. Zemin yüksekliği, ayak düzeltmesi ve ayak koordinatları boş kalır.
+
+[Arıza sonuçlarını yeniden üretme ve yorumlama](Ariza.md)
 
 ### Eğim ve itiş sütunları
 

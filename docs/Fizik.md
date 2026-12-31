@@ -1,6 +1,6 @@
-# ThemyArc 0.5 • Hareket ve zemin kuvvetleri
+# ThemyArc 0.6 • Hareket ve zemin kuvvetleri
 
-**3B model** sekmesinde bacakların gövdeye göre yolunu seçersin. **Fizik** sekmesinde zemin kuvvetlerinin gövdeyi ne kadar hareket ettirdiğini görebilirsin. Gövde ileri ve yukarı hareket eder. **Eğim** deneyinde buna öne ve arkaya dönüş eklenir. [Engebe deneyinde](Engebe.md) gövde ayrıca yana kayar, sağa ve sola yatar. Eğimde hedef zemine paralel kalmak, engebede ise gövdeyi yatay tutmaktır. Beş deneyde de bacaklar kütlesiz kabul edilir.
+**3B model** sekmesinde bacakların gövdeye göre yolunu seçersin. **Fizik** sekmesinde zemin kuvvetlerinin gövdeyi ne kadar hareket ettirdiğini görebilirsin. Gövde ileri ve yukarı hareket eder. **Eğim** deneyinde buna öne ve arkaya dönüş eklenir. [Engebe deneyinde](Engebe.md) gövde ayrıca yana kayar, sağa ve sola yatar. Eğimde hedef zemine paralel kalmak, engebede ise gövdeyi yatay tutmaktır. [Arıza deneyinde](Ariza.md) tek ayağın desteği kesildiğinde diğer ayakların yeni bir sıraya geçmesini sınayabilirsin. Altı deneyde de bacaklar kütlesiz kabul edilir.
 
 ## Başlangıç koşulları
 

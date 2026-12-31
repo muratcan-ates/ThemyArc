@@ -3,7 +3,7 @@ const TAstride=(()=>{
   'use strict';
   const model=typeof module!=='undefined'&&module.exports?require('./motion.js'):TAmodel;
 
-  function plan(C,ground,limit=36,exclude,inset=0){
+  function plan(C,ground,limit=36,exclude,inset=0,singleInset=inset){
     if(!Number.isFinite(limit)||limit<12||limit>36)
       throw new RangeError('Otomatik adım sınırı 12–36 mm arasında olmalı.');
     if(!C||!Number.isFinite(C.travel)||C.travel<0||C.travel>100||
@@ -14,7 +14,7 @@ const TAstride=(()=>{
     // Başlangıçta dört izi tara. Arıza algılandıktan sonraki seçimlerde
     // kayıp ayağın altındaki araziyi hesaba katma.
     const feet=Array.from({length:4},(_,i)=>model.pathXY(4,i,0,0,C,
-      exclude!==undefined&&i%2!==exclude%2?inset:0).foot).filter((_,i)=>i!==exclude);
+      exclude!==undefined&&i%2!==exclude%2?(i===(exclude^1)?singleInset:inset):0).foot).filter((_,i)=>i!==exclude);
     const max=Math.min(C.travel,limit),lift=Math.max(1,Math.min(8,C.lift));
     function evaluate(stride){
       let slope=0,relief=0;

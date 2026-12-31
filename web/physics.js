@@ -53,7 +53,7 @@ function createPhysicsLab(api){
   const uneven=()=>mode==='rough'||mode==='fault';
   const faultDefaults={failedLeg:0,faultAt:.25,recover:true,shift:true,cycles:1,drive:false,paced:true,
     imu:false,autoStride:false,autoLimit:36,...TAimu.defaults,...TAdrive.defaults,
-    resilience:false,traction:false,...TAresilience.defaults,impactPct:100*TAresilience.defaults.impactAt};
+    resilience:false,traction:false,adaptive:false,patch:'',...TAresilience.defaults,impactPct:100*TAresilience.defaults.impactAt};
   const fault={...faultDefaults};
   function inputFor(overrides={}){
     const {n,C}=profile();
@@ -66,7 +66,8 @@ function createPhysicsLab(api){
       extra.autoStride=overrides.autoStride??fault.autoStride;
       if(extra.autoStride)extra.maxStride=fault.autoLimit;
       if(fault.resilience&&extra.imu&&extra.autoStride&&(overrides.recover??extra.recover))
-        Object.assign(extra,{resilience:true,traction:fault.traction,online:fault.online,reflex:fault.reflex,axis:fault.axis,
+        Object.assign(extra,{resilience:true,traction:fault.traction,adaptive:fault.traction&&fault.adaptive,
+          surfaceMu:fault.patch===''?undefined:+fault.patch,online:fault.online,reflex:fault.reflex,axis:fault.axis,
           impulse:fault.impulse,impactAt:fault.impactPct/100});
     }
     return {mode,n,C,options:{...opts,...extra,...overrides}};
@@ -132,6 +133,15 @@ function createPhysicsLab(api){
     $('compare-stride').hidden=trial;
     if(trial)$('compare-recovery').hidden=true;
     for(const key of ['resilience','online','reflex','traction'])$(key).checked=fault[key];
+    $('adaptive-settings').hidden=!fault.traction;
+    $('adaptive').checked=fault.adaptive;
+    $('compare-traction').hidden=fault.traction&&fault.adaptive;
+    txt('compare-adaptive',fault.adaptive?'v0.11 ile karşılaştır':'v0.12 ile karşılaştır');
+    $('patch').value=fault.patch;
+    const entry=(fault.faultAt+1)*C.period+fault.delay/1000;
+    txt('patch-note',fault.patch===''||opts.mu===+fault.patch?'Koşu boyunca μ '+fmt(opts.mu)+'.':
+      'Başlangıçta μ '+fmt(opts.mu)+'. '+num(entry,'s')+' sonra μ '+fmt(+fault.patch)+
+      (fault.cycles>1?', '+num(entry+C.period,'s')+' sonra yeniden μ '+fmt(opts.mu):'')+'.');
     txt('compare-traction',fault.traction?'v0.10 ile karşılaştır':'Yük denetimiyle karşılaştır');
     $('reflex').disabled=$('compare-reflex').hidden=!opts.stabilize;
     if(!opts.stabilize)$('reflex').checked=false;
@@ -245,7 +255,7 @@ function createPhysicsLab(api){
     $('compare-online').disabled=$('compare-reflex').disabled=$('compare-stride').disabled=locked;
     $('resilience-view').setAttribute('aria-busy',String(locked));
     $('traction-view').setAttribute('aria-busy',String(locked));
-    $('compare-traction').disabled=locked;
+    $('compare-traction').disabled=$('compare-adaptive').disabled=locked;
     $('detect').disabled=$('power-peak').disabled=$('compare-paced').disabled=locked;
     $('swing').disabled=$('compare-shift').disabled=locked;
     $('fault-view').inert=locked;
@@ -424,9 +434,9 @@ function createPhysicsLab(api){
     const motor=o.drive?' · '+num(o.speed,'°/s')+' · '+num(o.accel,'°/s²')+' · gecikme '+num(o.delay,'ms')+
       (o.paced?' · uyarlanmış adım':'')+(o.autoStride?' · otomatik':'')+
       (o.imu?' · IMU '+fmt(o.noise)+'× · tohum '+o.seed:'')+
-      (o.resilience?' · yük denetimi '+(o.traction?'açık':'kapalı')+' · '+(o.online?'her adımda seçim':'sabit hedef')+' · '+o.axis.toUpperCase()+' '+num(o.impulse,'N·s')+
+      (o.resilience?' · yük denetimi '+(o.traction?'açık':'kapalı')+(o.adaptive?' · değişen tutunmaya uyum':'')+' · '+(o.online?'her adımda seçim':'sabit hedef')+' · '+o.axis.toUpperCase()+' '+num(o.impulse,'N·s')+
         ' · %'+fmt(100*o.impactAt)+' · ek sönüm '+(o.reflex&&o.stabilize?'açık':'kapalı'):''):'';
-    return n+' bacak · '+gait+loss+motor+' · '+num(o.mass,'kg')+' · μ '+fmt(o.mu)+' · '+num(o.torque,'N·m')+
+    return n+' bacak · '+gait+loss+motor+' · '+num(o.mass,'kg')+' · μ '+fmt(o.mu)+(o.surfaceMu!=null&&o.surfaceMu!==o.mu?' → '+fmt(o.surfaceMu)+(o.cycles>1?' → '+fmt(o.mu):''):'')+' · '+num(o.torque,'N·m')+
       ' · '+num(o.stiffness,'N/m')+' · '+num(o.damping,'N·s/m')+' · '+num(o.gravity,'m/s²')+
       ' · '+fmt(C.upper)+' + '+fmt(C.lower)+' mm · kalça '+fmt(C.height)+' mm'+(run.summary.stop?' · erken durdu':'');
   }
@@ -452,13 +462,13 @@ function createPhysicsLab(api){
     // Tek bir seçeneğin değiştiği tam çevrimlerde etkiyi ayrı hesapla.
     const rough=uneven(),loss=mode==='fault';
     txt('summary-title',loss?'Arıza sonrası':'Deney özeti');
-    const toggle=old&&(rough||mode==='balance')&&(loss?['recover','stabilize','adapt','shift','paced','autoStride','online','reflex','traction']:['stabilize','adapt']).find(k=>
+    const toggle=old&&(rough||mode==='balance')&&(loss?['recover','stabilize','adapt','shift','paced','autoStride','online','reflex','traction','adaptive']:['stabilize','adapt']).find(k=>
       old.id===JSON.stringify(inputFor({[k]:!current.options[k]})));
     if(toggle&&loss){
       const [on,off]=current.options[toggle]?[s,old.summary]:[old.summary,s];
       const label={recover:'Yeniden planlama',adapt:'Ayak uyumu',stabilize:s.imu?'Geri besleme':'Dengeleme',
         shift:'Ağırlık kaydırma',paced:'Servoya uyarlama',autoStride:'Otomatik adım',
-        online:'Her adımda seçim',reflex:'Ek sönüm',traction:'Yük denetimi'}[toggle];
+        online:'Her adımda seçim',reflex:'Ek sönüm',traction:'Yük denetimi',adaptive:'Değişen tutunmaya uyum'}[toggle];
       const result=r=>r.postTilt===null?'arıza öncesi durdu':
         num(r.postTilt/TAmodel.D,'°',3)+' eğilme ve '+num(r.postDistance*1000,'mm')+' ileri eksen hareketi'+(r.stop?' (erken durdu)':'');
       let extra='';
@@ -466,9 +476,11 @@ function createPhysicsLab(api){
         if(toggle==='paced')extra=' Tüketim '+num(off.energy,'J')+' → '+num(on.energy,'J')+
           ', en büyük takip hatası '+num(off.maxError/TAmodel.D,'°')+' → '+num(on.maxError/TAmodel.D,'°')+'.';
         if(on.walkDistance!=null&&off.walkDistance!=null){
-          if(toggle==='online'||toggle==='traction')extra=' Geçiş sonrası ilerleme '+num(1000*off.walkDistance,'mm')+' → '+num(1000*on.walkDistance,'mm')+
+          if(toggle==='online'||toggle==='traction'||toggle==='adaptive')extra=' Geçiş sonrası ilerleme '+num(1000*off.walkDistance,'mm')+' → '+num(1000*on.walkDistance,'mm')+
             ', doğrulanan kayma '+num(1000*off.resilience.slip.distance,'mm')+' → '+num(1000*on.resilience.slip.distance,'mm')+'.';
-          if(toggle==='traction'){
+          if(toggle==='adaptive')extra+=' En büyük takip hatası '+num(off.maxError/TAmodel.D,'°')+' → '+num(on.maxError/TAmodel.D,'°')+
+            ', ikiden az temasla geçen süre '+num(1000*off.walkUnderTwo,'ms',3)+' → '+num(1000*on.walkUnderTwo,'ms',3)+'.';
+          if(toggle==='traction'||toggle==='adaptive'){
             const count=r=>r.strides.reduce((n,c)=>n+c.steps.length,0);
             extra+=' Doğrulanan adım sayısı '+count(off)+' → '+count(on)+'.';
           }
@@ -837,6 +849,8 @@ function createPhysicsLab(api){
     fault.autoStride=$('autoStride').checked;
     fault.resilience=$('resilience').checked;
     fault.traction=$('traction').checked;
+    fault.adaptive=fault.traction&&$('adaptive').checked;
+    fault.patch=$('patch').value;
     fault.online=$('online').checked;
     if(!$('reflex').disabled)fault.reflex=$('reflex').checked;
     fault.axis=$('axis').value;
@@ -848,9 +862,9 @@ function createPhysicsLab(api){
   $('failed-leg').onchange=$('recover').onchange=$('fault-at').oninput=changeFault;
   $('drive').onchange=$('paced').onchange=$('shift').onchange=$('cycles').onchange=changeFault;
   $('imu').onchange=$('autoStride').onchange=changeFault;
-  for(const key of ['resilience','online','reflex','axis','traction'])$(key).onchange=changeFault;
+  for(const key of ['resilience','online','reflex','axis','traction','adaptive','patch'])$(key).onchange=changeFault;
   $('slippery').onclick=()=>{opts.mu=opts.mu===.25?defaults.mu:.25;changeFault()};
-  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced'],['compare-stride','autoStride'],['compare-online','online'],['compare-reflex','reflex'],['compare-traction','traction']])$(button).onclick=()=>{
+  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced'],['compare-stride','autoStride'],['compare-online','online'],['compare-reflex','reflex'],['compare-traction','traction'],['compare-adaptive','adaptive']])$(button).onclick=()=>{
     refs[mode]=current;
     selectCurve(defaultCurve());
     $(toggle).click();
@@ -873,7 +887,8 @@ function createPhysicsLab(api){
       'target_slope','target_relief_mm','slip_warning','imu_warning','slip_events','slip_path_m','slip_union_s',
       'impact_axis','scheduled_s','impulse_ns','impact_now','reacting','impact_detected','recovered');
     if(o.resilience)cols.push('traction_enabled','mu_estimate','mu_lower_bound','mu_samples',
-      'transfer_stage','transfer_leg','transfer_load_n','transfer_clearance_m','other_load_share');
+      'transfer_stage','transfer_leg','transfer_load_n','transfer_clearance_m','other_load_share',
+      'adaptive','initial_friction','mu_changes','grip_cut_mm','under_two_ms');
     if(incline)cols.push('slope_deg','stabilize','pitch_deg','error_deg','omega_rad_s','moment_nm','clearance_m');
     if(push)cols.push('compression_mm','stage','kinetic_j','work_j','takeoff_s','takeoff_energy_j','takeoff_angle_deg',
       'impact_s','flight_range_m','torque_bound','friction_bound','reach_bound');
@@ -891,7 +906,7 @@ function createPhysicsLab(api){
     const lines=[cols.join(',')];
     for(const f of frames){
       const row=[mode,n,jumping()?'':C.gait,f.t,f.x,f.y,f.vx,f.vy,f.fx,f.fy,f.peak,f.contacts,f.slip,f.limited,
-        o.mass,o.gravity,o.mu,o.stiffness,o.damping,o.torque,jumping()?o.energy:'',jumping()?o.angle:'',C.height,C.upper,C.lower,
+        o.mass,o.gravity,f.traction?.actualMu??o.mu,o.stiffness,o.damping,o.torque,jumping()?o.energy:'',jumping()?o.angle:'',C.height,C.upper,C.lower,
         ...(jumping()?['','','','']:[C.travel,C.lift,C.period,C.duty]),Number(!!summary.stop)];
       if(incline)row.push(o.slope,+o.stabilize,f.pitch/TAmodel.D,f.error,f.omega,f.moment,f.clearance);
       // İtişte kuvvet sabit. İş, her karede o ana kadar ilerlenen yol üzerinden birikir.
@@ -923,7 +938,7 @@ function createPhysicsLab(api){
           +(a.detectedAt!==null&&f.t>=a.detectedAt),+(a.recoveredAt!==null&&f.t>=a.recoveredAt));
         const g=f.traction,active=g.leg!==null;
         row.push(+o.traction,g.estimate??'',g.lower,g.samples,g.stage,active?g.leg+1:'',
-          active?g.normal:'',active?g.clearance:'',active?g.share:'');
+          active?g.normal:'',active?g.clearance:'',active?g.share:'',+o.adaptive,o.mu,g.changes??'',d?.gripCut??'',1000*f.underTwo);
       }
       for(const [i,l] of f.legs.entries()){
         row.push(l.fx,l.fy,l.peak,+l.slip,+l.limited);
@@ -1006,18 +1021,20 @@ function createPhysicsLab(api){
     refs.fault=null;
     choose('fault');visit('physics');
   };
-  function openDrive(sensing,resilience=false,traction=false){
+  function openDrive(sensing,resilience=false,traction=false,adaptive=false){
     document.querySelector('[data-count="4"]').click();
     Object.assign(fault,faultDefaults,{drive:true,resilience,traction},sensing?{failedLeg:3,cycles:3,imu:true,autoStride:true}:{});
     refs.fault=null;
     opts={...defaults};if(sensing)opts.terrain='ridge';
     if(traction)opts.mu=.25;
+    if(adaptive)Object.assign(fault,{adaptive,axis:'z',patch:'0.65'});
     $('preset').value=sensing?'custom':'default';fromNitro=false;
     choose('fault');visit('physics');
   }
   document.getElementById('driveNow').onclick=()=>openDrive(false);
   document.getElementById('feedbackNow').onclick=()=>openDrive(true);
   document.getElementById('resilienceNow').onclick=()=>openDrive(true,true);
+  document.getElementById('adaptiveNow').onclick=()=>openDrive(true,true,true,true);
   document.getElementById('tractionNow').onclick=()=>openDrive(true,true,true);
   document.getElementById('landNow').onclick=()=>{importJump('land');visit('physics')};
   document.getElementById('pushNow').onclick=()=>{importJump('push');visit('physics')};

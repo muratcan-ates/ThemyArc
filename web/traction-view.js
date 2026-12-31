@@ -12,6 +12,46 @@ const TAtractionView=(()=>{
   const num=v=>decimal.format(Math.abs(v)<.0005?0:v);
   let current,seek,selected;
 
+  // Ölçüm yokken tahmin eğrisinde boşluk bırak. Olay düğmeleri
+  // değerlendirme içindir. Denetleyici gerçek yüzeyi okumaz.
+  function surface(run){
+    const {frames,summary:s}=run,g=s.traction;
+    get('surface').hidden=!g.adaptive&&!g.surfaceEvents.length;
+    if(get('surface').hidden)return;
+    const end=frames.at(-1).t||1;
+    for(const [key,field] of [['actual','actualMu'],['sensed','estimate']]){
+      let path='',prev=null;
+      for(const f of frames){
+        const value=f.traction[field];
+        if(value===prev)continue;
+        const x=1000*f.t/end;
+        if(prev!==null)path+='H'+x;
+        if(value!==null)path+=(prev===null?'M'+x+' ':'V')+(66-50*value);
+        prev=value;
+      }
+      get(key).setAttribute('d',path+(prev===null?'':'H1000'));
+    }
+    const events=get('events');
+    events.replaceChildren();
+    for(const [i,{t,mu}] of g.surfaceEvents.entries()){
+      const block=document.createElement('div');
+      const jump=(at,label)=>{
+        const button=document.createElement('button');
+        button.className='ph-link';button.type='button';
+        button.textContent=label;button.onclick=()=>seek(at);
+        block.append(button);
+      };
+      jump(t,(i?'Dönüş':'Giriş')+' · μ '+num(mu)+' · '+num(t)+' s');
+      const until=g.surfaceEvents[i+1]?.t??Infinity;
+      const hit=g.updates.find(u=>u.t>=t&&u.t<until&&Math.abs(u.estimate-mu)<=.005);
+      if(hit)jump(hit.t,'Doğrulama · +'+num(Math.round(1000*(hit.t-t)))+' ms');
+      else block.append(g.adaptive?'Yeni değer doğrulanamadı.':'v0.11 ilk duruşu korur.');
+      events.append(block);
+    }
+    text('support',s.walkUnderTwo==null?'Yürüyüş başlamadı':
+      'İkiden az temas · '+num(1000*s.walkUnderTwo)+' ms');
+  }
+
   function setup({enabled,steps:list,firstEstimate}){
     selected=-1;
     first.hidden=!Number.isFinite(firstEstimate);
@@ -48,6 +88,7 @@ const TAtractionView=(()=>{
     if(current!==run){
       current=run;
       setup(s);
+      surface(run);
       panel.hidden=false;
     }
     let i=s.steps.length-1;
@@ -63,6 +104,17 @@ const TAtractionView=(()=>{
     get('stage').dataset.stage=r.stage;
     text('estimate',r.estimate==null?'—':num(r.estimate));
     text('lower','Alt sınır '+num(r.lower));
+    if(!get('surface').hidden){
+      text('ground','Kesikli · Gerçek μ '+num(r.actualMu));
+      text('track','Düz · Tahmin '+(r.estimate==null?'—':num(r.estimate)));
+      get('cursor').setAttribute('transform','translate('+(1000*f.t/(run.frames.at(-1).t||1))+' 0)');
+      const decision=run.summary.resilience.decisions[f.resilience.step-1];
+      text('response',decision?.gripCut?
+        'Yeni ölçümle adım seçiminde '+decision.gripCut+' mm pay bırakıldı. Seçilen adım '+num(decision.stride)+' mm.':
+        !s.adaptive?'Sabit yüzey tahmini tüm koşunun ölçümlerini birleştirir.':
+        !run.summary.resilience.online?'Adım boyu sabit. Sürtünme ölçümü sürüyor.':
+        'Yeni ölçüm doğrulandığında bir sonraki adım yeniden değerlendirilir.');
+    }
     text('normal',leg&&r.normal!=null?num(r.normal)+' N':'—');
     text('clearance',leg&&r.clearance!=null?num(1000*r.clearance)+' mm':'—');
     text('share',share==null?'—':'%'+num(Math.round(1000*share)/10));

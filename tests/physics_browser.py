@@ -78,6 +78,42 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def adaptive_case(page, ready, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#adaptiveNow')
+    ready()
+    assert page.is_checked('#ph-adaptive') and page.input_value('#ph-axis') == 'z'
+    assert page.input_value('#ph-patch') == '0.65' and page.is_hidden('#ph-compare-traction')
+    assert '9/9 adım' in text('.rv-outcome') and '0 ms' in text('.tv-support')
+    assert text('.tv-estimate') == '—' and '0,25' in text('.tv-ground')
+    buttons = page.locator('.tv-events button')
+    assert buttons.count() == 4
+    assert page.get_attribute('.tv-sensed', 'd').startswith('M')
+    for i, (actual, estimate) in enumerate([('0,65', '0,25'), ('0,65', '0,65'),
+                                            ('0,25', '0,65'), ('0,25', '0,25')]):
+        buttons.nth(i).click()
+        assert actual in text('.tv-ground') and estimate == text('.tv-estimate')
+    click('.tv-steps button:nth-child(7)')
+    assert '6 mm' in text('.tv-response')
+    if not fallback:
+        widths()
+        rows = download()
+        assert set(r['friction'] for r in rows) == {'0.25', '0.65'}
+        assert all(r['adaptive'] == '1' and r['initial_friction'] == '0.25' for r in rows)
+        assert rows[-1]['mu_changes'] == '2' and float(rows[-1]['under_two_ms']) == 0
+        decisions = {r['swing_number']:r['grip_cut_mm'] for r in rows}
+        assert decisions['4'] == '3' and decisions['7'] == '6'
+        assert all(float(r['under_two_ms']) == 0 for r in rows)
+        click('#ph-compare-adaptive')
+        ready()
+        assert not page.is_checked('#ph-adaptive') and page.input_value('#ph-patch') == '0.65'
+        assert 'takip hatası' in text('#ph-gain') and 'ikiden az temas' in text('#ph-gain')
+        assert 'v0.12' in text('#ph-compare-adaptive') and buttons.count() == 2
+        assert '1,448 ms' in text('.tv-support')
+    click('#ph-model')
+    print('Değişen sürtünme, yüzey geçişleri ve iki sürümün karşılaştırması geçti.', flush=True)
+
+
 def traction_case(page, ready, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#tractionNow')
@@ -469,6 +505,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    adaptive_case(page, ready, download, widths, fallback)
     traction_case(page, ready, download, widths, fallback)
     resilience_case(page, ready, change, download, widths, fallback)
     feedback_case(page, ready, change, download, widths, fallback)

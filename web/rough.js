@@ -79,6 +79,11 @@ const TArough = (() => {
       throw new RangeError('Darbe deneyi için IMU, otomatik adım ve arıza sonrası planlama gerekli.');
     if(params.traction!==undefined&&(typeof params.traction!=='boolean'||(params.traction&&!resilience)))
       throw new RangeError('Temas denetimi için ARC-4 darbe ve kayma deneyi gerekli.');
+    const {adaptive=false,surfaceMu}=params;
+    if(typeof adaptive!=='boolean'||(adaptive&&!params.traction))
+      throw new RangeError('Değişen tutunmaya uyum için yük denetimi gerekli.');
+    if(surfaceMu!==undefined&&(!resilience||!Number.isFinite(surfaceMu)||surfaceMu<0||surfaceMu>1.2))
+      throw new RangeError('Darbe deneyinde ikinci yüzeyin sürtünmesi 0–1,2 arasında olmalı.');
     const tractionModel=resilience?(node?require('./traction.js'):TAtraction):null;
     if(params.traction)params.maxStride=tractionModel.strideLimit(params.maxStride);
     const original=C,sample=ground.create(terrain,roughness);
@@ -97,6 +102,12 @@ const TArough = (() => {
     const transitionPhase=fault?detectAt+recovery.transition:Infinity;
     const endPhase=fault?detectAt+(arc4?cycles+.5:1.5):1;
     const transitionEnd=transitionPhase*C.period, endTime=endPhase*C.period;
+    // Ortak yüzeyin iki sınırı yalnızca temas modeline ve kayda gider.
+    // Koşunun yarım çevriminde gir, bir tam çevrim sonra çık.
+    const surfaceEvents=surfaceMu===undefined||surfaceMu===mu?[]:[
+      {t:transitionEnd+.5*C.period,mu:surfaceMu},
+      ...(cycles>1?[{t:transitionEnd+1.5*C.period,mu}]:[])];
+    let surfaceIndex=0,actualMu=mu,underTwo=0;
     const trial=resilience?(node?require('./resilience.js'):TAresilience).create(
       original,sample,params,recovery,transitionEnd,C.travel):null;
     const heights=params.traction?Array.from({length:4},(_,i)=>{
@@ -134,6 +145,8 @@ const TArough = (() => {
       const phase=t===faultTime?faultAt:t===detectTime?detectAt:t===transitionEnd?transitionPhase:t===endTime?endPhase:t/C.period;
       const cp=Math.cos(pitch), sp=Math.sin(pitch), cr=Math.cos(roll), sr=Math.sin(roll);
       const {world,local}=ground.rotation(pitch,roll);
+      const crossing=surfaceIndex<surfaceEvents.length&&t>=surfaceEvents[surfaceIndex].t-roundoff;
+      if(crossing)actualMu=surfaceEvents[surfaceIndex++].mu;
       const kick=trial?.kick(t,cp);
       if(kick){
         vx+=kick.x/mass;vz+=kick.z/mass;
@@ -147,7 +160,7 @@ const TArough = (() => {
       const estimated=traction?.update(t);
       let offset=moving&&detected?recovery.offset((phase-detectAt)*C.period):null;
       if(offset&&traction)offset=traction.transfer(t,offset);
-      const replanned=trial&&t>=transitionEnd&&trial.step(t,x,z,offset);
+      const replanned=trial&&t>=transitionEnd&&trial.step(t,x,z,offset,traction.gripCut);
       if(replanned)traction.begin(t,trial.leg);
       const tilt=Math.acos(Math.min(1,cp*cr)), clearance=y-sample(x,z).height;
       if (tilt>=Math.PI/4) stop='Gövde eğikliği 45° sınırına ulaştı. Devrilme riski.';
@@ -160,7 +173,9 @@ const TArough = (() => {
         const target=after&&i===failedLeg&&drive?
           {p:model.pathAt(n,i,phase,C),disabled:true,adjustment:0,saturated:false}:
           plan(n,i,phase,C,x,z,vx,vz,adapt,sample,detected?recovery:null,offset,f.trim);
-        if(motors)motors.apply(f,target);
+        // Dar duruşta hızlı yön değiştiren mafsallar tam fren payını
+        // kullanır. Geniş üç ayak duruşunda desteği korumak için azalt.
+        if(motors)motors.apply(f,target,!detected||offset?.inset!==undefined);
         const {p,v}=target;
         f.target=target; f.normal=0;
         if (target.disabled) {f.ground=0; continue;}
@@ -228,8 +243,8 @@ const TArough = (() => {
         // Yalnız alıcı ayakları topla. Aktarılan yükü iki kez sayma.
         if(loop&&normal>f.normal)transferred+=normal-f.normal;
         const demand=Math.sqrt(f.tx*f.tx+f.ty*f.ty+f.tz*f.tz);
-        f.slip=demand>mu*normal;
-        const ratio=f.slip?mu*normal/demand:1;
+        f.slip=demand>actualMu*normal;
+        const ratio=f.slip?actualMu*normal/demand:1;
         const ax=normal*f.nx+ratio*f.tx, ay=normal*f.ny+ratio*f.ty, az=normal*f.nz+ratio*f.tz;
         const [lx,ly,lz]=local([ax,ay,az]);
         const load=torques(f.target.p,lx,ly,lz), asked=load.peak;
@@ -253,7 +268,7 @@ const TArough = (() => {
       }
       const drivePeak=motors&&motors.sample(feet);
       const stageChanged=traction?.observe(t,feet);
-      const regular=stop || measuring || kick || replanned || trial?.changed || stageChanged || estimated ||
+      const regular=stop || measuring || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
         t===next || t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
       if (regular || drivePeak || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
           Math.abs(pitch)>Math.abs(pitchPeak.pitch) || Math.abs(roll)>Math.abs(rollPeak.roll) ||
@@ -269,6 +284,8 @@ const TArough = (() => {
         if(trial){
           frame.resilience=trial.frame();
           frame.traction=traction.frame();
+          frame.traction.actualMu=actualMu;
+          frame.underTwo=underTwo;
           for(let i=0;i<n;i++){
             legs[i].slipSpeed=feet[i].normal?feet[i].slipSpeed:0;
             legs[i].normal=feet[i].normal?feet[i].actualNormal:0;
@@ -289,7 +306,8 @@ const TArough = (() => {
             legs[i].disabled=!!disabled;
             if (after&&!disabled)
               legs[i].step={xMM:p.foot[0]-anchor[i],upMM,p:p.p,down:p.down};
-            if(offset&&!disabled)legs[i].step.zMM=offset.z+(i%2!==failedLeg%2?offset.inset??0:0);
+            if(offset&&!disabled)legs[i].step.zMM=offset.z+(i===(failedLeg^1)?
+              offset.singleInset??offset.inset??0:i%2!==failedLeg%2?offset.inset??0:0);
             if(moving)legs[i].trim=feet[i].trim;
           }
           if (after) {
@@ -326,11 +344,13 @@ const TArough = (() => {
       // Aynı ana denk gelen olay ve örnek, yuvarlama yüzünden iki kareye bölünmesin.
       if (Math.abs(next-event)<=roundoff) next=event;
       let boundary=Math.min(next,event);
+      if(surfaceEvents[surfaceIndex]?.t<boundary-roundoff)boundary=surfaceEvents[surfaceIndex].t;
       if(trial&&trial.next<boundary-roundoff)boundary=trial.next;
       if(loop&&loop.next<boundary-roundoff)boundary=loop.next;
       let dt=Math.min(after?postDt:dtMax,1.55/(inverseMass*resistance),.16/Math.sqrt(1.9*stiffness*inverseMass),boundary-t);
       if ((after||loop) && boundary-t-dt<=roundoff) dt=boundary-t;
       if(trial&&t>=transitionEnd)trial.advance(dt,feet);
+      if(moving&&t>=transitionEnd&&contacts<2)underTwo+=dt;
       if(traction)traction.advance(dt,feet);
       t=Math.min(boundary,t+dt);
       if(motors)motors.advance(dt);
@@ -373,12 +393,12 @@ const TArough = (() => {
       ...(motors?{...motors.summary(),detectTime,powerTime:powerPeak.t,errorTime:errorPeak.t,
         initialDuty:C.duty,initialTravel:C.travel,initialLift:C.lift}:{}),
       ...(loop?{imu:loop.summary()}:{}),
-      ...(trial?{resilience:trial.summary(),traction:traction.summary()}:{}),
+      ...(trial?{resilience:trial.summary(),traction:{...traction.summary(),surfaceEvents:surfaceEvents.slice(0,surfaceIndex)}}:{}),
       ...(stridePlan?{stridePlan}:{}),
       ...(arc4?{freeTime:lost?freeTime:null}:{}),
       ...(moving?{strides,stride:recovery.stride,lift:recovery.lift,swing:recovery.swing,crouch:recovery.crouch,
         walkDistance:joined?x-joined.x:null,walkTilt:joined?walkTilt:null,walkMinContacts:joined?minLoads:null,
-        walkFreeTime:joined?walkFreeTime:null}:{}),
+        walkFreeTime:joined?walkFreeTime:null,walkUnderTwo:joined?underTwo:null}:{}),
       ...(fault?{faultTime,transitionEnd,order:recovery.order,recoveryDuty:recovery.duty,
         postDistance:lost?x-lost.x:null,postDrift:lost?z-lost.z:null,
         postTilt:postTilt?.tilt??null,postTiltTime:postTilt?.t??null,

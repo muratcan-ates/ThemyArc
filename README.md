@@ -1,10 +1,24 @@
-# ThemyArc 0.11.0
+# ThemyArc 0.12.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 yürürken sürtünme değişirse ne olur?
+
+**ARC-4 değişen zeminde yürüyüş → Oynat** ile başla. Sağ arka bacak devre dışı kalır. Üç ayakla yürüyüş başladıktan sonra gövde sağa doğru bir darbe alır. Ardından sürtünme 0,25’ten 0,65’e çıkar ve yeniden 0,25’e döner.
+
+1. **Tutunma ve yük aktarımı** panelinde **Giriş** düğmesine bas. Kesikli çizgi yeni yüzeyi gösterirken düz çizgi henüz eski tahmini gösterir.
+2. **Doğrulama** ile ölçümün yeterli olduğu ana git. Dördüncü ve yedinci adımları seçerek denetleyicinin yeni ölçümü nasıl kullandığını incele.
+3. **v0.11 ile karşılaştır** ile aynı yüzey ve darbede eski denetleyiciyi çalıştır. İkiden az ayağın yük taşıdığı süreyi, ilerlemeyi ve takip hatasını karşılaştır.
+
+Sağ arka bacak arızasıyla **10 değişken yüzey deneyi** yaptık. Her çevrimde ilerleme, toplam dokuz doğrulanmış adım ve yürüyüş boyunca en az iki temas koşullarını v0.11’de 3, v0.12’de 10 deney sağladı. En büyük servo hatası 14,73°’den 5,41°’ye indi. Aynı grupta koşu başına tepe hatalarının ortalaması 3,73°’den 4,43°’ye yükseldi.
+
+Sabit kaygan zeminde 16 koşunun tamamında motor takip hatası azaldı. Ortalama tepe hatası 8,73°’den 6,66°’ye indi. Normal zeminde ise 2,68°’den 4,13°’ye yükseldi. Bu sonuçlar simülasyona aittir.
+
+[Yöntem, sonuçlar ve sınırlar](docs/DegisenZemin.md) · [Yüzey geçişleri](examples/adaptive-surface.csv) · [Darbe yönleri](examples/adaptive-directions.csv) · [Kaygan zemin](examples/adaptive-slick.csv) · [Normal zemin](examples/adaptive-normal.csv)
 
 ## ARC-4 kaygan tümsekte ilerleyebiliyor mu?
 

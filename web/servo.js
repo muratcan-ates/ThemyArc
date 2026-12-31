@@ -27,29 +27,41 @@ const TAservo=(()=>{
       z:(az*radial-(foot[0]-mount[0])*turn)*.001};
   }
 
-  function create(C,{speed,accel}){
+  function create(C,{speed,accel,anticipate=false}){
     if(!(speed>0 && accel>0 && Number.isFinite(speed) && Number.isFinite(accel)))
       throw new RangeError('Servo hızı ve ivmesi pozitif ve sonlu olmalı.');
     const maxSpeed=speed*D,a=accel*D,legs=[];
     const axes=['yaw','hip','knee'];
-    function track(target,dt){
+    function track(target,dt,fullAssist=true){
       const {i,yaw,q1,q2}=target;
       if(!target.valid||!Number.isInteger(i)||i<0||i>=4||!Number.isFinite(yaw)||
           !Number.isFinite(q1)||!Number.isFinite(q2)||!Number.isFinite(dt)||dt<0)
         throw new RangeError('ARC-4 için geçerli bir servo hedefi ve zaman adımı gerekli.');
       const goal={yaw,hip:q1,knee:q2};
       let leg=legs[i],limited=false,error=0;
-      if(!leg)leg=legs[i]={q:{...goal},v:{yaw:0,hip:0,knee:0},last:goal};
+      if(!leg)leg=legs[i]={q:{...goal},v:{yaw:0,hip:0,knee:0},last:goal,
+        previous:{yaw:0,hip:0,knee:0},lastDt:0};
       const {q,v,last}=leg;
       for(const key of axes){
         if(dt>0){
           const dv=a*dt;
-          // Hareketli hedefin hızı ile biriken konum hatasını ayrı izle.
-          // Düzeltme hızı w için |w|·dt + w²/(2a) = |hata|. Böylece
-          // durgun hedefe yaklaşırken frenleme mesafesi kalır.
-          const e=last[key]-q[key];
-          const correction=e===0?0:2*a*e/(Math.sqrt(dv*dv+2*a*Math.abs(e))+dv);
-          const wanted=(goal[key]-last[key])/dt+correction;
+          const e=last[key]-q[key],request=(goal[key]-last[key])/dt;
+          let brake=a;
+          if(anticipate){
+            // İki ardışık hızın orta noktaları (dt + son dt)/2 kadar ayrık.
+            // Hedef yavaşlarken geride kalan mafsala daha erken fren izni
+            // ver. Hız sınırına yaklaştıkça daha çok ivme payı ayır.
+            if(!target.down&&request*e>0&&leg.lastDt>0){
+              const acc=2*(request-leg.previous[key])/(dt+leg.lastDt);
+              const gain=fullAssist?1:.5;
+              if(e*acc<0)brake=Math.max(0,a-Math.abs(acc*v[key])*gain/maxSpeed);
+            }
+            leg.previous[key]=request;
+          }
+          // Düzeltme hızı için |w|·dt + w²/(2·brake) = |hata|.
+          const step=brake*dt;
+          const correction=e===0||brake===0?0:2*brake*e/(Math.sqrt(step*step+2*brake*Math.abs(e))+step);
+          const wanted=request+correction;
           const w=Math.max(-maxSpeed,v[key]-dv,Math.min(maxSpeed,v[key]+dv,wanted));
           if(w!==wanted)limited=true;
           v[key]=w;
@@ -57,7 +69,7 @@ const TAservo=(()=>{
         }
         error=Math.max(error,Math.abs(goal[key]-q[key]));
       }
-      leg.last=goal;
+      leg.last=goal;leg.lastDt=dt;
       const p=pose(target,C,q);
       return {p,v:velocity(p,v),rates:{...v},limited,error};
     }

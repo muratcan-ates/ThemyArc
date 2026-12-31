@@ -96,8 +96,8 @@
 #ph-fault-options .ph-labelling{margin-top:6px}
 #ph-fault-view[aria-busy=true]{opacity:.5}
 #ph-break{color:#963322;border-color:#dba094}
-#tractionNow,#resilienceNow,#feedbackNow,#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
-#tractionNow{font-weight:750}
+#adaptiveNow,#tractionNow,#resilienceNow,#feedbackNow,#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
+#adaptiveNow{font-weight:750}
 #ph-trial{background:#eff8f5;border:1px solid #bbdbcf}
 #ph-trial .ph-link{display:block;margin:6px 0}
 #ph-trial .ph-labelling{margin:8px 0 2px}
@@ -181,6 +181,14 @@
 <label class="ph-balance-check"><input id="ph-traction" type="checkbox">Yük aktarımını denetle</label>
 <p class="t-small">Düşük sürtünmede ayak konumları değişir. İleri salınım için ayağın en az 0,2 mm yükselmesi, yükünün sıfırlanması ve iki sağlam ayağın ayrı ayrı en az 0,5 N taşıması gerekir.</p>
 <button type="button" class="ph-link" id="ph-compare-traction">Yük denetimini karşılaştır</button>
+<div id="ph-adaptive-settings">
+<label class="ph-balance-check"><input id="ph-adaptive" type="checkbox">Değişen tutunmaya uyum</label>
+<p class="t-small">Sürtünmeyi yeniden ölç, adımı ayarla ve yavaşlayan eklem hedefini daha erken frenle.</p>
+<button type="button" class="ph-link" id="ph-compare-adaptive">v0.11 ile karşılaştır</button>
+</div>
+<label class="ph-labelling" for="ph-patch">Yürüyüş sırasında sürtünme</label>
+<select class="t-select" id="ph-patch"><option value="">Sabit</option><option value="0.25">İkinci yüzey · μ 0,25</option><option value="0.65">İkinci yüzey · μ 0,65</option></select>
+<p id="ph-patch-note" class="t-small"></p>
 <label class="ph-balance-check"><input id="ph-online" type="checkbox">Her adımda yeniden seç</label>
 <p class="t-small" id="ph-online-note"></p>
 <button type="button" class="ph-link" id="ph-compare-online">Sabit adımla karşılaştır</button>

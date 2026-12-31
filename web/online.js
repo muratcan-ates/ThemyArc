@@ -12,18 +12,18 @@ const TAonline=(()=>{
       throw new RangeError('Başlangıç adımı profil ve ayarlanan sınırlarla uyumlu olmalı.');
     const last=Array(4).fill(initialStride);
     let previous=initialStride;
-    function choose(x,z,leg,slip=false,disturbed=false,offset={x:0,z:0}){
+    function choose(x,z,leg,slip=false,disturbed=false,offset={x:0,z:0},gripCut=0){
       if(!valid(leg)||leg===failedLeg||![x,z,offset?.x,offset?.z].every(Number.isFinite)||
-         typeof slip!=='boolean'||typeof disturbed!=='boolean')
+         ![0,3,6].includes(gripCut)||typeof slip!=='boolean'||typeof disturbed!=='boolean')
         throw new RangeError('Güncel konum, sağlam ayak ve olay bilgilerini kontrol et.');
       // Dünya konumu metre, ortak yatay ayak ötelemesi mm. Arıza sonrası
       // üç aday izinin her birinde 13 nokta sorgula. Yön sabit.
       const cx=x+offset.x*.001,cz=z+offset.z*.001;
       const sample=(u,v)=>ground(cx+u,cz+v);
-      const plan=terrain.plan(C,sample,limit,failedLeg,offset.inset);
+      const plan=terrain.plan(C,sample,limit,failedLeg,offset.inset,offset.singleInset);
       // Alarm başına bir aday aralığı kadar kısalt. Devam eden alarmda
       // azaltmayı aynı arazi hedefine göre yap, her adımda biriktirme.
-      const caution=3*(Number(slip)+Number(disturbed));
+      const caution=Math.max(gripCut,3*(Number(slip)+Number(disturbed)));
       const wanted=caution?Math.min(previous,plan.stride-caution):plan.stride;
       // Ardışık seçimlerde 3 mm, sağlam ayakların son komutlarına göre
       // en çok 6 mm fark. Sıra kesilse dahi ayağın eski hedefi korunur.
@@ -33,7 +33,7 @@ const TAonline=(()=>{
       const stride=Math.max(low,Math.min(high,wanted));
       // Kesirli bir üst sınırdan dönerken seçilen boy ızgaraya düşmeyebilir.
       const chosen=plan.candidates.find(c=>c.stride===stride)??
-        terrain.plan(C,sample,stride,failedLeg,offset.inset).candidates.at(-1);
+        terrain.plan(C,sample,stride,failedLeg,offset.inset,offset.singleInset).candidates.at(-1);
       previous=last[leg]=stride;
       return {stride,terrainStride:plan.stride,slope:chosen.slope,relief:chosen.relief};
     }

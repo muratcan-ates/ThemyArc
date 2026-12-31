@@ -133,7 +133,7 @@ const TAtripod=(()=>{
         const gate=adapted ? .16 : .24;
         const heldBack=command?.at===null;
         const delay=command&&!heldBack?command.at-command.t:gate*swing;
-        const span=command?swing*.88-delay:(1-2*gate)*swing;
+        const span=command?swing*(command.swingEnd??.88)-delay:(1-2*gate)*swing;
         const h=command?(heldBack?0:clip((r-delay)/span)):clip((u-gate)/(1-2*gate));
         const history=targets?.[i];
         const before=history?history[Math.max(0,Math.min(cycle,history.length-1))]:stride;
@@ -168,9 +168,10 @@ const TAtripod=(()=>{
         p=down?(r-swing)/P:duty+r/P;
       }
       const narrow=i%2!==k%2&&w.inset!==undefined;
-      const q=model.pathXY(4,i,x+w.x,y,C,w.z+(narrow?w.inset:0));
+      const single=j===1&&w.singleInset!==undefined;
+      const q=model.pathXY(4,i,x+w.x,y,C,w.z+(single?w.singleInset:narrow?w.inset:0));
       q.p=p;q.down=down;
-      return {q,v:{x:vx*.001,y:vy*.001,z:(w.vz+(narrow?w.insetRate:0))*.001},disabled:false};
+      return {q,v:{x:vx*.001,y:vy*.001,z:(w.vz+(single?w.singleRate:narrow?w.insetRate:0))*.001},disabled:false};
     }
     return {start,offset,path,retarget,waitForLift,transition,duty,order,stride,lift,swing,crouch};
   }

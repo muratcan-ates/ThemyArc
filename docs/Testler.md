@@ -1,9 +1,13 @@
-# ThemyArc 0.11.0 • Doğrulama notları
+# ThemyArc 0.12.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Yüzey geçişi | [Dinamik ölçüm](../tests/dynamic-friction.test.js) | Çelişen ölçüm, kayma penceresi, iki yönlü değişim, doğrulanmamış değer ve sabit yüzey denetlendi |
+| ARC-4 • Motor | [Servo frenleme](../tests/servo-anticipation.test.js) | Değişken zaman aralığı, hız, ivme, gerçek mafsal hatası ve ayak başına ayrı geçmiş |
+| ARC-4 • Değişen zemin | [Birleşik deneyler](../tests/adaptive.test.js) | Girişten önce hareketlerin eşitliği, iki tarafın geometrisi, yürüyüşte destek, adım seçimi ve dalgalı zemin |
+| ARC-4 • Sürüm karşılaştırması | [Kayıt denetimi](../tests/adaptive-matrix.test.js) | Dört dizide 50 eşleştirme, eski sürüm kayıtları, adımlar, gecikme ve iki temas süresi |
 | ARC-4 • Tutunma | [Kuvvet oranı ve sürtünme](../tests/friction.test.js) | Eğimli normal, bilinmeyen katsayı, ayrı ayak süreleri, tork kısıtı ve 30 temas deneyi |
 | ARC-4 • Yük aktarımı | [Kalkış izni](../tests/traction.test.js) | Kesintili yük, iki destek, zaman aşımı, konum ve hız sürekliliği, engellenen adımın sayılmaması, ön ve arka destek kaybı |
 | ARC-4 • Ayak teması | [Eşleştirilmiş deneyler](Tutunma.md) | Dört yön, dört zemin ve dört arıza seçimi için 80 koşu kaydı. Aynı koşullar farklı dizilerde tekrarlanabilir |
@@ -84,6 +88,14 @@ node tests/slip.test.js
 node tests/resilience.test.js
 node tests/friction.test.js
 node tests/traction.test.js
+node tests/dynamic-friction.test.js
+node tests/servo-anticipation.test.js
+node tests/adaptive.test.js
+node tests/adaptive-matrix.test.js
+node tools/adaptive_compare.js surface > gecis.csv
+node tools/adaptive_compare.js directions > yonler-012.csv
+node tools/adaptive_compare.js slick > kaygan-012.csv
+node tools/adaptive_compare.js normal > normal-012.csv
 node tools/traction_compare.js --directions > yonler.csv
 node tools/traction_compare.js --slick > kaygan.csv
 node tools/traction_compare.js --normal > normal.csv
@@ -188,6 +200,15 @@ ARC-4 sütunları
 - `leg_1_trim_m` ilk ayağın kısa süreli temas düzeltmesidir. Arazi düzeltmesi `leg_1_adjustment_m` ayrı verilir. Arızalı ayakta bu iki hücre boştur.
 
 [Üç ayak deneyinin toplu sonuçları](UcAyak.md) · [Önceki arıza deneyini yeniden üretme](Ariza.md)
+
+### Değişen zemin sütunları
+
+- `adaptive` yeni denetleyicinin açık olduğunu, `initial_friction` başlangıç katsayısını ve `friction` o karede uygulanan katsayıyı gösterir.
+- `mu_estimate` yeterli kanıt yokken boştur. `mu_lower_bound` ölçülen alt sınırdır. `mu_changes` doğrulanan değişim sayısıdır. İlk tahmin sayılmaz. Sabit yüzey kestiriminde bu hücre boştur.
+- `grip_cut_mm` son adım seçiminde yüzey değişimi için ayrılan paydır. Arazi, kayma, gövde hareketi ve ardışık adım sınırlarının birlikte belirlediği hedef `target_stride_mm` sütunundadır.
+- `under_two_ms` üç ayaklı yürüyüşün başlangıcından o kareye kadar ikiden az temasla geçen toplam süredir. Çözücü her alt adımı sayar. Kare aralıklarından toplanmaz.
+
+[Yüzey deneylerini yeniden üretme ve sürüm karşılaştırması](DegisenZemin.md)
 
 ### Servo sütunları
 

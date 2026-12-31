@@ -109,10 +109,11 @@
   const el=id=>document.getElementById('vi-'+id);
   const file=el('file'), video=el('video'), seek=el('seek'), fps=el('fps');
   const inputs=['start','lift','end'].map(el), marks=Array.from(el('panel').querySelectorAll('.vi-record'));
+  const markedRates=new Map();
   const fmt=(n,places=3)=>n.toLocaleString('tr-TR',{maximumFractionDigits:places,minimumFractionDigits:0,useGrouping:false});
   const seconds=n=>n<.001?'<0,001 sn':fmt(n)+' sn';
   const empty='Video cihazında kalır. Kareleri sen işaretlersin.';
-  let local='', loaded=false, demo=false, values=null, raf=0, label='';
+  let local='', loaded=false, demo=false, values=null, raf=0, label='', rateChanged=false;
   function rate(){
     const f=fps.valueAsNumber;
     return Number.isFinite(f)&&f>0&&Number.isFinite(1/f)&&Number.isSafeInteger(Math.ceil(f*(loaded?video.duration:1)))?f:0;
@@ -132,7 +133,7 @@
   }
   function refresh(){
     values=null;
-    el('feedback').textContent='';
+    el('feedback').textContent=rateChanged?'Kare hızı değişti. Videoda işaretlediğin kareler temizlendi. Boş alanları tekrar işaretle.':'';
     el('example-note').hidden=!demo;
     el('apply').disabled=el('export').disabled=el('result').hidden=true;
     marks.forEach(b=>b.hidden=!loaded);
@@ -169,9 +170,12 @@
     el('apply').disabled=el('export').disabled=el('result').hidden=false;
   }
   function clear(){
+    markedRates.clear();rateChanged=false;
     demo=false;inputs.forEach(i=>{i.value='';});refresh();
   }
   function remove(){
+    for(const input of markedRates.keys())input.value='';
+    markedRates.clear();rateChanged=false;
     loaded=false;cancelAnimationFrame(raf);video.pause();video.removeAttribute('src');video.load();
     if(local) URL.revokeObjectURL(local);
     local='';file.value='';label='';
@@ -225,9 +229,20 @@
   el('next').onclick=()=>go(current()+1);
   marks.forEach((b,j)=>b.onclick=()=>{
     if(!loaded||!rate())return;
-    video.pause();inputs[j].value=current();demo=false;refresh();
+    video.pause();inputs[j].value=current();markedRates.set(inputs[j],rate());
+    demo=false;rateChanged=false;refresh();
   });
-  [fps,...inputs].forEach(i=>i.oninput=()=>{demo=false;refresh();});
+  inputs.forEach(i=>i.oninput=()=>{
+    markedRates.delete(i);demo=false;rateChanged=false;refresh();
+  });
+  fps.oninput=()=>{
+    const f=rate();
+    for(const [input,oldRate] of markedRates){
+      if(oldRate===f)continue;
+      input.value='';markedRates.delete(input);rateChanged=true;
+    }
+    demo=false;refresh();
+  };
   el('clear').onclick=()=>{video.pause();clear();inputs[0].focus();};
   el('example').onclick=()=>{
     remove();demo=true;fps.value=30;inputs.forEach((i,j)=>i.value=[10,28,40][j]);refresh();

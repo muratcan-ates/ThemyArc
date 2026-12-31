@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using Pattern = ThemyArcKinematics.Pattern;
 
 internal static class ThemyArcScene
 {
@@ -69,12 +70,15 @@ internal static class ThemyArcScene
     {
         float worstMm = 0;
         int total = 0;
-        foreach (int n in new[] { 1, 2, 4, 8 })
+        foreach (var (n, pattern) in new[] {
+            (1, Pattern.Paired), (2, Pattern.Paired), (4, Pattern.Paired), (8, Pattern.Paired),
+            (4, Pattern.Wave), (8, Pattern.Wave)
+        })
         {
             for (int k = 0; k <= 10000; k++)
             for (int i = 0; i < n; i++)
             {
-                var s = ThemyArcKinematics.Evaluate(n, i, k / 10000f);
+                var s = ThemyArcKinematics.Evaluate(n, i, k / 10000f, pattern: pattern);
                 Vector3 axis = Vector3.right;
                 if (n >= 4)
                 {
@@ -90,13 +94,13 @@ internal static class ThemyArcScene
                 if (!s.reachable || !(error < 0.001f) ||
                     !(Mathf.Abs((s.hip - s.knee).magnitude - 100f) < 0.001f) ||
                     !(Mathf.Abs((s.foot - s.knee).magnitude - 100f) < 0.001f))
-                    throw new System.InvalidOperationException($"Çözüm hatası. Model {n}, bacak {i+1}, örnek {k}.");
+                    throw new System.InvalidOperationException($"Çözüm hatası. Model {n}, {pattern}, bacak {i+1}, örnek {k}.");
                 worstMm = Mathf.Max(worstMm, error);
                 total++;
             }
 
-            if (ThemyArcKinematics.Evaluate(n, 0, 0f, 210f).reachable)
-                throw new System.InvalidOperationException($"Erişim sınırı hatası. Model {n}.");
+            if (ThemyArcKinematics.Evaluate(n, 0, 0f, 210f, pattern: pattern).reachable)
+                throw new System.InvalidOperationException($"Erişim sınırı hatası. Model {n}, {pattern}.");
         }
         Debug.Log($"ThemyArc • {total} bacak pozu doğrulandı. En büyük sayısal fark {worstMm:F7} mm.");
     }

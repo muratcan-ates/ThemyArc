@@ -2,6 +2,7 @@
 // Alternatif başlangıç menüsü Tools > ThemyArc > Demo Sahnesi Oluştur.
 // Panel, IMGUI kullanır. Harici giriş paketi ve motor sürücüsü gerekmez.
 using UnityEngine;
+using Pattern = ThemyArcKinematics.Pattern;
 
 [DisallowMultipleComponent]
 public sealed class ThemyArcDemo : MonoBehaviour
@@ -21,6 +22,7 @@ public sealed class ThemyArcDemo : MonoBehaviour
     static readonly Color Alert = new Color32(255, 114, 105, 255);
     const float Width = 292, Inner = Width - 40;
     int mode = 2;
+    Pattern pattern;
     float height = 160, travel = 60, lift = 30, fraction = 0.6f, period = 4;
     float upper = 100, lower = 100;
     float azimuth = -32, elevation = 25, zoom = 1, phase;
@@ -72,6 +74,7 @@ public sealed class ThemyArcDemo : MonoBehaviour
         initial = profile;
         mode = System.Array.IndexOf(Counts, (int)initial.count);
         ResetMotion();
+        if (model != null) SelectMode(mode);
     }
 
     void ResetMotion()
@@ -79,13 +82,15 @@ public sealed class ThemyArcDemo : MonoBehaviour
         height = initial.height; travel = initial.travel; lift = initial.lift;
         fraction = initial.duty; period = initial.period;
         upper = initial.upper; lower = initial.lower;
+        pattern = Counts[mode] >= 4 ? initial.Pattern : Pattern.Paired;
     }
 
     void Start()
     {
-        if (initial.ValidationError() != null)
+        string error = initial.ValidationError();
+        if (error != null)
         {
-            Debug.LogWarning("Geçersiz başlangıç profili. Varsayılan ölçüler kullanılacak.");
+            Debug.LogWarning($"Başlangıç profili geçersiz. {error} Varsayılan ayarlar kullanılacak.");
             initial = ThemyArcGait.Default;
         }
         SetInitialGait(initial);
@@ -97,8 +102,9 @@ public sealed class ThemyArcDemo : MonoBehaviour
     {
         model?.Dispose();
         mode = next;
+        if (Counts[mode] < 4) pattern = Pattern.Paired;
         model = new ThemyArcModel(transform, Counts[mode]);
-        model.Draw(phase, height, travel, lift, fraction, upper, lower);
+        model.Draw(phase, height, travel, lift, fraction, upper, lower, pattern);
         Aim();
     }
 
@@ -111,7 +117,7 @@ public sealed class ThemyArcDemo : MonoBehaviour
     void Update()
     {
         if (playing) phase = Mathf.Repeat(phase + Time.deltaTime / period, 1f);
-        model.Draw(phase, height, travel, lift, fraction, upper, lower);
+        model.Draw(phase, height, travel, lift, fraction, upper, lower, pattern);
         Aim();
     }
 
@@ -194,7 +200,7 @@ public sealed class ThemyArcDemo : MonoBehaviour
         height = Slider(237, "Kalça yüksekliği", height, 110f, 215f, $"{height:F0} mm");
         travel = Slider(279, "Yatay mesafe", travel, 10f, 100f, $"{travel:F0} mm");
         lift = Slider(321, "Ayak kaldırma", lift, 5f, 65f, $"{lift:F0} mm");
-        fraction = Slider(363, "Basış oranı", fraction, 0.01f, 0.99f, $"%{fraction * 100:F0}");
+        fraction = Slider(363, "Basış oranı", fraction, 0.01f, 0.99f, $"%{fraction * 100:0.##}");
         upper = Slider(405, "Üst kol", upper, 65f, 145f, $"{upper:F1} mm");
         lower = Slider(447, "Alt kol", lower, 65f, 145f, $"{lower:F1} mm");
         Fill(new Rect(20, 495, Inner, 1), Control);
@@ -204,17 +210,23 @@ public sealed class ThemyArcDemo : MonoBehaviour
 
         var leg = model.First;
         int raised = Counts[mode] - model.ErrorCount - model.ContactCount;
-        Label(20, 632, 128, $"Basış  {model.ContactCount}", Gold, 14);
-        Label(148, 632, 124, $"Salınım  {raised}", Mint, 14, true);
+        Label(20, 632, 128, $"Basış  {model.ContactCount}", Mint, 14);
+        Label(148, 632, 124, $"Salınım  {raised}", Gold, 14, true);
         Label(20, 657, Inner, "Bacak 1    /    Yatay • Kalça • Diz", Sky, 12);
         Label(20, 678, Inner, !leg.reachable ? "Hedef erişim dışında" :
             $"{leg.yaw * Mathf.Rad2Deg:F1}°     {leg.pitch * Mathf.Rad2Deg:F1}°     {leg.bend * Mathf.Rad2Deg:F1}°",
             leg.reachable ? Color.white : Alert, 15);
-        bool valid = model.ErrorCount == 0;
-        Label(20, 707, Inner, valid ? "Anlık hedefler erişilebilir" :
-            $"{model.ErrorCount} hedef erişim dışında", valid ? Mint : Alert, 14);
-        Label(20, 742, Inner, "Izgara 50 mm  •  Sabit gövde", Sky, 12);
-        Label(20, 761, Inner, "Denge ve yük hesabı içermez.", Sky, 12);
+        bool valid = model.ErrorCount == 0 && model.LowKnees == 0;
+        string status = model.ErrorCount > 0 ? $"{model.ErrorCount} hedef erişim dışında"
+            : model.LowKnees > 0 ? $"{model.LowKnees} diz zeminin altında" : "Anlık hedefler erişilebilir";
+        Label(20, 707, Inner, status, valid ? Mint : Alert, 14);
+        if (Counts[mode] >= 4)
+        {
+            if (Button(20, 734, 122, "İki grup", pattern == Pattern.Paired)) pattern = Pattern.Paired;
+            if (Button(150, 734, 122, "Dalga", pattern == Pattern.Wave)) pattern = Pattern.Wave;
+        }
+        else Label(20, 734, Inner, "Sabit gövde", Sky, 12);
+        Label(20, 765, Inner, "Izgara 50 mm  •  Denge ve yük hesabı yok.", Sky, 11);
         GUI.matrix = previous;
     }
 }

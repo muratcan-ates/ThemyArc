@@ -8,8 +8,8 @@ Tablodaki düzenler bu prototip için seçilmiş örneklerdir. Yürüyüşlerin 
 | --- | ---: | --- | --- |
 | Sabit tek bacak | 2 | Tek ayak çevrimi | Erişim ve açı sınırları |
 | İki ayaklı robot | 4 | Yarım çevrim kayma | Basış değişimi ve ileride bilek gereksinimi |
-| Dört bacaklı örümcek biçimi | 12 | Çapraz çiftler | İki noktalı destek süresi |
-| Sekiz bacaklı düzen | 24 | Sırayla iki dörtlü grup | Destek alanı ve gövde merkezinin etkisi |
+| Dört bacaklı örümcek biçimi | 12 | Çapraz çiftler veya dalga | İki noktalı destek süresi |
+| Sekiz bacaklı düzen | 24 | İki dörtlü grup veya dalga | Destek alanı ve gövde merkezinin etkisi |
 
 Yatay ve düşey hareket eksenleri +X ileri, +Y yukarı ve +Z sağ olacak şekilde seçildi. Bölgesel tek bacak grafiğinde başlangıç kalçadır. 3B sahnede başlangıç, gövdenin altındaki zemin noktasıdır. Böylece aynı orta basış, tek bacakta y = −160 mm ve 3B sahnede y = 0 mm olarak okunur.
 
@@ -19,9 +19,27 @@ Dört ve sekiz bacaklı kiplerde 28 mm yatay kalça kolu ayağa yönelir. Dönme
 
 ### 200 konumluk karşılaştırma
 
-Gövde merkezi (0, 0), basış oranı %60 ve başlangıç ölçüleriyle eşit aralıklı 200 faz örneği alındı. Dört bacaklı düzende 40 örnekte, sekiz bacaklı düzende 200 örnekte gövde merkezinin yere izdüşümü basan noktaların çevirdiği alanın kesin olarak içinde kaldı. Dört bacaklı kipte diğer örneklerde çapraz iki nokta yalnızca bir doğru parçası tanımlar.
+İki grup düzeninde gövde merkezi (0, 0), basış oranı %60 ve başlangıç ölçüleriyle eşit aralıklı 200 faz örneği alındı. Dört bacaklı düzende 40 örnekte, sekiz bacaklı düzende 200 örnekte gövde merkezinin yere izdüşümü basan noktaların çevirdiği alanın kesin olarak içinde kaldı. Dört bacaklı kipte diğer örneklerde çapraz iki nokta yalnızca bir doğru parçası tanımlar.
 
 Bu ölçüm, varsayılan adım dizisinin geometrik sonucudur. Ayak boyutu, kayma, gövde ivmesi ve düşey kuvvet paylaşımı modele dahil edilmedi. İki ayaklı modelde iki noktayla bir alan oluşmadığından bu gösterge denge kararı vermeye uygun değildir. [MIT, temas bölgesi ve düz zemin varsayımı](https://groups.csail.mit.edu/robotics-center/public_papers/Dai16.pdf#page=29)
+
+### Dalga ve kritik an
+
+Dalga düzeninde basış sırası sol önden sol arkaya, ardından sağ arkadan sağ öne döner. Bacak sayısı N, sıradaki konum k ve çevrim fazı p olsun. Sıra 0’dan başlar. Her bacak için yerel faz, p − k/N değerinin [0, 1) aralığına sarılmasıyla bulunur. Yerel faz basış oranından küçükken ayak basıştadır. Basış oranı 1 − 1/N olduğunda salınım için tam bir sıra aralığı kalır.
+
+Merkezin çokgenin her kenarını taşıyan doğruya işaretli dik uzaklığını hesaplayıp en küçük değeri alıyoruz. Pozitif marj içeriyi, negatif değer dışarıyı gösterir. Dışarıdaki bir nokta için bu değer, en yakın köşeye olan Öklid uzaklığı anlamına gelmez. Üç doğrusal olmayan temas noktası yoksa kenar marjı hesaplanmaz.
+
+| Dalga | Basış | En az temas | Alan olan örnek | Merkez içeride |
+| --- | ---: | ---: | ---: | ---: |
+| 4 bacak | %60 | 2 | 80/200 | 38/200 |
+| 4 bacak | %75 | 3 | 200/200 | 98/200 |
+| 8 bacak | %60 | 4 | 200/200 | 76/200 |
+| 8 bacak | %75 | 6 | 200/200 | 200/200 |
+| 8 bacak | %87,5 | 7 | 200/200 | 200/200 |
+
+İlk satırdaki dört bacaklı robotta basış oranını %75’e çıkarınca her örnekte üç ayak basar. Merkez, 102 örnekte üçgenin içinde kalmaz. Bu, yalnızca temas sayısına bakmanın eksikliğini gösterir. Daha yüksek basış oranı aynı çevrim süresinde salınımı kısaltır. Gereken eklem hızları ayrıca incelenmelidir.
+
+Kritik an öncelikle herhangi bir bacağın hedefe ulaşamadığı ilk örnektir. Bütün hedefler erişilebiliyorsa alan oluşmayan ilk örnek seçilir. Tüm örneklerde alan varsa en düşük marjın görüldüğü an gösterilir. 200 örnek arasında kalan çok kısa olaylar kaçabilir. Diz merkezinin zemin altına geçmesi ayrıca anlık uyarı üretir.
 
 ## Örümcekler ve elektrik
 
@@ -46,6 +64,19 @@ Kısa salımda ortalama güç dört katına çıkar. Aynı enerji, kütle ve aç
 İki ayrı üst sınır hesabı kullanılır. Tamamen düşey enerji aktarımı için 1 kg kütlede Δh = E/(mg) ≈ 18,35 cm. Tüm kullanılabilir enerjinin kütle merkezinin kalkış kinetik enerjisi olduğu ikinci deneyde v² = 2E/m. Aynı yükseklikte iniş ve hava direncinin olmadığı varsayımıyla yatay menzil v² sin(2θ)/g olur. 45° için sonuç yaklaşık 36,70 cm, tepe yüksekliği ise 9,17 cm. Enerjiyi iki kez harcamıyoruz. Bunlar birbirinden bağımsız iki senaryo.
 
 [OpenStax, güç ve enerji](https://openstax.org/books/college-physics-2e/pages/7-7-power) · [OpenStax, eğik atış denklemleri](https://openstax.org/books/physics/pages/5-key-equations)
+
+### Güç sınırlı salım
+
+İkinci deneyde sabit mekanik güç tavanı P ve salım süresi t ile kalkışa aktarılabilecek enerjinin üst sınırını `min(E_kullanılabilir, P × t)` olarak alıyoruz. t saniye cinsinden. Verim depolanan enerjiye bir kere uygulanır. İki deneme birbirinden bağımsızdır. Animasyonda başlangıç, salımın bittiği kalkış anıdır. Her iki yörünge aynı zaman ve uzunluk ölçeğini kullanır.
+
+| Güç tavanı | Salım | Aktarılan enerji | İdeal uçuş | İdeal menzil |
+| --- | ---: | ---: | ---: | ---: |
+| 10 W | 100 ms | 1 J | 203,9 ms | 20,39 cm |
+| 10 W | 400 ms | 1,8 J | 273,5 ms | 36,70 cm |
+| 18 W | 100 ms | 1,8 J | 273,5 ms | 36,70 cm |
+| 18 W | 400 ms | 1,8 J | 273,5 ms | 36,70 cm |
+
+Başlangıç kütlesi 1 kg, açı 45°, kullanılabilir enerji 1,8 J. Gerçek bir mekanizmada güç, hız ve temas boyunca değişir. Modelde gövde dönmesi, itme sırasında yer değiştirme, hava direnci, iniş darbesi ve kayıpların hızla değişimi çözülmez.
 
 ## Oyundaki hareketin incelenmesi
 

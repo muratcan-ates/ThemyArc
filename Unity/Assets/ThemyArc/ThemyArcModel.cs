@@ -9,6 +9,7 @@ internal sealed class ThemyArcModel
     readonly Limb[] legs;
     readonly Material[] materials;
     public int ContactCount { get; private set; }
+    public int LowKnees { get; private set; }
     public int ErrorCount { get; private set; }
     public ThemyArcKinematics.Pose First { get; private set; }
 
@@ -158,14 +159,15 @@ internal sealed class ThemyArcModel
         return l;
     }
 
-    public void Draw(float phase, float height, float travel, float lift, float fraction, float upper, float lower)
+    public void Draw(float phase, float height, float travel, float lift, float fraction, float upper, float lower,
+                     ThemyArcKinematics.Pattern pattern)
     {
         chassis.localPosition = Vector3.up * height;
-        ContactCount = ErrorCount = 0;
+        ContactCount = ErrorCount = LowKnees = 0;
         for (int i = 0; i < legs.Length; i++)
         {
             Limb l = legs[i];
-            var s = ThemyArcKinematics.Evaluate(legs.Length, i, phase, height, travel, lift, fraction, upper, lower);
+            var s = ThemyArcKinematics.Evaluate(legs.Length, i, phase, height, travel, lift, fraction, upper, lower, pattern);
             if (i == 0) First = s;
             if (s.stance && s.reachable) ContactCount++;
             if (!s.reachable) ErrorCount++;
@@ -175,7 +177,7 @@ internal sealed class ThemyArcModel
                 Beam(l.coxa, s.mount, s.hip, 14, 14);
             }
             l.hip.localPosition = s.hip;
-            Material state = !s.reachable ? red : s.stance ? amber : mint;
+            Material state = !s.reachable ? red : s.stance ? mint : amber;
             l.tip.sharedMaterial = l.ring.sharedMaterial = state;
             l.pad.localPosition = s.foot + Vector3.up * 3.5f;
             l.tip.transform.localPosition = s.foot + Vector3.up * 7f;
@@ -189,6 +191,7 @@ internal sealed class ThemyArcModel
                 l.knee.gameObject.SetActive(s.reachable);
             }
             if (!s.reachable) continue;
+            if (s.knee.y < -0.001f) LowKnees++;
             l.knee.localPosition = s.knee;
             Beam(l.upper, s.hip, s.knee, 10, 10);
             Beam(l.sleeve, Vector3.Lerp(s.hip, s.knee, 0.13f), Vector3.Lerp(s.hip, s.knee, 0.74f), 15, 14);

@@ -1,12 +1,48 @@
-"""ThemyArc çevrimdışı laboratuvarını standart Python ile üret."""
-from pathlib import Path
+"""Çevrimdışı laboratuvarı üret veya --check ile kayıtlı kopyanın güncelliğini sına."""
+import argparse
 import json
-here=Path(__file__).resolve().parent
-def read(name):return (here/name).read_text(encoding='utf8')
-page=read('index.tpl')
-for field,filename in {'SUPPORT':'support.js','APP':'app.js','MOTION':'motion.js','RENDER':'render.js','NOTES':'notes.html','VIDEO':'video.frag','BOOST':'boost.frag'}.items():
-    page=page.replace('@@'+field+'@@',read(filename))
-single=read('ThemyArc-Lab.html').replace('</head>','<style>header{display:none}main{padding:0 1px 5px;max-width:none}.intro{margin-top:18px}body{background:#f4f7f6}</style></head>')
-page=page.replace('@@SINGLE@@',json.dumps(single,ensure_ascii=False).replace('<',r'\u003c'))
-assert '@@' not in page
-(here.parent/'ThemyArc.html').write_text(page,encoding='utf8')
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parent / "ThemyArc.html"
+MODULES = {
+    "LAUNCH": "launch.js", "PROFILES": "profiles.js", "SUPPORT": "support.js",
+    "APP": "app.js", "MOTION": "motion.js", "RENDER": "render.js",
+    "NOTES": "notes.html", "VIDEO": "video.frag", "BOOST": "boost.frag",
+}
+
+
+def read(name):
+    return (HERE / name).read_text(encoding="utf-8")
+
+
+def build():
+    page = read("index.tpl")
+    for field, filename in MODULES.items():
+        marker = "@@" + field + "@@"
+        if page.count(marker) != 1:
+            raise ValueError(f"Şablonda bir kez bulunmalı: {marker}")
+        page = page.replace(marker, read(filename))
+    style = ("<style>header{display:none}main{padding:0 1px 5px;max-width:none}"
+             ".intro{margin-top:18px}body{background:#f4f7f6}</style>")
+    single = read("ThemyArc-Lab.html").replace("</head>", style + "</head>")
+    # İç iframe betiğindeki kapanış etiketi dış betiği sonlandırmasın.
+    document = json.dumps(single, ensure_ascii=False).replace("<", r"\u003c")
+    if page.count("@@SINGLE@@") != 1:
+        raise ValueError("Tek bacak şablonu eksik veya tekrarlanmış.")
+    page = page.replace("@@SINGLE@@", document)
+    if "@@" in page:
+        raise ValueError("Şablonda çözümlenmeyen alan var.")
+    return page.encode("utf-8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="HTML dosyasına yazmadan karşılaştır.")
+    content = build()
+    if parser.parse_args().check:
+        if not OUT.is_file() or OUT.read_bytes() != content:
+            raise SystemExit("ThemyArc.html güncel değil. python3 web/build.py ile yeniden üret.")
+        print("ThemyArc.html kaynaklarla eşleşiyor.")
+    else:
+        OUT.write_bytes(content)

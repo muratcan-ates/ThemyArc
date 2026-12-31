@@ -10,22 +10,47 @@
 @media(max-width:790px){.top .shell{flex-direction:column;align-items:flex-start;gap:2px;padding-top:11px}.nav{width:100%;gap:2px;justify-content:space-between}.nav button{padding:10px 4px;font-size:14px}.dashboard,.jumpgrid,.research{grid-template-columns:1fr}.t-head{margin:18px 0 14px}.dashboard aside{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.modeselect{grid-column:1/-1}.controls{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.t-side .t-divider{display:none}.t-side details,.t-side .t-check{margin-top:10px}.stage{height:clamp(320px,62vw,420px)}.t-head h1{font-size:26px}.t-head p{font-size:14px}.gait-bars{padding:15px}.t-actions button{font-size:13px}.t-stats b{font-size:19px}.slabel{top:18px}.t-head .t-row{gap:7px}.t-side .choice{margin:7px 0}.t-side h2{font-size:16px}.t-note{font-size:13px}.t-small{font-size:13px}}
 @media(max-width:510px){.shell{padding:0 10px}.nav button{font-size:12.5px;padding:9px 2px}.nav{gap:1px}.brand{font-size:20px}.cam{top:11px;right:8px}.cam button{font-size:12px}.slabel{font-size:10px;letter-spacing:.5px;left:10px;top:21px}.overlay{padding:22px 10px 9px;font-size:11px}.overlay span{max-width:44%}.under{padding:10px;gap:10px}.under button{padding:7px 9px;min-width:89px}.under .t-row{font-size:12px}.t-stats div{padding:0 7px}.t-stats span{font-size:11px}.t-stats b{font-size:16px}.t-slider .t-row{font-size:12px}.controls{column-gap:12px}.gait-bars{padding:12px}.barbtn{grid-template-columns:63px 1fr 76px;padding:6px 4px;font-size:12px}.labtext{padding:15px}.stage{height:310px}.t-card{border-radius:12px}.t-side .t-check{font-size:13px}.t-side details{grid-column:1/-1}}
 @media(max-width:365px){.slabel{display:none}.t-slider .t-row{flex-wrap:wrap;gap:1px}.t-stats{grid-template-columns:1fr 1fr;gap:6px}.nav button{font-size:12px}.t-actions button{padding:7px 11px}.t-side{padding:12px}.controls{grid-template-columns:1fr}.choice button{font-size:13px}.t-side .t-check{grid-column:1/-1}}
+.dashboard>div{min-width:0}.t-check{display:block}.t-side .t-check{grid-column:1/-1;margin-top:6px}.t-side .t-check input{margin-left:0}.overlay span{color:#e1f5fa}.overlay .outside{color:#ffca83}#profileInfo{margin:0 0 12px}.patterns{padding:4px;background:#edf3f3;border-radius:11px;margin-bottom:8px}.patterns button{background:transparent;border:1px solid transparent;min-height:34px;color:#405764}.patterns button[aria-pressed=true]{color:var(--ink);background:white;border-color:#c1d7d4;box-shadow:0 1px 2px #1232}.patterns button:hover{color:var(--teal)}
+.preset,.jump-to{color:#00675c;background:transparent;line-height:1.4;font-family:inherit;font-size:14px;font-weight:600;border:none;padding:6px 0;margin:5px 0 0;text-decoration:underline;text-underline-offset:4px;text-align:left}.preset:hover,.jump-to:hover{color:#004039}.ground{background:#fff0dc;color:#843518;padding:8px 16px;font-size:14px}
+.compare{margin-top:18px;padding:18px 20px}.compare .t-row{flex-wrap:wrap}.comp-duty{font-size:14px;font-weight:600;color:#355b67}.comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}.comp-row{border:1px solid var(--line);border-radius:11px;padding:14px 16px 10px}.comp-row.active{border-color:var(--teal);background:#f0f9f6}.comp-row h3{font-size:16px;margin:0}.comp-row strong{font-size:17px;letter-spacing:-.3px}.comp-row.active h3:after{content:" · seçili";color:#00675c;font-size:13px}.meter{background:#dae5e6;border-radius:5px;height:9px;margin:10px 0}.meter i{display:block;height:100%;background:#217689;border-radius:5px}.active .meter i{background:#00796e}
+@media(max-width:790px){.comp-grid{grid-template-columns:1fr;gap:10px}.compare{padding:14px}.comp-row{padding:12px}.comp-row .t-row{gap:5px}.t-actions{gap:6px}.t-actions button{padding:7px 10px}.compare>.t-row{gap:5px}.compare .t-actions{display:flex;justify-content:space-between}.t-slider .t-row{flex-wrap:wrap}}
+@media(max-width:420px){.t-head .t-actions{display:grid;width:100%;grid-template-columns:1fr 1fr}.t-actions button{min-height:40px}.cam{gap:3px}.controls{grid-template-columns:1fr}}
 </style></head><body>
-<header class="top"><div class="shell"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" stroke="#00796e" stroke-width="2.6" stroke-linejoin="round" fill="none"><path d="M3 28L18 7L33 28M18 5V32"/><path d="M4 28Q18 18 32 28" stroke="#b56224"/></svg>ThemyArc<span>0.1.0</span></div>
+<header class="top"><div class="shell"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" stroke="#00796e" stroke-width="2.6" stroke-linejoin="round" fill="none"><path d="M3 28L18 7L33 28M18 5V32"/><path d="M4 28Q18 18 32 28" stroke="#b56224"/></svg>ThemyArc<span>0.2.0</span></div>
 <nav class="nav" aria-label="Çalışma alanı"><button data-tab="sim" aria-pressed="true">3B model</button><button data-tab="one">Tek bacak</button><button data-tab="video">Video ölçümü</button><button data-tab="boost">Nitro</button><button data-tab="notes">Araştırma</button></nav></div></header>
 <main class="shell"><noscript>Deneyler için JavaScript etkin olmalı.</noscript>
 <section id="sim">
-<div class="t-row t-head"><div><h1>Yürüyüş laboratuvarı</h1><p>Gövdeyi döndür, adımı durdur ve her bacağın açısını incele.</p></div><div class="t-actions"><button id="resetAll" class="t-btn">Sıfırla</button><button class="t-btn" id="gaitFile">Unity için JSON</button><button class="t-btn" id="csvAll">CSV indir ↓</button></div></div>
+<div class="t-row t-head"><div><h1>Yürüyüş laboratuvarı</h1><p>Modeli sürükleyerek döndür. Bir adımı durdurup eklem açılarını incele.</p></div><div class="t-actions"><button id="resetAll" class="t-btn">Sıfırla</button><input id="profile" type="file" accept=".json,application/json" hidden><button class="t-btn" id="loadProfile">JSON aç</button><button class="t-btn" id="gaitFile">Unity için JSON</button><button class="t-btn" id="csvAll">CSV indir ↓</button></div></div>
+<div id="profileInfo" role="status" class="t-note"></div>
 <div class="dashboard"><div><div class="t-card studio"><div class="stage">
 <canvas aria-hidden="true" id="floor"></canvas><canvas id="robot" tabindex="0" aria-label="3B robotu ok tuşlarıyla veya sürükleyerek döndür. Artı ve eksi tuşlarıyla yakınlaştır."></canvas>
 <div class="slabel" id="slabel"></div><div class="cam"><button id="iso">3B</button><button id="side">Yan</button><button id="top">Üst</button><button id="out" aria-label="Uzaklaştır">−</button><button id="in" aria-label="Yakınlaştır">+</button></div>
-<div class="overlay"><span>Sürükleyerek döndür</span><strong id="touch"></strong></div>
+<div class="overlay"><span id="stageHint">Sürükleyerek döndür</span><strong id="touch"></strong></div>
 </div><div class="under"><button class="t-btn t-primary" id="run">▶︎ Oynat</button><div><div class="t-row"><label for="progress">Adım evresi</label><span id="time"></span></div><input id="progress" type="range" min="0" max="1000" step="1" value="180"></div></div>
+<div id="ground" class="ground" hidden></div>
 <div class="t-stats"><div><span id="chosen">Bacak</span><b id="gait"></b></div><div><span>Yatay dönüş</span><b id="yaw"></b></div><div><span>Kalça</span><b id="hip"></b></div><div><span>Diz</span><b id="knee"></b></div></div>
 </div><div role="status" class="t-note" id="notice"></div></div>
-<aside class="t-card t-side"><div class="modeselect"><h2>Bacak düzeni</h2><div class="choice"><button data-count="1">1</button><button data-count="2">2</button><button data-count="4">4</button><button data-count="8">8</button></div><p id="use" class="t-small"></p><div class="t-divider"></div></div>
+<aside class="t-card t-side"><div class="modeselect"><h2>Bacak düzeni</h2><div class="choice"><button data-count="1">1</button><button data-count="2">2</button><button data-count="4">4</button><button data-count="8">8</button></div><div id="patterns">
+<div class="choice patterns" role="group" aria-label="Yürüyüş deseni">
+<button data-pattern="paired">İki grup</button><button data-pattern="wave">Dalga</button></div>
+</div><p id="use" class="t-small"></p>
+<button class="preset" id="soloSwing"></button><div class="t-divider"></div></div>
 <div class="controls" id="controls"></div><div class="t-divider"></div><details><summary>Kol uzunlukları</summary><div id="lengths"></div></details>
-<label class="t-check t-small"><input type="checkbox" id="tracks" checked> Tüm ayak izlerini göster</label></aside></div>
+<label class="t-check t-small"><input type="checkbox" id="tracks" checked> Tüm ayak izlerini göster</label>
+<label id="supportOption" class="t-check t-small"><input type="checkbox" id="showSupport" checked> Destek alanını zeminde göster</label></aside></div>
+<section id="compare" class="t-card compare" aria-labelledby="compareTitle">
+<div class="t-row"><h2 id="compareTitle">Aynı ölçülerde iki yürüyüş</h2><div class="t-actions"><span class="comp-duty" id="compareDuty"></span><button class="t-btn" id="compareCsv">Destek CSV’si ↓</button></div></div>
+<p class="t-small">Bir çevrimden 200 örnek alıyoruz. Çubuklar, kütle merkezi izdüşümünün kaç örnekte destek alanı içinde kaldığını gösteriyor.</p>
+<div class="comp-grid">
+<div class="comp-row" id="pairedStats"><div class="t-row"><h3>İki grup</h3><strong id="pairedInside"></strong></div>
+<div class="meter"><i id="pairedMeter"></i></div><div id="pairedDetails" class="t-small"></div>
+<button id="pairedJump" class="jump-to"></button></div>
+<div class="comp-row" id="waveStats"><div class="t-row"><h3>Dalga</h3><strong id="waveInside"></strong></div>
+<div class="meter"><i id="waveMeter"></i></div><div id="waveDetails" class="t-small"></div>
+<button id="waveJump" class="jump-to"></button></div>
+</div>
+<p class="t-small">Kritik anı 3B modelde açmak için çubuğun altındaki bağlantıya bas. Önce erişim hatasını, ardından alan kaybını arıyoruz. İkisi de yoksa merkezin kenarlara göre en düşük marjını gösteriyoruz. Negatif değer, merkezin alan dışında kaldığı anlamına gelir.</p>
+</section>
 <div class="t-card gait-bars"><div class="t-row"><h2>Bacakların zamanlaması</h2><div class="keys"><span>Basış</span><span>Salınım</span></div></div><div class="gait-list" id="bars"></div>
 <p class="t-small">Bir sıra seçerek ilgili bacağı turuncu renkle izle. Ön sıra 1’dir. Gövde sabittir. Çizgiler planlanan evreleri gösterir, gerçek zemin temasını ölçmez.</p></div>
 <article class="t-card labtext jumpgrid">
@@ -158,10 +183,11 @@
   const el=id=>document.getElementById('vi-'+id);
   const file=el('file'), video=el('video'), seek=el('seek'), fps=el('fps');
   const inputs=['start','lift','end'].map(el), marks=Array.from(el('panel').querySelectorAll('.vi-record'));
+  const markedRates=new Map();
   const fmt=(n,places=3)=>n.toLocaleString('tr-TR',{maximumFractionDigits:places,minimumFractionDigits:0,useGrouping:false});
   const seconds=n=>n<.001?'<0,001 sn':fmt(n)+' sn';
   const empty='Video cihazında kalır. Kareleri sen işaretlersin.';
-  let local='', loaded=false, demo=false, values=null, raf=0, label='';
+  let local='', loaded=false, demo=false, values=null, raf=0, label='', rateChanged=false;
   function rate(){
     const f=fps.valueAsNumber;
     return Number.isFinite(f)&&f>0&&Number.isFinite(1/f)&&Number.isSafeInteger(Math.ceil(f*(loaded?video.duration:1)))?f:0;
@@ -181,7 +207,7 @@
   }
   function refresh(){
     values=null;
-    el('feedback').textContent='';
+    el('feedback').textContent=rateChanged?'Kare hızı değişti. Videoda işaretlediğin kareler temizlendi. Boş alanları tekrar işaretle.':'';
     el('example-note').hidden=!demo;
     el('apply').disabled=el('export').disabled=el('result').hidden=true;
     marks.forEach(b=>b.hidden=!loaded);
@@ -218,9 +244,12 @@
     el('apply').disabled=el('export').disabled=el('result').hidden=false;
   }
   function clear(){
+    markedRates.clear();rateChanged=false;
     demo=false;inputs.forEach(i=>{i.value='';});refresh();
   }
   function remove(){
+    for(const input of markedRates.keys())input.value='';
+    markedRates.clear();rateChanged=false;
     loaded=false;cancelAnimationFrame(raf);video.pause();video.removeAttribute('src');video.load();
     if(local) URL.revokeObjectURL(local);
     local='';file.value='';label='';
@@ -274,9 +303,20 @@
   el('next').onclick=()=>go(current()+1);
   marks.forEach((b,j)=>b.onclick=()=>{
     if(!loaded||!rate())return;
-    video.pause();inputs[j].value=current();demo=false;refresh();
+    video.pause();inputs[j].value=current();markedRates.set(inputs[j],rate());
+    demo=false;rateChanged=false;refresh();
   });
-  [fps,...inputs].forEach(i=>i.oninput=()=>{demo=false;refresh();});
+  inputs.forEach(i=>i.oninput=()=>{
+    markedRates.delete(i);demo=false;rateChanged=false;refresh();
+  });
+  fps.oninput=()=>{
+    const f=rate();
+    for(const [input,oldRate] of markedRates){
+      if(oldRate===f)continue;
+      input.value='';markedRates.delete(input);rateChanged=true;
+    }
+    demo=false;refresh();
+  };
   el('clear').onclick=()=>{video.pause();clear();inputs[0].focus();};
   el('example').onclick=()=>{
     remove();demo=true;fps.value=30;inputs.forEach((i,j)=>i.value=[10,28,40][j]);refresh();
@@ -303,6 +343,39 @@
 </script>
 </section>
 <section id="boost" hidden><div class="t-head"><h1>Nitro deneyi</h1><p>Enerjiyi biriktir, kısa sürede aktar ve ideal uçuş mesafesinin hangi koşullarda değiştiğini gör.</p></div>
+<script>// Sabit güç tavanı ve eşit yükseklikli iniş için ideal uçuş. SI birimleri.
+const TAlaunch = (() => {
+  'use strict';
+  const gravity = 9.81;
+
+  function compare({ energy, mass, angle, power, milliseconds }) {
+    if (![energy, mass, angle, power, milliseconds].every(Number.isFinite) ||
+        energy < 0 || mass <= 0 || angle < 0 || angle > 90 || power < 0 || milliseconds <= 0) {
+      throw new RangeError('Uçuş girdilerini kontrol et.');
+    }
+    const rad = angle * Math.PI / 180;
+    function shot(ms) {
+      const joules = Math.min(energy, power * ms / 1000);
+      const speed = Math.sqrt(2 * joules / mass);
+      const vertical = speed * Math.sin(rad);
+      const duration = 2 * vertical / gravity;
+      const range = angle === 90 ? 0 : duration * speed * Math.cos(rad);
+      return { ms, joules, speed, duration, range, height: vertical ** 2 / (2 * gravity) };
+    }
+    return { fast: shot(milliseconds), slow: shot(4 * milliseconds) };
+  }
+
+  // Süreler kalkıştan itibaren ölçülür. Erken inen gövde iniş noktasında kalır.
+  function sample(shot, seconds) {
+    if (!Number.isFinite(seconds)) throw new RangeError('Geçersiz uçuş süresi.');
+    const phase = shot.duration ? Math.max(0, Math.min(1, seconds / shot.duration)) : 1;
+    return { x: shot.range * phase, y: 4 * shot.height * phase * (1 - phase), landed: phase === 1 };
+  }
+
+  return { compare, sample };
+})();
+if (typeof module !== 'undefined') module.exports = TAlaunch;
+</script>
 <section id="bo-lab" lang="tr" aria-labelledby="bo-title">
 <style>
 #bo-lab{--bo-ink:#102839;--bo-teal:#00796e;--bo-dim:#4c6371;--bo-amber:#a04e15;--bo-rule:#d4e0dd;min-width:0;color:var(--bo-ink);background:white;border:1px solid var(--bo-rule);border-radius:16px;padding:clamp(15px,2.4vw,26px);font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;container:bo-box / inline-size}
@@ -446,6 +519,223 @@ render();
 </script>
 </section>
 
+<section id="bo-flight" class="t-card labtext" aria-labelledby="bo-flightTitle">
+<style>
+#bo-flight{container:flight-box / inline-size}
+#bo-flight h2{font-size:clamp(20px,2.2vw,25px);letter-spacing:-.5px}
+#bo-flight .fly-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);gap:clamp(18px,3vw,38px);align-items:start;margin:18px 0 0}
+#bo-flight .fly-grid>div{min-width:0}
+#bo-flight .fly-canvas{position:relative;background:radial-gradient(ellipse at 40% 20%,#153c4d,#0b2031);border-radius:13px;overflow:hidden;color:#d7eaf0}
+#bo-flight .fly-canvas svg{display:block;width:100%}
+#bo-flight .fly-top,#bo-flight .fly-bottom{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:13px 15px 0;font-size:13px;font-weight:600}
+#bo-flight .fly-bottom{padding:0 15px 13px;font-size:12px;font-weight:400;color:#bed5df}
+#bo-flight .fly-top span:before{content:'';display:inline-block;width:22px;vertical-align:middle;margin-right:7px;border-top:3px solid #ffb558}
+#bo-flight .fly-top span+span:before{border-top:3px dashed #69e3ce}
+#bo-flight .fly-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:12px 0 6px}
+#bo-flightTime{margin-left:auto;font:600 13px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+#bo-flight .fly-input{cursor:pointer;margin:0;width:100%;height:24px;accent-color:var(--teal)}
+#bo-flight .t-slider{margin:0 0 7px}
+#bo-flight .fly-hint{font-size:13px;color:var(--muted)}
+#bo-flight .fly-table{border-spacing:0;border-collapse:collapse;font-size:14px;width:100%;margin-top:12px}
+#bo-flight .fly-table th,#bo-flight .fly-table td{padding:7px 6px;border-bottom:1px solid #e0eae8;text-align:right}
+#bo-flight .fly-table th:first-child{text-align:left;font-weight:500;padding-left:0}
+#bo-flight .fly-table th:nth-child(2),#bo-flight .fly-table td:nth-child(2){color:#8f4514}
+#bo-flight .fly-table th:nth-child(3),#bo-flight .fly-table td:nth-child(3){color:#00675d;padding-right:0}
+#bo-flight .fly-table td{font-weight:650;white-space:nowrap}
+#bo-flight .t-note{font-size:14px;margin:14px 0 0;color:#09594f}
+#bo-flight details{font-size:14px;margin-top:15px}
+#bo-flight summary{font-weight:650;cursor:pointer}
+#bo-flight details p{margin:8px 0 0;font-size:14px}
+@container flight-box (max-width:750px){
+ #bo-flight .fly-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ #bo-flight .fly-tuning{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+ #bo-flight .fly-tuning label:first-child{grid-column:1/-1}
+}
+@container flight-box (max-width:440px){
+ #bo-flight .fly-tuning{display:block}
+ #bo-flight .fly-controls button{font-size:13px;padding:7px 10px}
+ #bo-flight .fly-top,#bo-flight .fly-bottom{padding:10px 10px 0;font-size:12px}
+ #bo-flight .fly-bottom{padding:0 10px 9px}
+ #bo-flight .fly-table{font-size:13px}
+ #bo-flight .fly-table th,#bo-flight .fly-table td{padding:7px 3px}
+ #bo-flightTime{font-size:12px}
+}
+</style>
+<h2 id="bo-flightTitle">Güç sınırlıyken hangi salım daha uzağa ulaşır?</h2>
+<p>İki denemeye de aynı miktarda enerjiyle başla. Kısa salımı, dört kat uzun süren salımla karşılaştır. Güç sınırını artırıp iki yörüngenin hangi değerde birleştiğini bul.</p>
+<div class="fly-grid">
+<div>
+<div class="fly-canvas">
+<div class="fly-top"><span id="bo-fastLabel"></span><span id="bo-slowLabel"></span></div>
+<svg id="bo-scene" role="img" aria-label="İki ideal uçuş eğrisi" viewBox="0 0 620 274">
+<defs>
+ <pattern id="bo-grid" patternUnits="userSpaceOnUse" x="40" y="10" width="45" height="45">
+  <path d="M45 0H0V45" stroke="#345366" fill="none"/>
+ </pattern>
+ <g id="bo-hopper" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M-10 1L-22 6L-14 17H-21M9 0L21 6L14 17H21" fill="none" stroke="#061829" stroke-width="7"/>
+  <path d="M-10 1L-22 6L-14 17H-21M9 0L21 6L14 17H21" fill="none" stroke="currentColor" stroke-width="3.5"/>
+  <path d="M-17 -6L-8 -13H7L17 -6L14 5L7 9H-6L-15 4Z" fill="currentColor" stroke="#061829" stroke-width="2.5"/>
+  <path d="M-1 -7H13L11 1H-4Z" fill="#0b2435"/>
+  <circle cx="7" cy="-3" r="2.4" fill="white"/>
+  <circle cx="-9" cy="0" r="3" fill="#174359"/>
+ </g>
+</defs>
+<rect x="40" y="10" width="540" height="225" fill="url(#bo-grid)"/>
+<path d="M40 10V235H580M40 253H580" fill="none" stroke="#547283" stroke-width="1.6"/>
+<path id="bo-fastCurve" fill="none" stroke="#ffb558" stroke-width="4"/>
+<path id="bo-slowCurve" fill="none" stroke="#69e3ce" stroke-dasharray="10 7" stroke-width="4"/>
+<g stroke="#0b2031" stroke-width="2">
+ <circle id="bo-fastEnd" cy="235" r="7" fill="#ffb558"/>
+ <circle id="bo-slowEnd" cy="235" r="6" fill="#69e3ce"/>
+</g>
+<use id="bo-slowBot" href="#bo-hopper" color="#69e3ce"/>
+<use id="bo-fastBot" href="#bo-hopper" color="#ffb558"/>
+</svg>
+<div class="fly-bottom"><span>0 · Kalkış</span><span id="bo-flightScale"></span></div>
+</div>
+<div class="fly-controls">
+<button type="button" id="bo-flightPlay" class="t-btn t-primary">Oynat</button>
+<button type="button" id="bo-flightReset" class="t-btn">Başa al</button>
+<span id="bo-flightTime"></span>
+</div>
+<input type="range" class="fly-input" aria-label="Kalkıştan sonraki süre" id="bo-flightSeek" min="0" max="1000" value="0">
+<p class="fly-hint">Kalkışlar eş zamanlı. Yavaş gösterim 3 saniye sürer. Çizim iki deneme için aynı ölçekte, her ayar değişiminde yeniden ölçeklenir.</p>
+</div>
+<div>
+<div class="fly-tuning">
+<label class="t-slider" for="bo-limit"><span class="t-row">Mekanik güç sınırı<output id="bo-limitVal" for="bo-limit"></output></span>
+<input id="bo-limit" type="range" min="1" max="160" step="1" value="10"></label>
+<label class="t-slider" for="bo-fastMs"><span class="t-row">Kısa salım<output id="bo-fastMsVal" for="bo-fastMs"></output></span>
+<input id="bo-fastMs" type="range" min="50" max="500" step="10" value="100"></label>
+<label class="t-slider" for="bo-angle"><span class="t-row">Kalkış açısı<output id="bo-angleVal" for="bo-angle"></output></span>
+<input id="bo-angle" type="range" min="5" max="85" value="45"></label>
+</div>
+<p class="fly-hint" id="bo-flightParams"></p>
+<table class="fly-table" aria-label="Güç sınırı altında iki ideal uçuş">
+<thead><tr><th scope="col">Hesap</th><th scope="col">Kısa</th><th scope="col">Uzun</th></tr></thead>
+<tbody>
+<tr><th scope="row">Aktarılan enerji</th><td id="bo-fastEnergy"></td><td id="bo-slowEnergy"></td></tr>
+<tr><th scope="row">Uçuş süresi</th><td id="bo-fastDuration"></td><td id="bo-slowDuration"></td></tr>
+<tr><th scope="row">Tepe yüksekliği</th><td id="bo-fastHeight"></td><td id="bo-slowHeight"></td></tr>
+<tr><th scope="row">Menzil</th><td id="bo-fastRange"></td><td id="bo-slowRange"></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<p class="t-note" id="bo-flightNote" role="status"></p>
+<details><summary>Sınır ve uçuş nasıl hesaplanıyor?</summary>
+<p>Her salımda aktarılabilecek enerji <b>min(kullanılabilir enerji, güç sınırı × salım süresi)</b> ile sınırlı. Süre saniye cinsinden. Bu süre dolduğunda aktarılamayan enerji uçuşa katkı sağlamaz. Güç sınırı yalnızca bu karşılaştırmaya uygulanır. Salım süresi ve açı diğer deneylerle ortaktır.</p>
+<p>Aktarılan enerjinin tamamı kalkışta kinetik enerjiye dönüşür. Hız v = √(2E/m), uçuş süresi T = 2v sin(θ)/g, menzil v cos(θ) × T ve tepe yüksekliği (v sin(θ))²/(2g) olur. Yerçekimi ivmesi 9,81 m/s². İniş ve kalkış aynı yükseklikte. Süre, salım bittiğinde başlar.</p>
+<p>İzler kütle merkezini gösterir. Robot simgeleri ölçekli değildir. Hava direnci, itiş sırasında yükselme, eklem hareketi ve iniş kuvveti hesaba katılmaz. Bu bir donanım performans tahmini değildir.</p>
+</details>
+</section>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  'use strict';
+  const el = id => document.getElementById('bo-' + id);
+  const val = id => Number(el(id).value);
+  const text = (id, t) => { el(id).textContent = t; };
+  const fmt = (x, d = 2) => x.toLocaleString('tr-TR', { maximumFractionDigits: d, useGrouping: false });
+  const cm = x => x > 0 && x * 100 < .01 ? '<0,01 cm' : fmt(x * 100) + ' cm';
+  const angle = document.getElementById('ang');
+  const play = el('flightPlay'), seek = el('flightSeek');
+  let pair, scale, frame = null, start, fraction = 0;
+  const screenX = x => 40 + scale * x;
+  const screenY = y => 235 - scale * y;
+  const playbackMs = 3000;
+
+  function paint(value) {
+    fraction = Math.max(0, Math.min(1, value));
+    const seconds = fraction * pair.slow.duration;
+    for (const [name, shot] of Object.entries(pair)) {
+      const { x, y } = TAlaunch.sample(shot, seconds);
+      el(name + 'Bot').setAttribute('transform', 'translate(' + screenX(x) + ' ' + screenY(y) + ')');
+    }
+    seek.value = Math.round(fraction * 1000);
+    const elapsed = fmt(seconds * 1000, 1) + ' / ' + fmt(pair.slow.duration * 1000, 1) + ' ms';
+    text('flightTime', elapsed);
+    seek.setAttribute('aria-valuetext', elapsed);
+    if (frame === null) play.textContent = fraction >= 1 ? 'Tekrar oynat' : fraction > 0 ? 'Sürdür' : 'Oynat';
+  }
+  function stop(value = fraction) {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    paint(value);
+  }
+  function tick(now) {
+    if (document.hidden || document.getElementById('boost').hidden) return stop();
+    const next = (now - start) / playbackMs;
+    if (next >= 1) return stop(1);
+    paint(next);
+    frame = requestAnimationFrame(tick);
+  }
+  function draw(name, shot) {
+    text(name + 'Label', (name === 'fast' ? 'Kısa' : 'Uzun') + ' · ' + fmt(shot.ms) + ' ms');
+    text(name + 'Energy', fmt(shot.joules, 3) + ' J');
+    text(name + 'Duration', fmt(shot.duration * 1000, 1) + ' ms');
+    text(name + 'Range', cm(shot.range));
+    text(name + 'Height', cm(shot.height));
+    const end = screenX(shot.range);
+    el(name + 'End').setAttribute('cx', end);
+    el(name + 'Curve').setAttribute('d',
+      'M40 235 Q' + screenX(shot.range / 2) + ' ' + screenY(2 * shot.height) + ' ' + end + ' 235');
+  }
+  function refresh() {
+    el('fastMs').value = el('release').value;
+    el('angle').value = angle.value;
+    for (const [id, unit] of [['limit',' W'], ['fastMs',' ms'], ['angle','°']]) {
+      const label = fmt(val(id)) + unit;
+      text(id + 'Val', label);
+      el(id).setAttribute('aria-valuetext', label);
+    }
+    const energy = Math.min(val('in') * val('charge'), val('cap')) * val('eff') / 100;
+    const mass = val('mass'), milliseconds = val('release');
+    pair = TAlaunch.compare({ energy, mass, milliseconds, angle: +angle.value, power: val('limit') });
+    const { fast, slow } = pair;
+    scale = Math.min(540 / slow.range, 202 / slow.height);
+    for (const [name, shot] of Object.entries(pair)) draw(name, shot);
+    text('flightScale', 'Bir kare ' + cm(45 / scale));
+    text('flightParams', 'Her denemede ' + fmt(energy, 3) + ' J kullanılabilir enerji ve ' + fmt(mass) + ' kg kütle.');
+    el('scene').setAttribute('aria-label',
+      'Kısa salımda menzil ' + cm(fast.range) + ', uzun salımda ' + cm(slow.range) + '.');
+    const difference = slow.range - fast.range;
+    const result = difference < 1e-10
+      ? 'İki salım da enerjinin tamamını aktarabiliyor. Yörüngeler çakışıyor.'
+      : 'Uzun salımda menzil ' + cm(difference) + ' daha fazla. ' +
+        (slow.joules + 1e-10 < energy ? 'Güç sınırı her iki salımı da kısıtlıyor.' : 'Güç sınırı yalnız kısa salımı kısıtlıyor.');
+    text('flightNote', result + ' Kısa salımda tam aktarım için gereken ortalama güç ' +
+      fmt(1000 * energy / milliseconds, 3) + ' W.');
+    stop(0);
+  }
+
+  play.addEventListener('click', () => {
+    if (frame !== null) return stop();
+    if (fraction === 1) paint(0);
+    start = performance.now() - fraction * playbackMs;
+    play.textContent = 'Duraklat';
+    frame = requestAnimationFrame(tick);
+  });
+  seek.addEventListener('input', () => stop(+seek.value / 1000));
+  el('flightReset').addEventListener('click', () => stop(0));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  el('limit').addEventListener('input', refresh);
+  el('fields').addEventListener('input', refresh);
+  angle.addEventListener('input', refresh);
+  for (const [id, target] of [['fastMs', el('release')], ['angle', angle]]) {
+    el(id).addEventListener('input', () => {
+      target.value = el(id).value;
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  el('reset').addEventListener('click', () => {
+    el('limit').value = el('limit').defaultValue;
+    refresh();
+  });
+  refresh();
+});
+</script>
+
 <article class="t-card labtext jumpgrid"><div><h3>Kalkış açısı mesafeyi nasıl değiştirir?</h3><p>Aynı kullanılabilir enerjinin bu kez tamamını kalkış anındaki harekete ayırıyoruz. Hava direnci yok, iniş ve kalkış aynı yükseklikte. Bu hesap motorlu bir robot için menzil garantisi vermez.</p>
 <label class="jump-controls"><span class="t-row"><b>Kalkış açısı</b><output id="angVal"></output></span><input type="range" id="ang" min="5" max="85" value="45"></label>
 <div class="jumpvals" id="dist"></div><p id="jumpinfo"></p><p><a target="_blank" rel="noopener" href="https://openstax.org/books/physics/pages/5-key-equations">Eğik atış bağıntıları</a></p></div>
@@ -467,10 +757,18 @@ render();
 // Görselleştirici ve sınamalar aynı fonksiyonu çağırır.
 const TAmodel = (() => {
  const D=Math.PI/180;
- function leg(n,i,phase,C){
+ // Çiftler çapraz basar. Dalga sol önden arkaya, sağ arkadan öne döner.
+ function offset(n,i,gait){
+   const row=Math.floor(i/2);
+   if(gait==='wave' && (n===4||n===8)){
+     const rank=i%2===0?row:n-1-row;
+     return (n-rank)%n/n;
+   }
+   return .5*((row+i)%2);
+ }
+ // Yerel evredeki t, basış ve salınım için ayrı ayrı 0'dan 1'e gider.
+ function target(n,i,down,t,C){
    const row=Math.floor(i/2),side=i%2?1:-1;
-   const offset=0.5*((row+i)%2),p=(phase+offset)%1, down=p<C.duty;
-   const t=down?p/C.duty:(p-C.duty)/(1-C.duty);
    const x=C.travel*(.5-t*t*(3-2*t))*(down?1:-1), up=down?0:C.lift*Math.sin(Math.PI*t)**2;
    let mount=[0,C.height,n===1?0:32*side],hip=mount.slice(),foot=[x,up,mount[2]],dx=x,ax=1,az=0,yaw=0;
    if(n>=4){
@@ -480,7 +778,21 @@ const TAmodel = (() => {
      ax=u/l;az=v/l;dx=l-28;yaw=Math.atan2(u,side*v)-theta;
      hip=[mount[0]+ax*28,C.height,mount[2]+az*28];foot=[mount[0]+u,up,mount[2]+v];
    }
-   const d=C.height-up, reach=Math.hypot(dx,d), a=C.upper,b=C.lower;
+   return {mount,hip,foot,dx,ax,az,yaw};
+ }
+ function footPath(n,i,C){
+   // Basış doğrusal, salınım eğriseldir. Çok kısa salınımda da tepeyi örnekle.
+   const path=[target(n,i,true,0,C).foot];
+   for(let j=0;j<=32;j++)path.push(target(n,i,false,j/32,C).foot);
+   return path;
+ }
+ function leg(n,i,phase,C){
+   const shifted=phase+offset(n,i,C.gait),local=shifted-Math.floor(shifted);
+   // Faz kaydırılırken oluşan yuvarlama hatası basışa bir örnek eklemesin.
+   const p=Math.abs(local-C.duty)<=2*Number.EPSILON?C.duty:local,down=p<C.duty;
+   const t=down?p/C.duty:(p-C.duty)/(1-C.duty);
+   const {mount,hip,foot,dx,ax,az,yaw}=target(n,i,down,t,C);
+   const d=C.height-foot[1], reach=Math.hypot(dx,d), a=C.upper,b=C.lower;
    const valid=d>0 && reach<=a+b && reach>=Math.abs(a-b);
    const sol={i,p,down,mount,hip,foot,yaw,valid,reach,ax,az};
    if(!valid)return sol;
@@ -488,7 +800,7 @@ const TAmodel = (() => {
    const q1=Math.atan2(dx,d)-Math.atan2(b*Math.sin(q2),a+b*Math.cos(q2));
    return {...sol,q1,q2,knee:[hip[0]+ax*a*Math.sin(q1),hip[1]-a*Math.cos(q1),hip[2]+az*a*Math.sin(q1)]};
  }
- return {leg,D};
+ return {leg,offset,footPath,D};
 })();
 if(typeof module!=='undefined')module.exports=TAmodel;
 
@@ -517,9 +829,90 @@ const TAsupport=(()=>{
    }));
    return {boundary,margin,inside:margin>1e-6};
  }
- return {analyze,hull};
+ // Bir çevrimi [0,1) üzerinde tara. Yalnız erişilebilir basışlar temastır.
+ function survey(n,C,center,leg,samples=200,onSample=null){
+   if(!Number.isSafeInteger(samples)||samples<1)throw new RangeError('Örnek sayısı pozitif bir tam sayı olmalı.');
+   let inside=0,area=0,minimumContacts=n,invalidFrames=0,minMargin=null;
+   let worstPhase=0,worstPriority=-1;
+   const pose=new Array(n);
+   for(let j=0;j<samples;j++){
+     const phase=j/samples;
+     let contacts=0,invalid=false;
+     for(let i=0;i<n;i++){
+       const s=pose[i]=leg(n,i,phase,C);
+       if(!s.valid)invalid=true;
+       else if(s.down)contacts++;
+     }
+     minimumContacts=Math.min(minimumContacts,contacts);
+     if(invalid)invalidFrames++;
+     const result=analyze(pose,center);
+     const margin=result.margin;
+     if(onSample)onSample({phase,contacts,invalid,margin,inside:result.inside});
+     if(result.inside)inside++;
+     if(margin!==null)area++;
+     // Önce erişim hatası, sonra alanın kaybı, sonra en küçük marj.
+     // Eşit öncelikteki hatalarda ilk örneği koru.
+     const priority=invalid?2:margin===null?1:0;
+     const newMinimum=margin!==null&&(minMargin===null||margin<minMargin);
+     if(priority>worstPriority||(priority===0&&worstPriority===0&&newMinimum)){
+       worstPhase=phase;
+       worstPriority=priority;
+     }
+     if(newMinimum)minMargin=margin;
+   }
+   return {samples,inside,area,minimumContacts,invalidFrames,minMargin,worstPhase};
+ }
+ return {analyze,hull,survey};
 })();
 if(typeof module!=='undefined')module.exports=TAsupport;
+
+// Aynı sınırlar arayüzü ve profil doğrulamasını besler. Süre saniye, boylar mm.
+const TAprofiles = (() => {
+ 'use strict';
+ const configs = [
+   ['height','Kalça yüksekliği',110,215,1,160,'mm'],
+   ['travel','Yatay mesafe',10,100,1,60,'mm'],
+   ['lift','Ayak kaldırma',5,65,1,30,'mm'],
+   ['duty','Basış oranı',.01,.99,.001,.6,'%'],
+   ['period','Çevrim süresi',.1,15,.01,4,'s'],
+   ['upper','Üst kol',65,145,1,100,'mm'],
+   ['lower','Alt kol',65,145,1,100,'mm']
+ ];
+ const maxBytes=64*1024;
+ function validate(obj){
+   if(!obj||!['ThemyArc/1','ThemyArc/2'].includes(obj.schema))throw new Error('ThemyArc/1 veya ThemyArc/2 profili seç.');
+   const count=obj.count;
+   if(![1,2,4,8].includes(count))throw new Error('Bacak sayısı 1, 2, 4 veya 8 olmalı.');
+   const legacy=obj.schema==='ThemyArc/1';
+   if(legacy && obj.gait!=null && obj.gait!=='')throw new Error('Yürüyüş deseni için ThemyArc/2 gerekli.');
+   const gait=legacy?'paired':obj.gait;
+   if(!['paired','wave'].includes(gait))throw new Error('Yürüyüş deseni paired veya wave olmalı.');
+   if(gait==='wave'&&count<4)throw new Error('Dalga düzeni 4 veya 8 bacak gerektirir.');
+   // Yalnızca modelin okuduğu alanları geçir.
+   const C={gait};
+   for(const [key,label,min,max] of configs){
+     const value=obj[key];
+     if(!Number.isFinite(value)||value<min||value>max)throw new Error(label+' eksik veya izin verilen aralığın dışında.');
+     C[key]=value;
+   }
+   return {count,C};
+ }
+ function serialize(count,C){
+   // İki gruplu profilleri 0.1.0 ile de açılabilir tut.
+   const out=C.gait==='wave'?{schema:'ThemyArc/2',count,gait:'wave'}:{schema:'ThemyArc/1',count};
+   for(const [key] of configs)out[key]=C[key];
+   validate(out);
+   return JSON.stringify(out,null,2);
+ }
+ function parse(text){
+   let obj;
+   try{obj=JSON.parse(text.replace(/^\uFEFF/,''))}
+   catch{throw new Error('Dosya geçerli bir JSON içermiyor.')}
+   return validate(obj);
+ }
+ return {configs,maxBytes,parse,serialize};
+})();
+if(typeof module!=='undefined')module.exports=TAprofiles;
 
 // Düşey eksen Y. Ortografik izdüşüm. GPU bulunmadığında aynı 3B yüzleri Canvas ile sırala.
 function createStage(canvas,back) {
@@ -638,16 +1031,37 @@ function createStage(canvas,back) {
    for(let i=4;i>=0;i--)shadow([0,0,0],(n>2?116:61)+i*9,(n>2?78:47)+i*6,'rgba(0,7,16,.11)');
    return true;
  }
- function draw(state,pose){
+ // İzdüşüm, 3B modelin kullandığı kamera ve milimetre ölçeğini paylaşır.
+ function footprint({boundary,inside},[cx,cz]){
+   const loop=boundary.map(([x,z])=>[x,0,z]);
+   const ink=inside?'#70e9cb':'#ffc06b';
+   if(loop.length>=3){
+     bg.beginPath();
+     loop.forEach((p,i)=>{
+       const [x,y]=proj(p);
+       if(i===0)bg.moveTo(x,y);else bg.lineTo(x,y);
+     });
+     bg.closePath();
+     bg.fillStyle=inside?'#28c8b625':'#ffad4626';
+     bg.fill();bg.lineWidth=1.6;bg.strokeStyle=ink;bg.stroke();
+   }else if(loop.length===2)line(loop,ink,1.6,[5,5]);
+   const [x,y]=proj([cx,0,cz]);
+   bg.beginPath();bg.arc(x,y,8,0,2*Math.PI);
+   bg.fillStyle='#102839';bg.fill();bg.strokeStyle=ink;bg.lineWidth=1.4;bg.stroke();
+   bg.beginPath();bg.moveTo(x-4,y);bg.lineTo(x+4,y);
+   bg.moveTo(x,y-4);bg.lineTo(x,y+4);bg.strokeStyle='white';bg.stroke();
+ }
+ function draw(state,pose,support,com){
   if(!setup(state))return;
   const {n,C,selected,tracks}=state;
+  if(support)footprint(support,com);
   body(n,C.height);
   for(let s of pose){
    const v=[-s.az,0,s.ax],ac=s.i===selected?gold:teal;
    const color=s.valid?s.down?teal:gold:'#ff605d';
    shadow(s.foot,14,14,s.down?'#051623c4':'#0716236b');
    if(tracks||s.i===selected){
-    const curve=[];for(let j=0;j<=44;j++)curve.push(TAmodel.leg(n,s.i,j/44,C).foot);
+    const curve=TAmodel.footPath(n,s.i,C);
     line(curve,s.i===selected?'#ffbf68':'#69b5bd85',s.i===selected?2:1.1);
    }
    if(n>=4){tube(s.mount,s.hip,9,7,metal,8);joint(s.mount,Y,10,ac)}
@@ -685,18 +1099,9 @@ const singleDocument="\u003c!doctype html>\n\u003chtml lang=\"tr\">\n\u003chead>
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)];
-const configs=[
- ['height','Kalça yüksekliği',110,215,1,160,'mm'],
- ['travel','Yatay mesafe',10,100,1,60,'mm'],
- ['lift','Ayak kaldırma',5,65,1,30,'mm'],
- ['duty','Basış oranı',.01,.99,.001,.6,'%'],
- ['period','Çevrim süresi',.1,15,.01,4,'s'],
- ['upper','Üst kol',65,145,1,100,'mm'],
- ['lower','Alt kol',65,145,1,100,'mm']
-];
-const names={1:'Tek bacak',2:'İki ayaklı',4:'Dört bacaklı',8:'Sekiz bacaklı'};
+const {configs}=TAprofiles;
 const plans={1:'Sabit test sehpası. Ayak hedefini iki eklemle takip et.',2:'İki ayak sırayla ileri gelir. Gövde dengesi ve ayak bileği denetimi eklenmedi.',4:'Çapraz çiftler birlikte ilerler. Kısa kalça kolu her ayağı ileriye yöneltir.',8:'Dörder bacaklı iki grup yarım çevrim farkla hareket eder. Her bacak üç eksende döner.'};
-const state={C:{},n:8,selected:1,phase:.18,tracks:true,yaw:34,elev:25,zoom:1},C=state.C;
+const state={C:{gait:'paired'},n:8,selected:1,phase:.18,tracks:true,yaw:34,elev:25,zoom:1},C=state.C;
 const stage=createStage($('robot'),$('floor'));
 const fmt=(x,n=1)=>x.toLocaleString('tr-TR',{maximumFractionDigits:n,useGrouping:false});
 const legName=i=>state.n===1?'Tek':(i%2===0?'Sol ':'Sağ ')+(1+Math.floor(i/2));
@@ -719,22 +1124,47 @@ for(const [k,title,min,max,step,v,u]of configs){
  const label=document.createElement('label');label.className='t-slider';label.htmlFor='g'+k;
  label.innerHTML='<span class="t-row"><span>'+title+'</span><output id="o'+k+'" for="g'+k+'"></output></span><input type="range" id="g'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'">';
  $(k==='upper'||k==='lower'?'lengths':'controls').appendChild(label);
- $('g'+k).oninput=()=>{C[k]=+$('g'+k).value;sliderUpdate(k,u);if(['duty','period'].includes(k))source='';rebuild()};
+ $('g'+k).oninput=()=>{C[k]=+$('g'+k).value;sliderUpdate(k,u);if(['duty','period'].includes(k))source='';profileMessage('');rebuild()};
 }
 function center(){return [+$('cx').value,+$('cz').value]}
 function survey(){
- const c=center();
+ const c=center(), n=state.n;
  $('massx').textContent=c[0]+' mm';$('massz').textContent=c[1]+' mm';
- let count=0,area=0;
- for(let j=0;j<200;j++){
-  const test=TAsupport.analyze(Array.from({length:state.n},(_,i)=>TAmodel.leg(state.n,i,j/200,C)),c);
-  if(test.inside)count++;
-  if(test.margin!==null)area++;
+ $('compare').hidden=n<4;
+ $('compareDuty').textContent=n+' bacak · %'+fmt(C.duty*100,2)+' basış';
+ for(const gait of n<4?['paired']:['paired','wave']){
+  const r=TAsupport.survey(n,{...C,gait},c,TAmodel.leg);
+  const active=C.gait===gait;
+  if(active){
+   reachWarning=r.invalidFrames>0;
+   $('summary').textContent=r.samples+' anın '+r.area+' tanesinde alan oluştu. Merkez '+r.inside+' anda alanın içinde kaldı.';
+  }
+  if(n<4)continue;
+  const el=key=>$(gait+key);
+  el('Stats').classList.toggle('active',active);
+  el('Inside').textContent=r.inside+' / '+r.samples;
+  el('Meter').style.width=(r.inside*100/r.samples)+'%';
+  const margin=r.minMargin===null?'alan oluşmadı':'en düşük marj '+fmt(r.minMargin,2)+' mm';
+  el('Details').textContent='En az '+r.minimumContacts+' temas · '+margin+(r.invalidFrames?' · '+r.invalidFrames+' anda erişim hatası':'');
+  const reason=r.invalidFrames?'Erişim hatası':r.area<r.samples?'Alan kaybı':'En düşük marj';
+  const jump=el('Jump');
+  jump.textContent=reason+' · %'+fmt(100*r.worstPhase)+' anını aç';
+  jump.setAttribute('aria-label',(gait==='paired'?'İki grup':'Dalga')+', '+jump.textContent);
+  jump.onclick=()=>{
+    pause();$('showSupport').checked=true;C.gait=gait;state.phase=r.worstPhase;profileMessage('');rebuild();
+    $('robot').focus({preventScroll:true});
+    $('robot').scrollIntoView({block:'center'});
+  };
  }
- $('summary').textContent='Çevrimin 200 örneğinden '+area+' tanesinde alan oluştu. Merkez '+count+' örnekte alanın içinde kaldı.';
 }
-function supportView(poses){
- const c=center(),result=TAsupport.analyze(poses,c);
+function supportView(poses,c,result){
+ const on=state.n>=4&&$('showSupport').checked;
+ stage.draw(state,poses,on?result:null,c);
+ const hint=$('stageHint');
+ hint.textContent=!on?'Sürükleyerek döndür':result.margin===null?'Destek alanı yok':result.inside?'Merkez içeride · '+fmt(result.margin)+' mm':Math.abs(result.margin)<1e-6?'Merkez sınırda':'Merkez dışarıda · '+fmt(result.margin)+' mm';
+ hint.classList.toggle('outside',on&&!result.inside);
+ $('poly').setAttribute('stroke',result.inside?'#62e0c9':'#ffc06b');
+ $('poly').setAttribute('fill',result.inside?'#37d4c32e':'#ffad4626');
  $('poly').setAttribute('points',result.boundary.map(([x,z])=>[245+x,180+z].join(',')).join(' '));
  $('points').innerHTML=poses.map(s=>'<circle cx="'+(245+s.foot[0])+'" cy="'+(180+s.foot[2])+'" r="6" stroke="'+(!s.valid?'#ff7160':s.down?'#4de5cb':'#ffbb61')+'" stroke-width="2" fill="'+(s.down&&s.valid?'#4de5cb':'#102839')+'"/>').join('');
  $('com').setAttribute('transform','translate('+(245+c[0])+' '+(180+c[1])+')');
@@ -745,12 +1175,15 @@ function rebuild(){
  survey();
  const {n}=state;
  all('[data-count]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.count===n);b.setAttribute('aria-label',b.dataset.count+' bacak')});
- $('use').textContent=plans[n];$('slabel').textContent='ARC / '+String(n).padStart(2,'0')+' · '+(n>=4?'3':'2')+' EKSEN';
+ $('patterns').hidden=$('soloSwing').hidden=$('supportOption').hidden=n<4;
+ all('[data-pattern]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pattern===C.gait));
+ $('soloSwing').textContent='Tek tek kaldır · %'+fmt(100*(1-1/n))+' basış';
+ $('use').textContent=C.gait==='wave'?'Sıra sol önden arkaya, ardından sağ arkadan öne ilerler. Ayaklar arasında 1/'+n+' çevrim fark var.':plans[n];
+ $('slabel').textContent='ARC / '+String(n).padStart(2,'0')+' · '+(n>=4?'3':'2')+' EKSEN';
  $('bars').replaceChildren();
- reachWarning=false;
  for(let i=0;i<n;i++){
   const b=document.createElement('button');b.className='barbtn';b.setAttribute('aria-pressed',i===state.selected);
-  const shift=(i+Math.floor(i/2))%2*.5,d=C.duty;
+  const shift=TAmodel.offset(n,i,C.gait),d=C.duty;
   const stops=[0,1,(1-shift)%1,(d+1-shift)%1].sort((a,b)=>a-b);
   const seg=[];for(let j=1;j<stops.length;j++){
    const a=stops[j-1],z=stops[j];if(z-a<1e-8)continue;
@@ -759,23 +1192,26 @@ function rebuild(){
   }
   b.innerHTML='<span>'+legName(i)+'</span><span class="track" style="background:linear-gradient(90deg,'+seg.join(',')+')"><i></i></span><span id="status'+i+'"></span>';
   b.onclick=()=>{state.selected=i;all('.barbtn').forEach((bb,j)=>bb.setAttribute('aria-pressed',j===i));paint()};$('bars').appendChild(b);
-  for(let j=0;j<200;j++)if(!TAmodel.leg(n,i,j/200,C).valid){reachWarning=true;break}
  }
- $('notice').textContent=source+(reachWarning?'Bazı hedefler erişim dışında. Kalçayı alçalt veya kolları uzat.':C.duty<.5&&n>1?'Bazı evrelerde bütün ayaklar havada planlandı. Bu model serbest uçuşu hesaplamaz.':'Örneklenen çevrim geometrik olarak erişilebilir. Denge, çarpışma ve yük sınanmadı.');
- $('notice').classList.toggle('warn',reachWarning||C.duty<.5&&n>1);
+ const flight=n>1&&C.duty<(C.gait==='wave'?1/n:.5);
+ $('notice').textContent=source+(reachWarning?'Bazı hedefler erişim dışında. Kol boylarını ve gövde yüksekliğini kontrol et.':flight?'Bazı evrelerde bütün ayaklar havada planlandı. Bu model serbest uçuşu hesaplamaz.':'Örneklenen çevrim geometrik olarak erişilebilir. Denge, çarpışma ve yük sınanmadı.');
+ $('notice').classList.toggle('warn',reachWarning||flight);
  paint();
 }
 function paint(){
  if(tab!=='sim')return;
  const {n,phase,selected}=state;
  let pose=Array.from({length:n},(_,i)=>TAmodel.leg(n,i,phase,C));
- stage.draw(state,pose);supportView(pose);
+ const c=center();supportView(pose,c,TAsupport.analyze(pose,c));
  $('bars').style.setProperty('--at',100*phase+'%');
  let count=0,bad=0;
  for(const s of pose){
   if(s.valid&&s.down)count++;if(!s.valid)bad++;
   $('status'+s.i).textContent=!s.valid?'Erişilemez':s.down?'Basış':'Salınım';
  }
+ const low=pose.filter(s=>s.valid&&s.knee[1]<-0.001);
+ $('ground').hidden=!low.length;
+ $('ground').textContent=low.length?'Diz zeminin altına geçiyor. '+low.map(s=>legName(s.i)+' ('+fmt(s.knee[1],2)+' mm)').join(', '):'';
  const cur=pose[selected],deg=r=>Number.isFinite(r)?fmt(r/TAmodel.D)+'°':'—';
  $('touch').textContent=count+' / '+n+' basışta'+(bad?' · '+bad+' erişilemez':'');
  $('touch').classList.toggle('bad',!!bad);
@@ -809,18 +1245,44 @@ cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>{drag=null};
 cv.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','+','=','-'].includes(e.key))return;e.preventDefault();
  if(['+','=','-'].includes(e.key))return zoom(e.key==='-'?.86:1.16);
  setView(state.yaw+(e.key==='ArrowLeft'?-5:e.key==='ArrowRight'?5:0),state.elev+(e.key==='ArrowUp'?5:e.key==='ArrowDown'?-5:0),state.zoom)};
-all('[data-count]').forEach(b=>b.onclick=()=>{state.n=+b.dataset.count;state.selected=state.n===1?0:1;state.zoom=1;rebuild()});
-function reset(){
- pause();source='';$('cx').value=$('cz').value=0;Object.assign(state,{phase:.18,selected:state.n===1?0:1,tracks:true,yaw:34,elev:25,zoom:1});
- for(let [k,title,min,max,step,v,u]of configs){let g=$('g'+k);g.min=min;g.max=max;g.step=step;g.value=v;C[k]=v;sliderUpdate(k,u)}
- $('tracks').checked=true;rebuild()
+all('[data-count]').forEach(b=>b.onclick=()=>{
+ state.n=+b.dataset.count;state.selected=state.n===1?0:1;state.zoom=1;
+ if(state.n<4)C.gait='paired';
+ profileMessage('');rebuild();
+});
+all('[data-pattern]').forEach(b=>b.onclick=()=>{
+ C.gait=b.dataset.pattern;profileMessage('');rebuild();
+});
+$('soloSwing').onclick=()=>{
+ C.gait='wave';source='';profileMessage('');
+ setParameter('duty',1-1/state.n);rebuild();
+};
+function setParameter(key,v){
+ const [, ,min,max,step, ,unit]=configs.find(row=>row[0]===key);
+ const g=$('g'+key);
+ g.min=Math.min(min,v);g.max=Math.max(max,v);
+ // Ölçümden gelen kesirli değerleri en yakın adıma yuvarlama.
+ g.step=step;
+ g.value=v;
+ if(+g.value!==v){g.step='any';g.value=v}
+ C[key]=v;sliderUpdate(key,unit);
 }
+function profileMessage(text,warn=false){
+ $('profileInfo').textContent=text;
+ $('profileInfo').classList.toggle('warn',warn);
+}
+
+function reset(){
+ pause();source='';C.gait='paired';profileMessage('');$('cx').value=$('cz').value=0;Object.assign(state,{phase:.18,selected:state.n===1?0:1,tracks:true,yaw:34,elev:25,zoom:1});
+ for(const [key,,,,,v] of configs)setParameter(key,v);
+ $('tracks').checked=$('showSupport').checked=true;rebuild()
+}
+$('showSupport').onchange=paint;
 $('resetAll').onclick=reset;$('tracks').onchange=()=>{state.tracks=$('tracks').checked;paint()};
 document.addEventListener('applyGait',e=>{
  const {period,duty}=e.detail;if(!(Number.isFinite(period)&&period>0&&duty>0&&duty<1))return;
- for(let [k,v,u] of [['period',period,'s'],['duty',duty,'%']]){
-  let g=$('g'+k);g.min=Math.min(+g.min,v);g.max=Math.max(+g.max,v);g.step='any';g.value=v;C[k]=v;sliderUpdate(k,u);
- }
+ profileMessage('');
+ setParameter('period',period);setParameter('duty',duty);
  source='Ölçüm aktarıldı. Çevrim '+fmt(period,4)+' s, basış %'+fmt(100*duty,2)+'. ';
  state.phase=0;show('sim');rebuild();window.scrollTo(0,0);
 });
@@ -828,13 +1290,38 @@ function downloadFile(name,content,mime){
  const url=URL.createObjectURL(new Blob([content],{type:mime}));
  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
+$('loadProfile').onclick=()=>$('profile').click();
+$('profile').onchange=async()=>{
+ const input=$('profile'),file=input.files[0];input.value='';
+ if(!file)return;
+ if(file.size>TAprofiles.maxBytes)return profileMessage('Profil en fazla 64 KiB olabilir. Ayarlar korunuyor.',true);
+ let parsed;
+ try{parsed=TAprofiles.parse(await file.text())}
+ catch(error){profileMessage('Profil açılmadı. '+error.message+' Ayarlar korunuyor.',true);return}
+ // Dosyanın tamamı doğrulanana kadar hiçbir ayarı değiştirme.
+ pause();source='';state.n=parsed.count;state.phase=0;
+ state.selected=state.n===1?0:1;state.zoom=1;C.gait=parsed.C.gait;
+ for(const [key] of configs)setParameter(key,parsed.C[key]);
+ $('cx').value=$('cz').value=0;
+ rebuild();profileMessage('Profil açıldı. '+state.n+' bacak · '+(C.gait==='wave'?'Dalga':state.n<4?'Standart':'İki grup')+'. Merkez gövdenin altına alındı.');
+};
 $('gaitFile').onclick=()=>{
- if(C.period<.1||C.period>15||C.duty<.01||C.duty>.99){
-   $('notice').classList.add('warn');$('notice').textContent='Unity aktarımı için çevrimi 0,1–15 saniye, basış oranını %1–99 aralığına getir.';return;
+ let data;
+ try{data=TAprofiles.serialize(state.n,C)}
+ catch(error){profileMessage(error.message+' Unity için çevrim 0,1–15 s, basış oranı %1–99 aralığında olmalı.',true);return}
+ downloadFile(C.gait==='wave'?'ThemyArc-wave.json':'ThemyArc-gait.json',data,'application/json');
+ profileMessage('JSON hazır. Unity içinde Tools → ThemyArc → JSON ile Demo Oluştur menüsünden dosyayı seç.');
+};
+$('compareCsv').onclick=()=>{
+ const c=center(), n=state.n;
+ const rows=['gait,leg_count,phase,time_s,contacts,unreachable_pose,area,inside,margin_mm,center_x_mm,center_z_mm,period_s,duty,height_mm,travel_mm,lift_mm,upper_mm,lower_mm'];
+ for(const gait of ['paired','wave']){
+  TAsupport.survey(n,{...C,gait},c,TAmodel.leg,200,({phase,contacts,invalid,margin,inside})=>{
+   rows.push([gait,n,phase,(phase*C.period).toFixed(8),contacts,+invalid,+(margin!==null),+inside,
+     margin===null?'':margin.toFixed(6),...c,C.period,C.duty,C.height,C.travel,C.lift,C.upper,C.lower].join(','));
+  });
  }
- const data=JSON.stringify({schema:'ThemyArc/1',count:state.n,...C},null,2);
- downloadFile('ThemyArc-gait.json',data,'application/json');
- $('notice').textContent='JSON hazır. Unity içinde Tools → ThemyArc → JSON ile Demo Oluştur menüsünü açıp dosyayı seç.';
+ downloadFile('ThemyArc-'+n+'-destek.csv',rows.join('\r\n'),'text/csv;charset=utf-8');
 };
 $('csvAll').onclick=()=>{
  const rows=['time_s,phase,leg_count,leg_index,foot_x_mm,foot_y_mm,foot_z_mm,stance,reachable,yaw_deg,pitch_deg,knee_deg,height_mm,travel_mm,lift_mm,duty,upper_mm,lower_mm'];
@@ -842,7 +1329,7 @@ $('csvAll').onclick=()=>{
  for(let j=0;j<=400;j++)for(let i=0;i<state.n;i++){
   let s=TAmodel.leg(state.n,i,j/400,C);rows.push([(C.period*j/400).toFixed(8),j/400,state.n,i+1,...s.foot.map(v=>v.toFixed(5)),+s.down,+s.valid,state.n<4?'':deg(s.yaw),deg(s.q1),deg(s.q2),C.height,C.travel,C.lift,C.duty,C.upper,C.lower].join(','))
  }
- downloadFile('ThemyArc-'+state.n+'-bacak.csv',rows.join('\r\n'),'text/csv;charset=utf-8')
+ downloadFile('ThemyArc-'+state.n+'-bacak'+(C.gait==='wave'?'-wave':'')+'.csv',rows.join('\r\n'),'text/csv;charset=utf-8')
 };
 function ballistics(){
  const v=k=>Number($('bo-'+k).value),E=Math.min(v('in')*v('charge'),v('cap'))*v('eff')/100,m=v('mass');

@@ -140,3 +140,220 @@ render();
 })();
 </script>
 </section>
+
+<section id="bo-flight" class="t-card labtext" aria-labelledby="bo-flightTitle">
+<style>
+#bo-flight{container:flight-box / inline-size}
+#bo-flight h2{font-size:clamp(20px,2.2vw,25px);letter-spacing:-.5px}
+#bo-flight .fly-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(310px,1fr);gap:clamp(18px,3vw,38px);align-items:start;margin:18px 0 0}
+#bo-flight .fly-grid>div{min-width:0}
+#bo-flight .fly-canvas{position:relative;background:radial-gradient(ellipse at 40% 20%,#153c4d,#0b2031);border-radius:13px;overflow:hidden;color:#d7eaf0}
+#bo-flight .fly-canvas svg{display:block;width:100%}
+#bo-flight .fly-top,#bo-flight .fly-bottom{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:13px 15px 0;font-size:13px;font-weight:600}
+#bo-flight .fly-bottom{padding:0 15px 13px;font-size:12px;font-weight:400;color:#bed5df}
+#bo-flight .fly-top span:before{content:'';display:inline-block;width:22px;vertical-align:middle;margin-right:7px;border-top:3px solid #ffb558}
+#bo-flight .fly-top span+span:before{border-top:3px dashed #69e3ce}
+#bo-flight .fly-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:12px 0 6px}
+#bo-flightTime{margin-left:auto;font:600 13px ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+#bo-flight .fly-input{cursor:pointer;margin:0;width:100%;height:24px;accent-color:var(--teal)}
+#bo-flight .t-slider{margin:0 0 7px}
+#bo-flight .fly-hint{font-size:13px;color:var(--muted)}
+#bo-flight .fly-table{border-spacing:0;border-collapse:collapse;font-size:14px;width:100%;margin-top:12px}
+#bo-flight .fly-table th,#bo-flight .fly-table td{padding:7px 6px;border-bottom:1px solid #e0eae8;text-align:right}
+#bo-flight .fly-table th:first-child{text-align:left;font-weight:500;padding-left:0}
+#bo-flight .fly-table th:nth-child(2),#bo-flight .fly-table td:nth-child(2){color:#8f4514}
+#bo-flight .fly-table th:nth-child(3),#bo-flight .fly-table td:nth-child(3){color:#00675d;padding-right:0}
+#bo-flight .fly-table td{font-weight:650;white-space:nowrap}
+#bo-flight .t-note{font-size:14px;margin:14px 0 0;color:#09594f}
+#bo-flight details{font-size:14px;margin-top:15px}
+#bo-flight summary{font-weight:650;cursor:pointer}
+#bo-flight details p{margin:8px 0 0;font-size:14px}
+@container flight-box (max-width:750px){
+ #bo-flight .fly-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ #bo-flight .fly-tuning{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+ #bo-flight .fly-tuning label:first-child{grid-column:1/-1}
+}
+@container flight-box (max-width:440px){
+ #bo-flight .fly-tuning{display:block}
+ #bo-flight .fly-controls button{font-size:13px;padding:7px 10px}
+ #bo-flight .fly-top,#bo-flight .fly-bottom{padding:10px 10px 0;font-size:12px}
+ #bo-flight .fly-bottom{padding:0 10px 9px}
+ #bo-flight .fly-table{font-size:13px}
+ #bo-flight .fly-table th,#bo-flight .fly-table td{padding:7px 3px}
+ #bo-flightTime{font-size:12px}
+}
+</style>
+<h2 id="bo-flightTitle">Güç sınırlıyken hangi salım daha uzağa ulaşır?</h2>
+<p>İki denemeye de aynı miktarda enerjiyle başla. Kısa salımı, dört kat uzun süren salımla karşılaştır. Güç sınırını artırıp iki yörüngenin hangi değerde birleştiğini bul.</p>
+<div class="fly-grid">
+<div>
+<div class="fly-canvas">
+<div class="fly-top"><span id="bo-fastLabel"></span><span id="bo-slowLabel"></span></div>
+<svg id="bo-scene" role="img" aria-label="İki ideal uçuş eğrisi" viewBox="0 0 620 274">
+<defs>
+ <pattern id="bo-grid" patternUnits="userSpaceOnUse" x="40" y="10" width="45" height="45">
+  <path d="M45 0H0V45" stroke="#345366" fill="none"/>
+ </pattern>
+ <g id="bo-hopper" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M-10 1L-22 6L-14 17H-21M9 0L21 6L14 17H21" fill="none" stroke="#061829" stroke-width="7"/>
+  <path d="M-10 1L-22 6L-14 17H-21M9 0L21 6L14 17H21" fill="none" stroke="currentColor" stroke-width="3.5"/>
+  <path d="M-17 -6L-8 -13H7L17 -6L14 5L7 9H-6L-15 4Z" fill="currentColor" stroke="#061829" stroke-width="2.5"/>
+  <path d="M-1 -7H13L11 1H-4Z" fill="#0b2435"/>
+  <circle cx="7" cy="-3" r="2.4" fill="white"/>
+  <circle cx="-9" cy="0" r="3" fill="#174359"/>
+ </g>
+</defs>
+<rect x="40" y="10" width="540" height="225" fill="url(#bo-grid)"/>
+<path d="M40 10V235H580M40 253H580" fill="none" stroke="#547283" stroke-width="1.6"/>
+<path id="bo-fastCurve" fill="none" stroke="#ffb558" stroke-width="4"/>
+<path id="bo-slowCurve" fill="none" stroke="#69e3ce" stroke-dasharray="10 7" stroke-width="4"/>
+<g stroke="#0b2031" stroke-width="2">
+ <circle id="bo-fastEnd" cy="235" r="7" fill="#ffb558"/>
+ <circle id="bo-slowEnd" cy="235" r="6" fill="#69e3ce"/>
+</g>
+<use id="bo-slowBot" href="#bo-hopper" color="#69e3ce"/>
+<use id="bo-fastBot" href="#bo-hopper" color="#ffb558"/>
+</svg>
+<div class="fly-bottom"><span>0 · Kalkış</span><span id="bo-flightScale"></span></div>
+</div>
+<div class="fly-controls">
+<button type="button" id="bo-flightPlay" class="t-btn t-primary">Oynat</button>
+<button type="button" id="bo-flightReset" class="t-btn">Başa al</button>
+<span id="bo-flightTime"></span>
+</div>
+<input type="range" class="fly-input" aria-label="Kalkıştan sonraki süre" id="bo-flightSeek" min="0" max="1000" value="0">
+<p class="fly-hint">Kalkışlar eş zamanlı. Yavaş gösterim 3 saniye sürer. Çizim iki deneme için aynı ölçekte, her ayar değişiminde yeniden ölçeklenir.</p>
+</div>
+<div>
+<div class="fly-tuning">
+<label class="t-slider" for="bo-limit"><span class="t-row">Mekanik güç sınırı<output id="bo-limitVal" for="bo-limit"></output></span>
+<input id="bo-limit" type="range" min="1" max="160" step="1" value="10"></label>
+<label class="t-slider" for="bo-fastMs"><span class="t-row">Kısa salım<output id="bo-fastMsVal" for="bo-fastMs"></output></span>
+<input id="bo-fastMs" type="range" min="50" max="500" step="10" value="100"></label>
+<label class="t-slider" for="bo-angle"><span class="t-row">Kalkış açısı<output id="bo-angleVal" for="bo-angle"></output></span>
+<input id="bo-angle" type="range" min="5" max="85" value="45"></label>
+</div>
+<p class="fly-hint" id="bo-flightParams"></p>
+<table class="fly-table" aria-label="Güç sınırı altında iki ideal uçuş">
+<thead><tr><th scope="col">Hesap</th><th scope="col">Kısa</th><th scope="col">Uzun</th></tr></thead>
+<tbody>
+<tr><th scope="row">Aktarılan enerji</th><td id="bo-fastEnergy"></td><td id="bo-slowEnergy"></td></tr>
+<tr><th scope="row">Uçuş süresi</th><td id="bo-fastDuration"></td><td id="bo-slowDuration"></td></tr>
+<tr><th scope="row">Tepe yüksekliği</th><td id="bo-fastHeight"></td><td id="bo-slowHeight"></td></tr>
+<tr><th scope="row">Menzil</th><td id="bo-fastRange"></td><td id="bo-slowRange"></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<p class="t-note" id="bo-flightNote" role="status"></p>
+<details><summary>Sınır ve uçuş nasıl hesaplanıyor?</summary>
+<p>Her salımda aktarılabilecek enerji <b>min(kullanılabilir enerji, güç sınırı × salım süresi)</b> ile sınırlı. Süre saniye cinsinden. Bu süre dolduğunda aktarılamayan enerji uçuşa katkı sağlamaz. Güç sınırı yalnızca bu karşılaştırmaya uygulanır. Salım süresi ve açı diğer deneylerle ortaktır.</p>
+<p>Aktarılan enerjinin tamamı kalkışta kinetik enerjiye dönüşür. Hız v = √(2E/m), uçuş süresi T = 2v sin(θ)/g, menzil v cos(θ) × T ve tepe yüksekliği (v sin(θ))²/(2g) olur. Yerçekimi ivmesi 9,81 m/s². İniş ve kalkış aynı yükseklikte. Süre, salım bittiğinde başlar.</p>
+<p>İzler kütle merkezini gösterir. Robot simgeleri ölçekli değildir. Hava direnci, itiş sırasında yükselme, eklem hareketi ve iniş kuvveti hesaba katılmaz. Bu bir donanım performans tahmini değildir.</p>
+</details>
+</section>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  'use strict';
+  const el = id => document.getElementById('bo-' + id);
+  const val = id => Number(el(id).value);
+  const text = (id, t) => { el(id).textContent = t; };
+  const fmt = (x, d = 2) => x.toLocaleString('tr-TR', { maximumFractionDigits: d, useGrouping: false });
+  const cm = x => x > 0 && x * 100 < .01 ? '<0,01 cm' : fmt(x * 100) + ' cm';
+  const angle = document.getElementById('ang');
+  const play = el('flightPlay'), seek = el('flightSeek');
+  let pair, scale, frame = null, start, fraction = 0;
+  const screenX = x => 40 + scale * x;
+  const screenY = y => 235 - scale * y;
+  const playbackMs = 3000;
+
+  function paint(value) {
+    fraction = Math.max(0, Math.min(1, value));
+    const seconds = fraction * pair.slow.duration;
+    for (const [name, shot] of Object.entries(pair)) {
+      const { x, y } = TAlaunch.sample(shot, seconds);
+      el(name + 'Bot').setAttribute('transform', 'translate(' + screenX(x) + ' ' + screenY(y) + ')');
+    }
+    seek.value = Math.round(fraction * 1000);
+    const elapsed = fmt(seconds * 1000, 1) + ' / ' + fmt(pair.slow.duration * 1000, 1) + ' ms';
+    text('flightTime', elapsed);
+    seek.setAttribute('aria-valuetext', elapsed);
+    if (frame === null) play.textContent = fraction >= 1 ? 'Tekrar oynat' : fraction > 0 ? 'Sürdür' : 'Oynat';
+  }
+  function stop(value = fraction) {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    paint(value);
+  }
+  function tick(now) {
+    if (document.hidden || document.getElementById('boost').hidden) return stop();
+    const next = (now - start) / playbackMs;
+    if (next >= 1) return stop(1);
+    paint(next);
+    frame = requestAnimationFrame(tick);
+  }
+  function draw(name, shot) {
+    text(name + 'Label', (name === 'fast' ? 'Kısa' : 'Uzun') + ' · ' + fmt(shot.ms) + ' ms');
+    text(name + 'Energy', fmt(shot.joules, 3) + ' J');
+    text(name + 'Duration', fmt(shot.duration * 1000, 1) + ' ms');
+    text(name + 'Range', cm(shot.range));
+    text(name + 'Height', cm(shot.height));
+    const end = screenX(shot.range);
+    el(name + 'End').setAttribute('cx', end);
+    el(name + 'Curve').setAttribute('d',
+      'M40 235 Q' + screenX(shot.range / 2) + ' ' + screenY(2 * shot.height) + ' ' + end + ' 235');
+  }
+  function refresh() {
+    el('fastMs').value = el('release').value;
+    el('angle').value = angle.value;
+    for (const [id, unit] of [['limit',' W'], ['fastMs',' ms'], ['angle','°']]) {
+      const label = fmt(val(id)) + unit;
+      text(id + 'Val', label);
+      el(id).setAttribute('aria-valuetext', label);
+    }
+    const energy = Math.min(val('in') * val('charge'), val('cap')) * val('eff') / 100;
+    const mass = val('mass'), milliseconds = val('release');
+    pair = TAlaunch.compare({ energy, mass, milliseconds, angle: +angle.value, power: val('limit') });
+    const { fast, slow } = pair;
+    scale = Math.min(540 / slow.range, 202 / slow.height);
+    for (const [name, shot] of Object.entries(pair)) draw(name, shot);
+    text('flightScale', 'Bir kare ' + cm(45 / scale));
+    text('flightParams', 'Her denemede ' + fmt(energy, 3) + ' J kullanılabilir enerji ve ' + fmt(mass) + ' kg kütle.');
+    el('scene').setAttribute('aria-label',
+      'Kısa salımda menzil ' + cm(fast.range) + ', uzun salımda ' + cm(slow.range) + '.');
+    const difference = slow.range - fast.range;
+    const result = difference < 1e-10
+      ? 'İki salım da enerjinin tamamını aktarabiliyor. Yörüngeler çakışıyor.'
+      : 'Uzun salımda menzil ' + cm(difference) + ' daha fazla. ' +
+        (slow.joules + 1e-10 < energy ? 'Güç sınırı her iki salımı da kısıtlıyor.' : 'Güç sınırı yalnız kısa salımı kısıtlıyor.');
+    text('flightNote', result + ' Kısa salımda tam aktarım için gereken ortalama güç ' +
+      fmt(1000 * energy / milliseconds, 3) + ' W.');
+    stop(0);
+  }
+
+  play.addEventListener('click', () => {
+    if (frame !== null) return stop();
+    if (fraction === 1) paint(0);
+    start = performance.now() - fraction * playbackMs;
+    play.textContent = 'Duraklat';
+    frame = requestAnimationFrame(tick);
+  });
+  seek.addEventListener('input', () => stop(+seek.value / 1000));
+  el('flightReset').addEventListener('click', () => stop(0));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  el('limit').addEventListener('input', refresh);
+  el('fields').addEventListener('input', refresh);
+  angle.addEventListener('input', refresh);
+  for (const [id, target] of [['fastMs', el('release')], ['angle', angle]]) {
+    el(id).addEventListener('input', () => {
+      target.value = el(id).value;
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  el('reset').addEventListener('click', () => {
+    el('limit').value = el('limit').defaultValue;
+    refresh();
+  });
+  refresh();
+});
+</script>

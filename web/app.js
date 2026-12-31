@@ -1,18 +1,9 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)];
-const configs=[
- ['height','Kalça yüksekliği',110,215,1,160,'mm'],
- ['travel','Yatay mesafe',10,100,1,60,'mm'],
- ['lift','Ayak kaldırma',5,65,1,30,'mm'],
- ['duty','Basış oranı',.01,.99,.001,.6,'%'],
- ['period','Çevrim süresi',.1,15,.01,4,'s'],
- ['upper','Üst kol',65,145,1,100,'mm'],
- ['lower','Alt kol',65,145,1,100,'mm']
-];
-const names={1:'Tek bacak',2:'İki ayaklı',4:'Dört bacaklı',8:'Sekiz bacaklı'};
+const {configs}=TAprofiles;
 const plans={1:'Sabit test sehpası. Ayak hedefini iki eklemle takip et.',2:'İki ayak sırayla ileri gelir. Gövde dengesi ve ayak bileği denetimi eklenmedi.',4:'Çapraz çiftler birlikte ilerler. Kısa kalça kolu her ayağı ileriye yöneltir.',8:'Dörder bacaklı iki grup yarım çevrim farkla hareket eder. Her bacak üç eksende döner.'};
-const state={C:{},n:8,selected:1,phase:.18,tracks:true,yaw:34,elev:25,zoom:1},C=state.C;
+const state={C:{gait:'paired'},n:8,selected:1,phase:.18,tracks:true,yaw:34,elev:25,zoom:1},C=state.C;
 const stage=createStage($('robot'),$('floor'));
 const fmt=(x,n=1)=>x.toLocaleString('tr-TR',{maximumFractionDigits:n,useGrouping:false});
 const legName=i=>state.n===1?'Tek':(i%2===0?'Sol ':'Sağ ')+(1+Math.floor(i/2));
@@ -35,22 +26,47 @@ for(const [k,title,min,max,step,v,u]of configs){
  const label=document.createElement('label');label.className='t-slider';label.htmlFor='g'+k;
  label.innerHTML='<span class="t-row"><span>'+title+'</span><output id="o'+k+'" for="g'+k+'"></output></span><input type="range" id="g'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'">';
  $(k==='upper'||k==='lower'?'lengths':'controls').appendChild(label);
- $('g'+k).oninput=()=>{C[k]=+$('g'+k).value;sliderUpdate(k,u);if(['duty','period'].includes(k))source='';rebuild()};
+ $('g'+k).oninput=()=>{C[k]=+$('g'+k).value;sliderUpdate(k,u);if(['duty','period'].includes(k))source='';profileMessage('');rebuild()};
 }
 function center(){return [+$('cx').value,+$('cz').value]}
 function survey(){
- const c=center();
+ const c=center(), n=state.n;
  $('massx').textContent=c[0]+' mm';$('massz').textContent=c[1]+' mm';
- let count=0,area=0;
- for(let j=0;j<200;j++){
-  const test=TAsupport.analyze(Array.from({length:state.n},(_,i)=>TAmodel.leg(state.n,i,j/200,C)),c);
-  if(test.inside)count++;
-  if(test.margin!==null)area++;
+ $('compare').hidden=n<4;
+ $('compareDuty').textContent=n+' bacak · %'+fmt(C.duty*100,2)+' basış';
+ for(const gait of n<4?['paired']:['paired','wave']){
+  const r=TAsupport.survey(n,{...C,gait},c,TAmodel.leg);
+  const active=C.gait===gait;
+  if(active){
+   reachWarning=r.invalidFrames>0;
+   $('summary').textContent=r.samples+' anın '+r.area+' tanesinde alan oluştu. Merkez '+r.inside+' anda alanın içinde kaldı.';
+  }
+  if(n<4)continue;
+  const el=key=>$(gait+key);
+  el('Stats').classList.toggle('active',active);
+  el('Inside').textContent=r.inside+' / '+r.samples;
+  el('Meter').style.width=(r.inside*100/r.samples)+'%';
+  const margin=r.minMargin===null?'alan oluşmadı':'en düşük marj '+fmt(r.minMargin,2)+' mm';
+  el('Details').textContent='En az '+r.minimumContacts+' temas · '+margin+(r.invalidFrames?' · '+r.invalidFrames+' anda erişim hatası':'');
+  const reason=r.invalidFrames?'Erişim hatası':r.area<r.samples?'Alan kaybı':'En düşük marj';
+  const jump=el('Jump');
+  jump.textContent=reason+' · %'+fmt(100*r.worstPhase)+' anını aç';
+  jump.setAttribute('aria-label',(gait==='paired'?'İki grup':'Dalga')+', '+jump.textContent);
+  jump.onclick=()=>{
+    pause();$('showSupport').checked=true;C.gait=gait;state.phase=r.worstPhase;profileMessage('');rebuild();
+    $('robot').focus({preventScroll:true});
+    $('robot').scrollIntoView({block:'center'});
+  };
  }
- $('summary').textContent='Çevrimin 200 örneğinden '+area+' tanesinde alan oluştu. Merkez '+count+' örnekte alanın içinde kaldı.';
 }
-function supportView(poses){
- const c=center(),result=TAsupport.analyze(poses,c);
+function supportView(poses,c,result){
+ const on=state.n>=4&&$('showSupport').checked;
+ stage.draw(state,poses,on?result:null,c);
+ const hint=$('stageHint');
+ hint.textContent=!on?'Sürükleyerek döndür':result.margin===null?'Destek alanı yok':result.inside?'Merkez içeride · '+fmt(result.margin)+' mm':Math.abs(result.margin)<1e-6?'Merkez sınırda':'Merkez dışarıda · '+fmt(result.margin)+' mm';
+ hint.classList.toggle('outside',on&&!result.inside);
+ $('poly').setAttribute('stroke',result.inside?'#62e0c9':'#ffc06b');
+ $('poly').setAttribute('fill',result.inside?'#37d4c32e':'#ffad4626');
  $('poly').setAttribute('points',result.boundary.map(([x,z])=>[245+x,180+z].join(',')).join(' '));
  $('points').innerHTML=poses.map(s=>'<circle cx="'+(245+s.foot[0])+'" cy="'+(180+s.foot[2])+'" r="6" stroke="'+(!s.valid?'#ff7160':s.down?'#4de5cb':'#ffbb61')+'" stroke-width="2" fill="'+(s.down&&s.valid?'#4de5cb':'#102839')+'"/>').join('');
  $('com').setAttribute('transform','translate('+(245+c[0])+' '+(180+c[1])+')');
@@ -61,12 +77,15 @@ function rebuild(){
  survey();
  const {n}=state;
  all('[data-count]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.count===n);b.setAttribute('aria-label',b.dataset.count+' bacak')});
- $('use').textContent=plans[n];$('slabel').textContent='ARC / '+String(n).padStart(2,'0')+' · '+(n>=4?'3':'2')+' EKSEN';
+ $('patterns').hidden=$('soloSwing').hidden=$('supportOption').hidden=n<4;
+ all('[data-pattern]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pattern===C.gait));
+ $('soloSwing').textContent='Tek tek kaldır · %'+fmt(100*(1-1/n))+' basış';
+ $('use').textContent=C.gait==='wave'?'Sıra sol önden arkaya, ardından sağ arkadan öne ilerler. Ayaklar arasında 1/'+n+' çevrim fark var.':plans[n];
+ $('slabel').textContent='ARC / '+String(n).padStart(2,'0')+' · '+(n>=4?'3':'2')+' EKSEN';
  $('bars').replaceChildren();
- reachWarning=false;
  for(let i=0;i<n;i++){
   const b=document.createElement('button');b.className='barbtn';b.setAttribute('aria-pressed',i===state.selected);
-  const shift=(i+Math.floor(i/2))%2*.5,d=C.duty;
+  const shift=TAmodel.offset(n,i,C.gait),d=C.duty;
   const stops=[0,1,(1-shift)%1,(d+1-shift)%1].sort((a,b)=>a-b);
   const seg=[];for(let j=1;j<stops.length;j++){
    const a=stops[j-1],z=stops[j];if(z-a<1e-8)continue;
@@ -75,23 +94,26 @@ function rebuild(){
   }
   b.innerHTML='<span>'+legName(i)+'</span><span class="track" style="background:linear-gradient(90deg,'+seg.join(',')+')"><i></i></span><span id="status'+i+'"></span>';
   b.onclick=()=>{state.selected=i;all('.barbtn').forEach((bb,j)=>bb.setAttribute('aria-pressed',j===i));paint()};$('bars').appendChild(b);
-  for(let j=0;j<200;j++)if(!TAmodel.leg(n,i,j/200,C).valid){reachWarning=true;break}
  }
- $('notice').textContent=source+(reachWarning?'Bazı hedefler erişim dışında. Kalçayı alçalt veya kolları uzat.':C.duty<.5&&n>1?'Bazı evrelerde bütün ayaklar havada planlandı. Bu model serbest uçuşu hesaplamaz.':'Örneklenen çevrim geometrik olarak erişilebilir. Denge, çarpışma ve yük sınanmadı.');
- $('notice').classList.toggle('warn',reachWarning||C.duty<.5&&n>1);
+ const flight=n>1&&C.duty<(C.gait==='wave'?1/n:.5);
+ $('notice').textContent=source+(reachWarning?'Bazı hedefler erişim dışında. Kol boylarını ve gövde yüksekliğini kontrol et.':flight?'Bazı evrelerde bütün ayaklar havada planlandı. Bu model serbest uçuşu hesaplamaz.':'Örneklenen çevrim geometrik olarak erişilebilir. Denge, çarpışma ve yük sınanmadı.');
+ $('notice').classList.toggle('warn',reachWarning||flight);
  paint();
 }
 function paint(){
  if(tab!=='sim')return;
  const {n,phase,selected}=state;
  let pose=Array.from({length:n},(_,i)=>TAmodel.leg(n,i,phase,C));
- stage.draw(state,pose);supportView(pose);
+ const c=center();supportView(pose,c,TAsupport.analyze(pose,c));
  $('bars').style.setProperty('--at',100*phase+'%');
  let count=0,bad=0;
  for(const s of pose){
   if(s.valid&&s.down)count++;if(!s.valid)bad++;
   $('status'+s.i).textContent=!s.valid?'Erişilemez':s.down?'Basış':'Salınım';
  }
+ const low=pose.filter(s=>s.valid&&s.knee[1]<-0.001);
+ $('ground').hidden=!low.length;
+ $('ground').textContent=low.length?'Diz zeminin altına geçiyor. '+low.map(s=>legName(s.i)+' ('+fmt(s.knee[1],2)+' mm)').join(', '):'';
  const cur=pose[selected],deg=r=>Number.isFinite(r)?fmt(r/TAmodel.D)+'°':'—';
  $('touch').textContent=count+' / '+n+' basışta'+(bad?' · '+bad+' erişilemez':'');
  $('touch').classList.toggle('bad',!!bad);
@@ -125,18 +147,44 @@ cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=()=>{drag=null};
 cv.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','+','=','-'].includes(e.key))return;e.preventDefault();
  if(['+','=','-'].includes(e.key))return zoom(e.key==='-'?.86:1.16);
  setView(state.yaw+(e.key==='ArrowLeft'?-5:e.key==='ArrowRight'?5:0),state.elev+(e.key==='ArrowUp'?5:e.key==='ArrowDown'?-5:0),state.zoom)};
-all('[data-count]').forEach(b=>b.onclick=()=>{state.n=+b.dataset.count;state.selected=state.n===1?0:1;state.zoom=1;rebuild()});
-function reset(){
- pause();source='';$('cx').value=$('cz').value=0;Object.assign(state,{phase:.18,selected:state.n===1?0:1,tracks:true,yaw:34,elev:25,zoom:1});
- for(let [k,title,min,max,step,v,u]of configs){let g=$('g'+k);g.min=min;g.max=max;g.step=step;g.value=v;C[k]=v;sliderUpdate(k,u)}
- $('tracks').checked=true;rebuild()
+all('[data-count]').forEach(b=>b.onclick=()=>{
+ state.n=+b.dataset.count;state.selected=state.n===1?0:1;state.zoom=1;
+ if(state.n<4)C.gait='paired';
+ profileMessage('');rebuild();
+});
+all('[data-pattern]').forEach(b=>b.onclick=()=>{
+ C.gait=b.dataset.pattern;profileMessage('');rebuild();
+});
+$('soloSwing').onclick=()=>{
+ C.gait='wave';source='';profileMessage('');
+ setParameter('duty',1-1/state.n);rebuild();
+};
+function setParameter(key,v){
+ const [, ,min,max,step, ,unit]=configs.find(row=>row[0]===key);
+ const g=$('g'+key);
+ g.min=Math.min(min,v);g.max=Math.max(max,v);
+ // Ölçümden gelen kesirli değerleri en yakın adıma yuvarlama.
+ g.step=step;
+ g.value=v;
+ if(+g.value!==v){g.step='any';g.value=v}
+ C[key]=v;sliderUpdate(key,unit);
 }
+function profileMessage(text,warn=false){
+ $('profileInfo').textContent=text;
+ $('profileInfo').classList.toggle('warn',warn);
+}
+
+function reset(){
+ pause();source='';C.gait='paired';profileMessage('');$('cx').value=$('cz').value=0;Object.assign(state,{phase:.18,selected:state.n===1?0:1,tracks:true,yaw:34,elev:25,zoom:1});
+ for(const [key,,,,,v] of configs)setParameter(key,v);
+ $('tracks').checked=$('showSupport').checked=true;rebuild()
+}
+$('showSupport').onchange=paint;
 $('resetAll').onclick=reset;$('tracks').onchange=()=>{state.tracks=$('tracks').checked;paint()};
 document.addEventListener('applyGait',e=>{
  const {period,duty}=e.detail;if(!(Number.isFinite(period)&&period>0&&duty>0&&duty<1))return;
- for(let [k,v,u] of [['period',period,'s'],['duty',duty,'%']]){
-  let g=$('g'+k);g.min=Math.min(+g.min,v);g.max=Math.max(+g.max,v);g.step='any';g.value=v;C[k]=v;sliderUpdate(k,u);
- }
+ profileMessage('');
+ setParameter('period',period);setParameter('duty',duty);
  source='Ölçüm aktarıldı. Çevrim '+fmt(period,4)+' s, basış %'+fmt(100*duty,2)+'. ';
  state.phase=0;show('sim');rebuild();window.scrollTo(0,0);
 });
@@ -144,13 +192,38 @@ function downloadFile(name,content,mime){
  const url=URL.createObjectURL(new Blob([content],{type:mime}));
  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
+$('loadProfile').onclick=()=>$('profile').click();
+$('profile').onchange=async()=>{
+ const input=$('profile'),file=input.files[0];input.value='';
+ if(!file)return;
+ if(file.size>TAprofiles.maxBytes)return profileMessage('Profil en fazla 64 KiB olabilir. Ayarlar korunuyor.',true);
+ let parsed;
+ try{parsed=TAprofiles.parse(await file.text())}
+ catch(error){profileMessage('Profil açılmadı. '+error.message+' Ayarlar korunuyor.',true);return}
+ // Dosyanın tamamı doğrulanana kadar hiçbir ayarı değiştirme.
+ pause();source='';state.n=parsed.count;state.phase=0;
+ state.selected=state.n===1?0:1;state.zoom=1;C.gait=parsed.C.gait;
+ for(const [key] of configs)setParameter(key,parsed.C[key]);
+ $('cx').value=$('cz').value=0;
+ rebuild();profileMessage('Profil açıldı. '+state.n+' bacak · '+(C.gait==='wave'?'Dalga':state.n<4?'Standart':'İki grup')+'. Merkez gövdenin altına alındı.');
+};
 $('gaitFile').onclick=()=>{
- if(C.period<.1||C.period>15||C.duty<.01||C.duty>.99){
-   $('notice').classList.add('warn');$('notice').textContent='Unity aktarımı için çevrimi 0,1–15 saniye, basış oranını %1–99 aralığına getir.';return;
+ let data;
+ try{data=TAprofiles.serialize(state.n,C)}
+ catch(error){profileMessage(error.message+' Unity için çevrim 0,1–15 s, basış oranı %1–99 aralığında olmalı.',true);return}
+ downloadFile(C.gait==='wave'?'ThemyArc-wave.json':'ThemyArc-gait.json',data,'application/json');
+ profileMessage('JSON hazır. Unity içinde Tools → ThemyArc → JSON ile Demo Oluştur menüsünden dosyayı seç.');
+};
+$('compareCsv').onclick=()=>{
+ const c=center(), n=state.n;
+ const rows=['gait,leg_count,phase,time_s,contacts,unreachable_pose,area,inside,margin_mm,center_x_mm,center_z_mm,period_s,duty,height_mm,travel_mm,lift_mm,upper_mm,lower_mm'];
+ for(const gait of ['paired','wave']){
+  TAsupport.survey(n,{...C,gait},c,TAmodel.leg,200,({phase,contacts,invalid,margin,inside})=>{
+   rows.push([gait,n,phase,(phase*C.period).toFixed(8),contacts,+invalid,+(margin!==null),+inside,
+     margin===null?'':margin.toFixed(6),...c,C.period,C.duty,C.height,C.travel,C.lift,C.upper,C.lower].join(','));
+  });
  }
- const data=JSON.stringify({schema:'ThemyArc/1',count:state.n,...C},null,2);
- downloadFile('ThemyArc-gait.json',data,'application/json');
- $('notice').textContent='JSON hazır. Unity içinde Tools → ThemyArc → JSON ile Demo Oluştur menüsünü açıp dosyayı seç.';
+ downloadFile('ThemyArc-'+n+'-destek.csv',rows.join('\r\n'),'text/csv;charset=utf-8');
 };
 $('csvAll').onclick=()=>{
  const rows=['time_s,phase,leg_count,leg_index,foot_x_mm,foot_y_mm,foot_z_mm,stance,reachable,yaw_deg,pitch_deg,knee_deg,height_mm,travel_mm,lift_mm,duty,upper_mm,lower_mm'];
@@ -158,7 +231,7 @@ $('csvAll').onclick=()=>{
  for(let j=0;j<=400;j++)for(let i=0;i<state.n;i++){
   let s=TAmodel.leg(state.n,i,j/400,C);rows.push([(C.period*j/400).toFixed(8),j/400,state.n,i+1,...s.foot.map(v=>v.toFixed(5)),+s.down,+s.valid,state.n<4?'':deg(s.yaw),deg(s.q1),deg(s.q2),C.height,C.travel,C.lift,C.duty,C.upper,C.lower].join(','))
  }
- downloadFile('ThemyArc-'+state.n+'-bacak.csv',rows.join('\r\n'),'text/csv;charset=utf-8')
+ downloadFile('ThemyArc-'+state.n+'-bacak'+(C.gait==='wave'?'-wave':'')+'.csv',rows.join('\r\n'),'text/csv;charset=utf-8')
 };
 function ballistics(){
  const v=k=>Number($('bo-'+k).value),E=Math.min(v('in')*v('charge'),v('cap'))*v('eff')/100,m=v('mass');

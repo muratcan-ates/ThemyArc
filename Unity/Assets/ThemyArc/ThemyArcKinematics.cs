@@ -5,6 +5,8 @@ using UnityEngine;
 
 public static class ThemyArcKinematics
 {
+    public enum Pattern { Paired, Wave }
+
     public struct Pose
     {
         public Vector3 mount, hip, knee, foot;
@@ -43,19 +45,33 @@ public static class ThemyArcKinematics
     }
 
     // Bacaklar önden arkaya ikişer sıralanır. Sıranın önce solu, sonra sağı.
-    // Çapraz çiftler aynı fazda, komşular yarım çevrim aralıklıdır.
+    public static float PhaseOffset(int count, int i, Pattern pattern)
+    {
+        if (count != 1 && count != 2 && count != 4 && count != 8)
+            throw new ArgumentOutOfRangeException(nameof(count));
+        if (i < 0 || i >= count) throw new ArgumentOutOfRangeException(nameof(i));
+
+        // İki grup yarım çevrim arayla basar. Dalga soldan arkaya, sağdan öne döner.
+        int row = i / 2;
+        if (pattern == Pattern.Paired) return 0.5f * ((row + i) % 2);
+        if (pattern != Pattern.Wave || count < 4)
+            throw new ArgumentOutOfRangeException(nameof(pattern));
+        int rank = i % 2 == 0 ? row : count - 1 - row;
+        return (count - rank) % count / (float)count;
+    }
+
     public static Pose Evaluate(int count, int i, float phase, float height = 160f,
         float travel = 60f, float lift = 30f, float stanceFraction = 0.6f,
-        float upper = 100f, float lower = 100f)
+        float upper = 100f, float lower = 100f, Pattern pattern = Pattern.Paired)
     {
-        if ((count != 1 && count != 2 && count != 4 && count != 8) || i < 0 || i >= count)
-            throw new ArgumentOutOfRangeException(nameof(i));
         if (!(stanceFraction > 0 && stanceFraction < 1 && lift >= 0 && travel >= 0 && height > 0))
             throw new ArgumentException("Geçersiz çevrim veya uzunluk.");
 
         int row = i / 2, side = i % 2 == 0 ? -1 : 1;
-        float p = phase + 0.5f * ((row + i) % 2);
+        float p = phase + PhaseOffset(count, i, pattern);
         p -= (float)Math.Floor(p);
+        // Faz kaymasını eklerken yuvarlanan ayrılma anını salınıma dahil et.
+        if (Mathf.Abs(p - stanceFraction) <= 2e-7f) p = stanceFraction;
         Vector3 motion = TargetMm(p, height, travel, lift, stanceFraction);
         Pose s = new Pose { stance = p < stanceFraction };
         Vector3 axis = Vector3.right;

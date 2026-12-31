@@ -11,5 +11,6 @@
   <ItemGroup>
     <Compile Include="../../Unity/Assets/ThemyArc/*.cs" />
     <Compile Include="../../Unity/Assets/ThemyArc/Editor/*.cs" Condition="'$(WithEditor)' == 'true'" />
+    <None Include="../../examples/*.json" Link="examples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

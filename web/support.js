@@ -23,6 +23,39 @@ const TAsupport=(()=>{
    }));
    return {boundary,margin,inside:margin>1e-6};
  }
- return {analyze,hull};
+ // Bir çevrimi [0,1) üzerinde tara. Yalnız erişilebilir basışlar temastır.
+ function survey(n,C,center,leg,samples=200,onSample=null){
+   if(!Number.isSafeInteger(samples)||samples<1)throw new RangeError('Örnek sayısı pozitif bir tam sayı olmalı.');
+   let inside=0,area=0,minimumContacts=n,invalidFrames=0,minMargin=null;
+   let worstPhase=0,worstPriority=-1;
+   const pose=new Array(n);
+   for(let j=0;j<samples;j++){
+     const phase=j/samples;
+     let contacts=0,invalid=false;
+     for(let i=0;i<n;i++){
+       const s=pose[i]=leg(n,i,phase,C);
+       if(!s.valid)invalid=true;
+       else if(s.down)contacts++;
+     }
+     minimumContacts=Math.min(minimumContacts,contacts);
+     if(invalid)invalidFrames++;
+     const result=analyze(pose,center);
+     const margin=result.margin;
+     if(onSample)onSample({phase,contacts,invalid,margin,inside:result.inside});
+     if(result.inside)inside++;
+     if(margin!==null)area++;
+     // Önce erişim hatası, sonra alanın kaybı, sonra en küçük marj.
+     // Eşit öncelikteki hatalarda ilk örneği koru.
+     const priority=invalid?2:margin===null?1:0;
+     const newMinimum=margin!==null&&(minMargin===null||margin<minMargin);
+     if(priority>worstPriority||(priority===0&&worstPriority===0&&newMinimum)){
+       worstPhase=phase;
+       worstPriority=priority;
+     }
+     if(newMinimum)minMargin=margin;
+   }
+   return {samples,inside,area,minimumContacts,invalidFrames,minMargin,worstPhase};
+ }
+ return {analyze,hull,survey};
 })();
 if(typeof module!=='undefined')module.exports=TAsupport;

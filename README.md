@@ -1,23 +1,46 @@
-# ThemyArc
+# ThemyArc 0.2.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
-## İlk deneme
+[Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
-1. Paketi aç ve [ThemyArc.html](ThemyArc.html) dosyasını tarayıcıda çalıştır. Sunucu veya kütüphane kurulumu gerekmiyor. GitHub kaynak kodu görünümünde dosyayı indirmek için **Download raw file** seçeneğini kullan.
-2. **3B model** sekmesinde **Oynat** düğmesine bas. Görünümü sürükle, 8 ile 4 bacak arasında geçiş yap. Alt bölümdeki zaman çizelgesinden bir bacak seç. Gövde sabitken ayakların izlediği yolları görürsün.
-3. **Video ölçümü** sekmesinde **Örneği yükle → Modele aktar** yolunu izle. İlk temas 10, ayrılma 28, yeni temas 40 ve hız 30 kare/sn olduğunda çevrim 1 saniye ve basış oranı %60 olur. Bu örnek sentetiktir. Yerel videolar cihazdan ayrılmaz.
-4. **Unity için JSON** düğmesi seçili düzeni, ölçüleri ve zamanlamayı kaydeder. **CSV indir** seçeneği bacak başına 401 konum, açı ve erişim durumu verir. CSV dosyaları motor komutu içermez.
-5. **Nitro** sekmesinde **İki süreyi karşılaştır** seçeneğine bas. Boşalma süresini ve ardından dolum süresini değiştir. Sayfanın sonunda 30°, 45° ve 60° kalkış açılarını karşılaştır.
+İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
 
-**Tek bacak** sekmesi bağımsız bir hesaplayıcıdır. Kendi ayarları ve 4 saniyelik örnek çevrimi vardır. **Araştırma** sekmesi bilimsel kaynakları ve deney sınırlarını açıklar.
+## İlk deney • Sekiz bacakla yürüyüş
+
+1. **3B model** sekmesinde **Oynat** düğmesine bas. Kamera için modeli sürükle. Zaman çizelgesindeki bir satıra tıklayarak o bacağı turuncu renkle izle.
+2. **İki grup** ve **Dalga** arasında geçiş yap. Aynı ölçülerde hangi ayakların birlikte bastığına bak. Zemindeki beyaz artı, varsayılan kütle merkezinin izdüşümüdür. Yeşil alan merkezi içerir. Turuncu renk sınırı veya dışarıda kalan merkezi gösterir.
+3. **Aynı ölçülerde iki yürüyüş** bölümünde **Dalga** altındaki kritik anı aç. Varsayılan %60 basışta merkezin alan dışında kaldığı bir anı göreceksin.
+4. **Tek tek kaldır** düğmesiyle Dalga yürüyüşünde basış oranını %87,5 yap. Her adımda bir bacak salınıma geçer, yedisi basar. Dört bacakta bu ayar %75 olur.
+5. **Destek CSV’si** iki yürüyüş için 200'er anı dışa aktarır. Üstteki **CSV indir** ise seçili yürüyüşte her bacak için 401 konum ve açı verir.
+
+| Sekiz bacak, merkez (0, 0) | En az temas | Merkez alan içinde | En düşük kenar marjı |
+| --- | ---: | ---: | ---: |
+| İki grup, %60 basış | 4 | 200/200 | 85,98 mm |
+| Dalga, %60 basış | 4 | 76/200 | −92,64 mm |
+| Dalga, %87,5 basış | 7 | 200/200 | 101,00 mm |
+
+Bu değerler başlangıç ölçülerindeki 200 örneğe aittir. İki düzende de en az dört ayak basarken temas noktalarının dağılımı değişir. Noktaların çevrelediği alan, dinamik dengeyi tek başına göstermez.
+
+## Nitro • Güç tavanı menzili nasıl değiştirir?
+
+**Nitro** sekmesinde **Güç sınırlıyken hangi salım daha uzağa ulaşır?** bölümüne in ve **Oynat** düğmesine bas. Başlangıçta her iki denemede 1 kg kütle, 1,8 J kullanılabilir enerji ve 45° açı var.
+
+- **10 W** sınırında 100 ms içinde en fazla 1 J aktarılır. İdeal menzil 20,39 cm olur. 400 ms içinde 1,8 J aktarılabilir ve menzil 36,70 cm’ye çıkar.
+- **18 W** sınırında iki süre de 1,8 J için yeterlidir. İki yörünge çakışır. Zaman çubuğu ile kalkış ve iniş anlarını karşılaştır.
+
+## Kayıt ve profil alışverişi
+
+- **Video ölçümü → Örneği yükle → Modele aktar** seçeneği, 30 kare/sn hız ve 10, 28, 40 numaralı kareler için 1 saniye çevrim ve %60 basış verir. Bu örnek sentetiktir. Yerel videolar cihazdan ayrılmaz. Kare hızı değişince videoda işaretlenen kareler temizlenir, elle yazılanlar korunur.
+- **Unity için JSON** ile kaydet. **JSON aç** ile dosyayı geri yükle veya [dört](examples/arc-4-wave.json) ve [sekiz](examples/arc-8-wave.json) bacaklı Dalga örneklerini dene. Eski profiller geçerlidir. Kamera, merkez konumu ve Nitro ayarları yürüyüş profiline dahil değildir.
+- **Tek bacak** sekmesi kendi ayarları ve 4 saniyelik çevrimi olan bağımsız bir hesaplayıcıdır. **Araştırma** sekmesinde kaynaklar ve deney sınırları bulunur.
 
 ## Unity 6
 
 Unity Hub ile [Unity](Unity) klasörünü proje olarak aç. Proje Built-in 3D için hazırlandı. Hedef sürüm 6000.0.65f1. Standart Unity modüllerini kullanır. İlk açılışta düzenleyici olağan ayar ve önbellek dosyalarını üretir.
 
 - **Tools → ThemyArc → Demo Sahnesi Oluştur** yeni sahnede kamera, ışık ve denetleyici oluşturur. **Play** düğmesine basıp **Game** görünümüne geç. Varsayılan Unity sahnesi dört bacakla, web arayüzü sekiz bacakla başlar.
-- **Tools → ThemyArc → JSON ile Demo Oluştur** menüsünden tarayıcıdan indirdiğin profili veya [sekiz bacaklı örneği](examples/arc-8.json) seç. Play'e bas. Diğer örnekler [examples](examples) klasöründe. Menü mevcut sahneyi kapatmadan önce kaydetme fırsatı verir. Oluşturulan sahneyi saklamak için ayrıca kaydet.
+- **Tools → ThemyArc → JSON ile Demo Oluştur** menüsünden tarayıcıdan indirdiğin profili veya [sekiz bacaklı Dalga örneğini](examples/arc-8-wave.json) seç. Play'e bas. Dört ve sekiz bacakta panelin altından yürüyüş düzenini değiştirebilirsin. Diğer örnekler [examples](examples) klasöründe. Menü mevcut sahneyi kapatmadan önce kaydetme fırsatı verir. Oluşturulan sahneyi saklamak için ayrıca kaydet.
 - **Tools → ThemyArc → Kinematiği Doğrula** varsayılan hareketi tarar. Sonucu Console penceresinde izle.
 - Basit yandan görünüş için boş bir sahnede boş bir GameObject oluştur. Üzerine ThemyArcLeg ekle. Scene görünümünde 2D ve Gizmos’u aç, nesneyi seçip F tuşuna bas ve yaklaştır. Inspector’da Phase değerini sürükle.
 
@@ -31,7 +54,7 @@ Unity Hub ile [Unity](Unity) klasörünü proje olarak aç. Proje Built-in 3D i�
 
 Bu sürüm sabit gövdeye göre ayak konumlarından eklem açılarını hesaplar. Gerçek zemin kuvvetini, kaymayı, gövde hareketini, dinamik dengeyi, çarpışmayı, ısıyı ve malzeme dayanımını çözmez. Destek alanı görünümü, düz zemindeki noktasal temasların dışbükey zarfını kullanır. Kütle merkezi varsayımsaldır. Özellikle iki bacaklı kipte taban alanı ve bilek denetimi ayrıca modellenmelidir. İnsan kullanımına yönelik bir protez veya dış iskelet yoktur.
 
-Nitro deneyi enerji ve güç karşılaştırmasıdır. 3B yürüyüşe kuvvet uygulamaz. İlk hedef, depolanan enerji ve salım süresinin etkisini ayrı ayrı anlamaktır.
+Nitro deneyi enerji ve güç karşılaştırmasıdır. 3B yürüyüşe kuvvet uygulamaz. Sabit güç sınırı ve ideal uçuş hesabı, kalkış mekanizmasını veya iniş yükünü modellemez.
 
 ## Kaynaklar ve doğrulama
 

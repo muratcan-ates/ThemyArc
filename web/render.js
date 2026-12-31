@@ -115,16 +115,37 @@ function createStage(canvas,back) {
    for(let i=4;i>=0;i--)shadow([0,0,0],(n>2?116:61)+i*9,(n>2?78:47)+i*6,'rgba(0,7,16,.11)');
    return true;
  }
- function draw(state,pose){
+ // İzdüşüm, 3B modelin kullandığı kamera ve milimetre ölçeğini paylaşır.
+ function footprint({boundary,inside},[cx,cz]){
+   const loop=boundary.map(([x,z])=>[x,0,z]);
+   const ink=inside?'#70e9cb':'#ffc06b';
+   if(loop.length>=3){
+     bg.beginPath();
+     loop.forEach((p,i)=>{
+       const [x,y]=proj(p);
+       if(i===0)bg.moveTo(x,y);else bg.lineTo(x,y);
+     });
+     bg.closePath();
+     bg.fillStyle=inside?'#28c8b625':'#ffad4626';
+     bg.fill();bg.lineWidth=1.6;bg.strokeStyle=ink;bg.stroke();
+   }else if(loop.length===2)line(loop,ink,1.6,[5,5]);
+   const [x,y]=proj([cx,0,cz]);
+   bg.beginPath();bg.arc(x,y,8,0,2*Math.PI);
+   bg.fillStyle='#102839';bg.fill();bg.strokeStyle=ink;bg.lineWidth=1.4;bg.stroke();
+   bg.beginPath();bg.moveTo(x-4,y);bg.lineTo(x+4,y);
+   bg.moveTo(x,y-4);bg.lineTo(x,y+4);bg.strokeStyle='white';bg.stroke();
+ }
+ function draw(state,pose,support,com){
   if(!setup(state))return;
   const {n,C,selected,tracks}=state;
+  if(support)footprint(support,com);
   body(n,C.height);
   for(let s of pose){
    const v=[-s.az,0,s.ax],ac=s.i===selected?gold:teal;
    const color=s.valid?s.down?teal:gold:'#ff605d';
    shadow(s.foot,14,14,s.down?'#051623c4':'#0716236b');
    if(tracks||s.i===selected){
-    const curve=[];for(let j=0;j<=44;j++)curve.push(TAmodel.leg(n,s.i,j/44,C).foot);
+    const curve=TAmodel.footPath(n,s.i,C);
     line(curve,s.i===selected?'#ffbf68':'#69b5bd85',s.i===selected?2:1.1);
    }
    if(n>=4){tube(s.mount,s.hip,9,7,metal,8);joint(s.mount,Y,10,ac)}

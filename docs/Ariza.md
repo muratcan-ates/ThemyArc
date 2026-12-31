@@ -1,4 +1,6 @@
-# Tek bacak kaybından sonra yürüyüş
+# Tek bacak kaybından sonra yürüyüş • v0.6 karşılaştırması
+
+Bu sayfa v0.6’daki adım sıralarını ve ARC-8 deneyini açıklar. v0.7 arayüzünde dört bacak seçince [ağırlık kaydırmalı ARC-4 yürüyüşü](UcAyak.md) açılır. Önceki ARC-4 deneyleri aşağıdaki komutla yeniden üretilebilir.
 
 **ARC-8**, denenen dört zeminde bir bacağı devre dışı kaldığında altı saniye boyunca ilerleyebildi. Yeni adım sırası gövdenin yataydan sapmasını azalttı. Aynı sürede kat edilen mesafe de azaldı. **ARC-4** aynı arıza zamanında üç sağlam bacakla dengeyi koruyamadı.
 
@@ -8,7 +10,7 @@
 2. **Arıza anı** ile ilk çevrimin %25’ine git. Sol 1 bağlantısındaki kırmızı çarpı kaybı gösterir. Zaman çubuğunda bir kare geri git. Aynı ayağın yükünün kayıptan hemen önceki değerini görürsün.
 3. **Geçiş sonu** ile üçüncü saniyeye git. **Ayakların yük durumu** şeridinde yeşil bölümler yük taşıyan ayakları, taralı bölüm kaybı gösterir. Şeritte konum seçebilir, ok tuşlarıyla kareler arasında gezinebilirsin.
 4. **İki yürüyüşü karşılaştır** düğmesi yalnız yeniden planlamayı değiştirir. Turuncu kesikli çizgi önceki koşudur. Yeni grafikte kırmızı dikey işaret arızayı, varsa turuncu dikey işaret geçişin sonunu gösterir. **En büyük eğilme** arıza sonrası tepeye gider.
-5. **3B modeli değiştir** ile dört bacak seçip aynı deneyi tekrarla. Hesap erken durursa durma nedeni ve son kare saklanır. Koşulardan biri erken durduğunda ölçüm farkları gösterilmez.
+5. **3B modeli değiştir → ARC-4 ile üç ayaklı yürüyüş** ile yeni plana geç. **Kaydırma etkisini karşılaştır** düğmesi yalnız yatay kaydırmayı değiştirir. Koşulardan biri erken durduğunda son kare ve durma nedeni saklanır, ölçüm farkları gösterilmez.
 
 ## Deney düzeni
 

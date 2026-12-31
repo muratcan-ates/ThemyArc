@@ -137,7 +137,7 @@ function createFaultView(api){
         item.textContent=rows[leg].name;
         plan.append(index?' → ':' · ',item);
       });
-      plan.append(' · Basış oranı %'+Math.round(100*recoveryDuty));
+      plan.append(' · Basış oranı %'+(100*recoveryDuty).toLocaleString('tr-TR',{maximumFractionDigits:3}));
     }else if(n===1)plan.textContent='Tek bacak kaybolduğunda destek kalmaz.';
     else if(n===2)plan.textContent='Kalan bacak önceki adım düzenini korur.';
     else plan.textContent='Sağlam bacaklar önceki adım düzenini korur.';

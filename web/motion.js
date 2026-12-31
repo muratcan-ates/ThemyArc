@@ -17,13 +17,13 @@ const TAmodel = (() => {
    return pathXY(n,i,x,up,C);
  }
  // Yatay adım ve kaldırma yüksekliği mm. Plan değişse de aynı bağlantı geometrisini kullan.
- function pathXY(n,i,x,up,C){
+ function pathXY(n,i,x,up,C,z=0){
    const row=Math.floor(i/2),side=i%2?1:-1;
    let mount=[0,C.height,n===1?0:32*side],hip=mount.slice(),foot=[x,up,mount[2]],dx=x,ax=1,az=0,yaw=0;
    if(n>=4){
      const r=n===4?1-2*row:1-2*row/3,theta=(n===4?38:57)*r*D;
      mount=[r*(n===4?46:75),C.height,36*side];
-     const u=104*Math.sin(theta)+x,v=side*104*Math.cos(theta),l=Math.hypot(u,v);
+     const u=104*Math.sin(theta)+x,v=side*104*Math.cos(theta)+z,l=Math.hypot(u,v);
      ax=u/l;az=v/l;dx=l-28;yaw=Math.atan2(u,side*v)-theta;
      hip=[mount[0]+ax*28,C.height,mount[2]+az*28];foot=[mount[0]+u,up,mount[2]+v];
    }

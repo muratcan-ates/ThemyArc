@@ -1,4 +1,4 @@
-# ThemyArc 0.6.0
+# ThemyArc 0.7.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
@@ -6,7 +6,25 @@
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
 
-## Bir bacak devre dışı kalırsa robot yürüyebilir mi?
+## ARC-4 tek bacağını kaybedince nasıl ilerliyor?
+
+İlk ekranda **ARC-4 ile üç ayaklı yürüyüş → Oynat** yolunu izle. Sol ön bacak birinci saniyede devre dışı kalır. Robot gövdesini sağlam ayaklara doğru kaydırır ve ayaklarını sırayla kaldırır. Sarı işaret gövdenin ağırlık merkezini, kırmızı çarpı arızalı bacağın bağlantısını gösterir.
+
+1. **Geçiş sonu** ile üç ayağın taşıdığı gövdeyi üstten incele. **İlk adım** ile ilk ayağın havada olduğu ana git. Destek üçgeni iki ayak arasındaki çizgiye dönüşür.
+2. **Geçişten sonraki yürüyüş** ayarını **3 çevrim** yap. Özet, geçişten sonraki net ilerlemeyi ve yük ölçümüyle doğrulanan adım sayısını gösterir.
+3. **Kaydırma etkisini karşılaştır** ile aynı adım planında yatay kaydırmayı kapat. Önceki koşu grafikte turuncu çizgiyle kalır.
+
+| Dört zemin × dört arızalı bacak seçimi, arıza 1. saniyede | Kaydırma açık | Kaydırma kapalı |
+| --- | ---: | ---: |
+| Üç çevrimi dokuz adımla tamamlayan koşu | 16/16 | 0/16 |
+| Geçişten sonraki 12 saniyede net ilerleme | 94,72–133,56 mm | Geçiş tamamlanamadı |
+| Arızadan itibaren en büyük eğilme | 14,09° | 45° durma sınırı |
+
+Sonuçlar tarayıcıdaki fizik modeli için geçerli. Kaydırmanın açık olduğu 16 koşunun 14’ünde en az bir eklem tork sınırına ulaştı. Motor hızı ve ivmesi sınırlanmadı. Gerçek robotta doğrulama gerekiyor.
+
+[Üç ayakla yürüyüş ve ölçüm yöntemi](docs/UcAyak.md) · [32 karşılaştırmalı koşu](examples/tripod-4.csv) · [Arıza zamanlaması](examples/tripod-timing.csv)
+
+## ARC-8 tek bacak kaybıyla yürüyebilir mi?
 
 İlk ekranda **Bacak arızasını dene → Oynat** yolunu izle. Başlangıçta sekiz bacaklı robotun sol ön ayağı birinci saniyede yük taşımayı bırakır. Kırmızı çarpı bağlantı yerini gösterir. **Arıza anı** ve **Geçiş sonu** ile kritik kareleri incele. **Ayakların yük durumu** şeridinde bir ana dokunarak hangi ayakların gövdeyi taşıdığını görebilirsin.
 
@@ -18,7 +36,7 @@
 | Koşu başına ortalama en büyük eğilme | 12,30° | 1,46° |
 | Ortalama ilerleme | 141,59 mm | 89,80 mm |
 
-Yeni sıra her karşılaştırmada gövdenin eğilmesini azalttı. Robot aynı sürede daha kısa yol aldı. **ARC-4** ise tek bacak kaybından sonra iki adım düzeninde de 45° sınırına ulaştı. Bu sonuçlar belirli bir arıza anı ve başlangıç profilleri için simülasyon ölçümleridir.
+Yeni sıra her karşılaştırmada gövdenin eğilmesini azalttı. Robot aynı sürede daha kısa yol aldı. Bu deneyde **ARC-4** için v0.6’daki iki adım düzeni korunuyor. İkisi de 45° sınırına ulaştı. v0.7’deki üç ayak deneyinin sonuçları yukarıda.
 
 [96 koşunun sonuçları](examples/fault-matrix.csv) · [Arıza modeli ve ölçüm yöntemi](docs/Ariza.md) · [Deneyleri yeniden çalıştır](tools/fault_compare.js)
 

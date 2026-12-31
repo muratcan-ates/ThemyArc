@@ -299,10 +299,28 @@ function createStage(canvas,back) {
    }
    ctx.putImageData(image,0,0);
  }
- // Yuva gövdenin arkasında kalsa bile işaretin izdüşümü ve piksel boyu sabit.
- function lostMount(mount){
-   const p=plus(mount,eye,800-dot(minus(mount,center),eye));
+ // Görüş düzleminde sabit piksel boyu. İşaretler gövdenin arkasında kaybolmaz.
+ function marker(point,com,origin){
+   let p=plus(point,eye,800-dot(minus(point,center),eye));
+   if(origin){
+     // Yandan tam çakışmada merkez sabit kalır. Yuvayı kısa bir çizgiyle belirt.
+     const d=minus(point,origin),x=dot(d,side)*K,y=dot(d,up)*K;
+     const r=Math.hypot(x,y);
+     if(r<24){
+       const axis=r<.5?up:plus(side.map(v=>v*x/r),up,y/r);
+       const end=plus(p,axis,(24-r)/K);
+       tube(plus(p,eye,-5),plus(end,eye,-5),1.4/K,1.4/K,'#ff8991',6);
+       p=end;
+     }
+   }
    const at=(x,y)=>plus(plus(p,side,x/K),up,y/K);
+   if(com){
+     tube(plus(p,eye,-3),plus(p,eye,-2),10/K,10/K,dark,24);
+     tube(plus(p,eye,-2),plus(p,eye,-1),8.3/K,8.3/K,'#ffc457',24);
+     quad(at(-5,-1.3),at(5,-1.3),at(5,1.3),at(-5,1.3),dark);
+     quad(at(-1.3,-5),at(1.3,-5),at(1.3,5),at(-1.3,5),dark);
+     return;
+   }
    tube(plus(p,eye,-3),plus(p,eye,-2),11/K,11/K,'#57172a',24);
    tube(plus(p,eye,-2),plus(p,eye,-1),9.5/K,9.5/K,'#ff3845',24);
    for(const d of [-1,1]){
@@ -318,9 +336,11 @@ function createStage(canvas,back) {
   body(n,C.height,!state.dynamic);
   if(rot)orientMesh(0,[0,C.height,0],rot);
   else tiltMesh(0,[0,C.height],bodyUp);
+  const comPoint=state.dynamic?.showCenter?[0,C.height,0]:null;
+  if(comPoint)marker(comPoint,true);
   for(let s of pose){
    if(s.load?.disabled||s.disabled){
-    lostMount(s.mount);
+    marker(s.mount,false,comPoint);
     continue;
    }
    const v=rot?rot.world([-s.az,0,s.ax]):[-s.az*bodyUp[1],s.az*bodyUp[0],s.ax],ac=s.i===selected?gold:teal;

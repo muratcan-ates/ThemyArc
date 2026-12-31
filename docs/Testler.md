@@ -1,4 +1,4 @@
-# ThemyArc 0.6.0 • Doğrulama notları
+# ThemyArc 0.7.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
@@ -17,7 +17,12 @@
 | Fizik • Engebe | 15 senaryo ve 4.599 kayıtlı an | Bağımsız ayak konumları, üç eksende kuvvet, iki eksende gövde momenti, kayma ve erken duruş geçti |
 | Adım sırası | 120 plan, 204.680 hedef ve hız örneği | Geçişte konum ve hız sürekliliği, sağlam ayakların sırası ve son çevrimde tek tek kalkış geçti |
 | Fizik • Arıza | 13 senaryo, 5.201 kayıtlı an | Olay zamanı, kayıp ayağın sıfır yükü, üç eksende kuvvet toplamları, gövde momentleri ve erken duruş geçti |
-| Dört zeminde tek bacak kaybı | [96 koşu](../examples/fault-matrix.csv) | Aynı ortamda iki üretim birebir eşleşti. ARC-8 iki sırayla da 32’şer koşuyu tamamladı. ARC-4 tüm koşularda erken durdu |
+| Tek bacak kaybı • v0.6 | [96 koşu](../examples/fault-matrix.csv) | ARC-8 iki sırayla da 32’şer koşuyu tamamladı. Önceki ARC-4 planları erken durdu |
+| Üç ayaklı adım planı | 320 plan, 80.640 hedef | İki yürüyüş düzeni, dört bacak seçimi, üç eksende hız, geçiş ve salınım sırası geçti |
+| ARC-4 • Fizik | [Yük ve konum denetimleri](../tests/tripod-dynamics.test.js) | Arızalı ayakta sıfır yük, temas kuvvetleri, destek payı, kayma yönleri, üç çevrim ve arıza zamanlaması geçti |
+| ARC-4 • Dört zemin | [32 koşu](../examples/tripod-4.csv) | Kaydırma açıkken 16 koşuda da üç çevrim ve dokuz adım tamamlandı. Kapalıyken 16 koşu 45° sınırında durdu |
+| ARC-4 • Arıza zamanı | [17 zaman × 4 bacak](../examples/tripod-timing.csv) | 68 koşuda da dokuz adım doğrulandı. Altı geçişte tüm ayaklar kısa süreliğine yüksüz kaldı. Geçişten sonra en az iki ayak yükte kaldı |
+| ARC-4 • Tarayıcı | Dalgalı zeminde tek ve üç çevrim, kaydırma karşılaştırması | İki ve üç temasın çizimi, arızalı bağlantı, merkez izi, erken durma, adım sayısı ve CSV doğrulandı |
 | Fizik • Arayüz | 320 / 390 / 510 / 600 / 785 / 820 / 990 / 1320 piksel, çevrimdışı Chromium | İki Nitro aktarımı, altı kipte CSV ve referans, ayak seçimi, yakınlaştırma, Worker ve WebGL kapalıyken yedek hesap ve çizim geçti |
 | Destek alanı | 9 senaryo, kritik faz seçimi ve iki desenin CSV dökümü | 200’er örnekte temas ve alan sayıları doğrulandı |
 | Nitro | 1.350 ideal uçuş ve sınır durumları | Enerji, uçuş süresi, yörünge, açı, sıfırlama ve güç tavanı geçti |
@@ -47,6 +52,10 @@ node tests/ground.test.js
 node tests/rough.test.js
 node tests/recovery.test.js
 node tests/fault.test.js
+node tests/tripod.test.js
+node tests/tripod-dynamics.test.js
+node tools/tripod_compare.js > karsilastirma.csv
+node tools/tripod_compare.js --timing > zamanlama.csv
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
@@ -127,7 +136,15 @@ Engebe sütunlarına ek olarak şu değerler kaydedilir.
 - `fault_stage` arıza öncesi için `before`, geçiş için `transition`, yeni yürüyüş için `replanned`, eski sıra korunuyorsa arızadan sonra `unchanged` olur.
 - `leg_1_disabled` ilk bacağın devre dışı kaldığı kareden itibaren 1 olur. O ayağın kuvvet ve torku sıfırdır. Zemin yüksekliği, ayak düzeltmesi ve ayak koordinatları boş kalır.
 
-[Arıza sonuçlarını yeniden üretme ve yorumlama](Ariza.md)
+ARC-4 sütunları
+
+- `shift_enabled` yatay ağırlık kaydırmayı, `cycles` planlanan tam çevrim sayısını gösterir. Yeniden planlama kapalıysa kaydırma da kapalıdır.
+- `shift_target_x_m` ve `shift_target_z_m` planlanan ortak kaydırmanın gövde yönündeki değerleridir. Gerçek gövde konumu `x_m` ve `z_m` sütunlarındadır.
+- `support_margin_m` arıza sonrası üç yüklü ayağın destek üçgeni için işaretli uzaklıktır. Pay tanımsızsa hücre boş kalır.
+- `stride_mm`, `swing_lift_mm`, `swing_duration_s` ve `crouch_mm` yeni plandaki adım boyu, kaldırma, salınım süresi ve gövde alçalma hedefidir.
+- `leg_1_trim_m` ilk ayağın kısa süreli temas düzeltmesidir. Arazi düzeltmesi `leg_1_adjustment_m` ayrı verilir. Arızalı ayakta bu iki hücre boştur.
+
+[Üç ayak deneyinin toplu sonuçları](UcAyak.md) · [Önceki arıza deneyini yeniden üretme](Ariza.md)
 
 ### Eğim ve itiş sütunları
 

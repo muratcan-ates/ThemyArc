@@ -96,7 +96,12 @@
 #ph-fault-options .ph-labelling{margin-top:6px}
 #ph-fault-view[aria-busy=true]{opacity:.5}
 #ph-break{color:#963322;border-color:#dba094}
-#faultNow{margin-inline-start:6px}
+#tripodNow,#roughNow{margin-inline-end:10px}
+#tripodNow{font-weight:750}
+#ph-tripod{border-top:1px solid #e8cbaf;padding-top:4px;margin-top:8px}
+#ph-tripod .ph-link{display:block}
+#ph-tripod input{flex:none}
+#ph-shift-result{margin-block:6px;color:#294659}
 @media(max-width:865px) and (min-width:791px), (max-width:560px){.ph-mode .choice{display:grid;grid-template-columns:repeat(3,1fr)}.ph-mode .choice button{grid-column:span 1;padding:6px 3px;white-space:normal}}
 </style>
 <div class="t-row t-head"><div><h1>Hareket ve zemin kuvvetleri</h1><p>Engebede ayakları izle, bir bacağı devre dışı bırak veya sıçrama yüklerini ölç.</p></div>
@@ -131,12 +136,14 @@
 <button class="t-btn" id="ph-deviation" hidden>En büyük sapma</button>
 <button class="t-btn" id="ph-break" hidden>Arıza anı</button>
 <button class="t-btn" id="ph-steady" hidden>Geçiş sonu</button>
+<button class="t-btn" id="ph-swing" hidden>İlk adım</button>
 <button class="t-btn" id="ph-most-tilt" hidden>En büyük eğilme</button>
 <button class="t-btn" id="ph-thrust" hidden>İtiş başlangıcı</button>
 <button class="t-btn" id="ph-takeoff" hidden>Kalkış</button>
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+<section id="ph-shift-view" class="t-card" hidden></section>
 <section class="t-card" id="ph-rough-view" hidden>
 <div class="t-row"><h2>Ayak yüksekliği ayarı</h2><span class="t-small" id="ph-foot-time"></span></div>
 <p class="t-small">Her çubuk o ayağın normal adımına eklenen düzeltmeyi gösterir. Artı yukarı, eksi aşağı demek. Bir ayak seçerek grafikte izle.</p>
@@ -157,6 +164,13 @@
 <label class="ph-balance-check"><input type="checkbox" id="ph-recover" checked>Adımları yeniden planla</label>
 <p class="t-small" id="ph-recovery-note"></p>
 <button type="button" class="ph-link" id="ph-compare-recovery">İki yürüyüşü karşılaştır</button>
+<div id="ph-tripod" hidden>
+<label class="ph-balance-check"><input type="checkbox" id="ph-shift" checked>Ağırlık merkezini kaydır</label>
+<p class="t-small" id="ph-shift-note">Gövde, kalkacak ayağın yükünü diğer iki ayağa aktaracak şekilde hareket eder.</p>
+<button type="button" class="ph-link" id="ph-compare-shift">Kaydırma etkisini karşılaştır</button>
+<label class="ph-labelling" for="ph-cycles">Geçişten sonraki yürüyüş</label>
+<select class="t-select" id="ph-cycles"><option value="1">1 çevrim</option><option value="2">2 çevrim</option><option value="3">3 çevrim</option></select>
+</div>
 </div>
 <div id="ph-grade" class="ph-extra" hidden><div id="ph-slope-controls"></div>
 <div id="ph-terrain-options" hidden>
@@ -182,6 +196,7 @@
 <section class="t-card ph-results"><div class="t-row"><h2 id="ph-summary-title">Deney özeti</h2><div class="t-actions"><button class="t-btn" id="ph-pin">Referans al</button><button class="t-btn" id="ph-clear" hidden>Kaldır</button></div></div>
 <p class="t-small" id="ph-saved">Bu sonucu referans alıp tek bir ayarı değiştirerek etkisini görebilirsin.</p>
 <dl class="ph-metrics" id="ph-metrics"></dl>
+<p class="t-small" id="ph-shift-result" hidden></p>
 <p class="t-note" id="ph-gain" hidden></p>
 <div id="ph-energy-view" hidden>
 <div class="t-row"><h2>İtiş enerjisi nereye gitti?</h2><strong id="ph-budget-total"></strong></div>
@@ -203,9 +218,11 @@
 <p class="t-small">Her ayak için dikey kuvveti ve en yüksek mutlak eklem torkunu gösteriyoruz. Çubuk, bu torkun ayarlanan sınıra oranıdır. Okların ölçeği her deneyde yeniden ayarlanır.</p>
 </section>
 <details class="t-card ph-details"><summary>Model nasıl çalışıyor ve nerede sınırlı?</summary>
+<p><b>Üç ayaklı yürüyüş.</b> ARC-4’te arızadan sonra gövde alçalır. Adım sırasına göre sağlam ayakların ileri ve yanal hedefleri değişir. Zeminin tepkisi gövdeyi ve onunla birlikte ağırlık merkezini hareket ettirir. Sarı işaret gövdenin merkezidir. Üç ayak yük taşırken yeşil üçgen desteği gösterir. İki ayakla destek bir çizgiye iner. Tek bir karedeki kenar payı yürüyüşün süreceğini garanti etmez. Karşılaştırmada adım ve alçalma korunur, yalnız yatay kaydırma değişir.</p>
 <p>Gövde ileri ve yukarı hareket eder. Bacak konumlarını ters kinematik belirler. Eklemlerin kendi kütlesi hesaba katılmaz. Eğim deneyinde gövde öne ve arkaya dönebilir.</p>
 <p><b>Engebe.</b> Her ayak planlanan adımın altındaki yüksekliği ayrı okur. Gövde yana da hareket eder ve sağa veya sola yatabilir. İleri yön sabittir. Dengeleyici, ayağın taşıdığı yükü değiştirerek gövdeyi yatay tutmaya çalışır. Gösterge merkezdeyken gövde yataydır. Nokta yukarı çıktığında burun yükselir, sağa gittiğinde sağ taraf alçalır. Yanal konum sağa doğru pozitiftir.</p>
-<p><b>Arıza.</b> Kırmızı çarpı, yük taşımayı bırakan bacağın gövde bağlantısını gösterir. Ayak o andan itibaren kuvvet ve tork üretmez. Sürüklenme ve eklem kilitlenmesi modellenmez. Yeni plan kalan ayakları yarım çevrimde sıraya sokar. Ardından bir çevrim daha izlenir. Eski sırayı koruduğunda da süre aynıdır. En büyük eğilme, geçiş dahil arıza sonrasındaki tepedir. Kuvvet ve tork düğmeleri deneyin tümünü tarar.</p>
+<p><b>Arıza.</b> Kırmızı çarpı, yük taşımayı bırakan bacağın gövde bağlantısını gösterir. Ayak o andan itibaren kuvvet ve tork üretmez. Sürüklenme ve eklem kilitlenmesi modellenmez. Yeni plan kalan ayakları yarım çevrimde sıraya sokar. Ardından ARC-4 için seçtiğin 1–3 çevrim, diğer modellerde bir çevrim daha izlenir. Eski sırayı koruduğunda da süre aynıdır. En büyük eğilme, geçiş dahil arıza sonrasındaki tepedir. Kuvvet ve tork düğmeleri deneyin tümünü tarar.</p>
+<p><b>Üç ayakla yürüyüş.</b> ARC-4 gövdesinin merkezi ağırlık merkezi kabul edilir. Ayak hedefleri öne ve yana kayar, gövde temas kuvvetleriyle hareket eder. Bir adım sayılması için yük taşıyan ayak zeminden en az 1 mm ayrılmalı ve sıradaki adım başlamadan yeniden yük almalıdır. Kısa salınımlar ve arıza tepkisi motor hız sınırı olmadan hesaplanır.</p>
 <p><b>Yürüyüş ve eğim.</b> Ayaklar programlanan yolu izler. Zemine gömülme ve ayak hızı tepki kuvvetini belirler. Eğimde sapma, gövde açısı ile zemin açısının farkıdır. Dengeleme ayakların taşıdığı yükü değiştirir. Yandan görünümde bu dönüşü izleyebilirsin.</p>
 <p><b>Bacak itişi.</b> Deney sıkışmış bacaklarla başlar. Ayaklar yerde sabit kalırken gövde yükselir. Enerjinin bir kısmı bu yükselmeye gider. Tork, sürtünme ve erişim sınırları kalkış hızını ve açısını etkiler. Menzil havadaki yatay mesafedir.</p>
 <p><b>İdeal kalkış.</b> Verilen enerjinin tamamı kalkış anındaki hareket enerjisidir. Her iki sıçramada da hava direnci yoktur. İnişte ayaklar birlikte basar ve bacaklar düşey yönde sıkışır.</p>

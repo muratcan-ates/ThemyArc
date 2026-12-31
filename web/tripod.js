@@ -1,0 +1,142 @@
+// Üç ayakla yürüyüş. +X ileri, +Z sağ. Ayak konumları mm, süre s.
+// Gövdenin konumu ve açısı burada atanmaz. Onları temas kuvvetleri belirler.
+const TAtripod=(()=>{
+  'use strict';
+  const node=typeof module!=='undefined'&&module.exports;
+  const model=node?require('./motion.js'):TAmodel;
+  const walk=node?require('./walk.js'):TAwalk;
+  const clip=u=>Math.max(0,Math.min(1,u));
+  const smooth=u=>u*u*(3-2*u);
+  const slope=u=>6*u*(1-u);
+
+  // Konum ve hız iki uçta da verilidir. Süre dolduğunda hedefe tutun.
+  function join(a,v,b,w,t,h){
+    const u=clip(t/h), r=1-u;
+    return [a+smooth(u)*(b-a)+h*u*r*(r*v-u*w),
+      slope(u)*(b-a)/h+r*(1-3*u)*v+u*(3*u-2)*w];
+  }
+
+  function create(C,{failedLeg:k,faultAt=.25,shift=true}){
+    // Çaprazdaki, aynı sıradaki ve aynı taraftaki ayak.
+    const order=[k^3,k^1,k^2], sx=k<2?1:-1, sz=k%2?1:-1;
+    const P=C.period, transition=.5, T=P*transition;
+    const swing=Math.min(.065,P/8), duty=1-swing/P, stride=Math.min(C.travel,40);
+    const lift=Math.min(C.lift,9), crouch=10, omega=2*Math.PI/P;
+    const biasX=shift?sx*35:0,biasZ=shift?sz*32:0;
+    const init=Array.from({length:4},(_,i)=>{
+      const q=model.pathAt(4,i,faultAt,C), v=walk.footVelocity(q,C);
+      const x=q.foot[0]-model.pathXY(4,i,0,0,C).foot[0];
+      return {x,y:q.foot[1],vx:1000*v.x,vy:1000*v.y,down:q.down};
+    });
+
+    // Arıza anında alçalan köşe daha hızlı destek ister. Diğer yönde
+    // eğilme varsa yük taşıyan ayağı birden yere itme.
+    let move,land;
+    function start(pitch,roll,vx=0,vz=0){
+      const rise=sx*Math.sin(pitch)-sz*Math.cos(pitch)*Math.sin(roll);
+      // Kayıp köşeye doğru hız (m/s). Gövde o yöne hızla gidiyorsa
+      // eğim tek başına yanıltıcıdır. Yük aktarımını daha erken bitir.
+      const toward=(sx*vx+sz*vz)*Math.SQRT1_2;
+      const urgency=smooth(clip((toward-.08)/.02));
+      const gentle=rise>.1 ? .35 : 0;
+      move=Math.min(T*.65,(1-urgency)*(gentle||.027)+urgency*.020);
+      land=Math.min(T,(1-urgency)*(gentle||.024)+urgency*.024);
+    }
+    start(0,0);
+
+    // Ayaklar gövdeye göre ötelenir. Basan uçlar zeminde kaldığında
+    // gövde ters yönde hareket eder. Her salınımdan önce yükü öbür
+    // iki ayağa yaklaştır. Sinüs türevleri de temas hesabına girer.
+    function sway(t){
+      if(!shift)return {x:0,z:0,vx:0,vz:0};
+      const a=omega*(t-swing/2),b=a-2*Math.PI/3,c=a-4*Math.PI/3;
+      const ca=Math.cos(a),sa=Math.sin(a);
+      return {x:10*sx*(Math.cos(b)-ca),z:10*sz*(Math.cos(c)-ca),
+        vx:10*sx*omega*(sa-Math.sin(b)),vz:10*sz*omega*(sa-Math.sin(c))};
+    }
+    const first=sway(0);
+    function offset(t){
+      if(t>=T){
+        const w=sway(t-T);
+        w.x+=biasX;w.z+=biasZ;
+        return w;
+      }
+      const g=clip(t/move);
+      const [x,vx]=join(0,0,first.x,first.vx,t,T);
+      const [z,vz]=join(0,0,first.z,first.vz,t,T);
+      return {x:x+biasX*smooth(g),z:z+biasZ*smooth(g),
+        vx:vx+biasX*slope(g)/move,vz:vz+biasZ*slope(g)/move};
+    }
+
+    function path(i,phase,shared){
+      const disabled=i===k&&phase>=faultAt;
+      if(disabled||phase<faultAt){
+        const q=model.pathAt(4,i,phase,C);
+        return {q,v:disabled?{x:0,y:0,z:0}:walk.footVelocity(q,C),disabled};
+      }
+      const t=(phase-faultAt)*P,j=order.indexOf(i),w=shared||offset(t);
+      let x,y,vx,vy,p,down;
+      if(phase<faultAt+transition){
+        const a=init[i],g=clip(t/move);
+        const end=stride*(j/3-.5+swing/(2*P));
+        [x,vx]=join(a.x,a.vx,end,-stride/P,t,T);
+        [y,vy]=join(a.y,a.vy,0,0,t,land);
+        y+=crouch*smooth(g);vx+=w.vx;vy+=crouch*slope(g)/move;
+        down=a.down||t>=land;
+        p=down?0:duty;
+      }else{
+        const local=(t-T)/P-j/3;
+        let r=(local-Math.floor(local))*P;
+        if(P-r<=8*Number.EPSILON*P)r=0;
+        if(Math.abs(r-swing)<=8*Number.EPSILON*P)r=swing;
+        const u=clip(r/swing);
+        // Ayak yerden uzaklaşmadan hızlı yatay hareketi başlatma.
+        const gate=.24,h=clip((u-gate)/(1-2*gate));
+        x=stride*(smooth(h)-(r-swing/2)/P-.5);
+        vx=stride*(slope(h)/((1-2*gate)*swing)-1/P)+w.vx;
+        y=crouch+lift*Math.sin(Math.PI*u)**2;
+        vy=u===1?0:lift*Math.PI*Math.sin(2*Math.PI*u)/swing;
+        down=r>=swing;
+        p=down?(r-swing)/P:duty+r/P;
+      }
+      const q=model.pathXY(4,i,x+w.x,y,C,w.z);
+      q.p=p;q.down=down;
+      return {q,v:{x:vx*.001,y:vy*.001,z:w.vz*.001},disabled:false};
+    }
+    return {start,offset,path,transition,duty,order,stride,lift,swing,crouch};
+  }
+  // Sayım için yalnız komut yeterli değil. Yüklenmiş ayağın yerden en az
+  // 1 mm ayrıldığını ve sıradaki salınımdan önce yeniden yük aldığını doğrula.
+  function measure(frames,order,start,period,cycles,pose){
+    const results=[];
+    let cursor=0;
+    for(let cycle=0;cycle<cycles;cycle++){
+      const a=start+cycle*period,b=a+period;
+      const tol=period*1e-10;
+      if(frames.at(-1).t<b-tol)break;
+      while(cursor<frames.length&&frames[cursor].t<a-tol)cursor++;
+      const entry=frames[cursor];
+      const steps=[];
+      for(let j=0;j<3;j++){
+        const i=order[j],end=a+(j+1)*period/3;
+        // Kalkış iki kayıt arasındaysa son basış bir önceki karede kalır.
+        let loaded=cursor>0&&frames[cursor-1].legs[i].fy>0,clear=false,landed=false;
+        while(cursor<frames.length&&frames[cursor].t<end-tol){
+          const f=frames[cursor++],leg=f.legs[i];
+          if(leg.fy>0){
+            if(clear)landed=true;
+            loaded=true;
+          }else if(loaded&&!clear&&!leg.step.down){
+            clear=pose(f)[i].foot[1]-1000*leg.ground>=1;
+          }
+        }
+        if(landed)steps.push(i);
+      }
+      const last=frames[cursor]??frames.at(-1);
+      results.push({distance:last.x-entry.x,steps});
+    }
+    return results;
+  }
+  return {create,measure};
+})();
+if(typeof module!=='undefined')module.exports=TAtripod;

@@ -78,6 +78,68 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def tripod_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#tripodNow')
+    ready()
+    assert page.is_checked('#ph-shift') and page.is_visible('#ph-compare-shift')
+    assert '3 adım doğrulandı' in text('#ph-shift-result')
+    assert '38,48 mm' in text('#ph-shift-result')
+    assert page.locator('.sv-contact.lost').count() == 0
+    origin = page.get_attribute('.sv-center', 'transform')
+    click('#ph-steady')
+    assert float(page.input_value('#ph-time')) == 3
+    assert page.get_attribute('.sv-center', 'transform') != origin
+    assert page.locator('.sv-contact.lost').count() == 1
+    assert page.locator('.sv-contact.loaded').count() == 3
+    assert text('.sv-margin').startswith('+') and 'içinde' in text('.sv-status')
+    assert page.get_attribute('.sv-support','d').endswith('Z')
+    click('#ph-swing')
+    assert page.locator('.sv-contact.loaded').count() == 2
+    assert text('.sv-margin') == '—' and 'İki temas' in text('.sv-info')
+    assert not page.get_attribute('.sv-support','d').endswith('Z')
+    if not fallback:
+        widths()
+        rows = download()
+        assert float(rows[-1]['time_s']) == 7
+        assert any(float(r['leg_2_trim_m']) != 0 or float(r['leg_4_trim_m']) != 0 for r in rows)
+        for r in rows:
+            t = float(r['time_s'])
+            assert r['shift_enabled'] == r['cycles'] == '1'
+            assert float(r['swing_duration_s']) == .065 and float(r['stride_mm']) == 40
+            assert bool(r['support_margin_m']) == (t >= 1 and int(r['contacts']) == 3)
+            if t >= 1:
+                assert r['leg_1_disabled'] == '1' and not r['leg_1_trim_m']
+            if t >= 3:
+                assert float(r['shift_target_x_m']) < 0 < float(r['shift_target_z_m'])
+        click('#ph-compare-shift')
+        ready()
+        assert not page.is_checked('#ph-shift') and page.is_disabled('#ph-swing')
+        assert 'Geçiş tamamlanamadı' in text('#ph-shift-result')
+        assert 'Ağırlık kaydırma' in text('#ph-gain') and 'erken durdu' in text('#ph-gain')
+        assert all(float(r['shift_target_x_m']) == float(r['shift_target_z_m']) == 0 for r in download())
+        page.select_option('#ph-cycles','3')
+        click('#ph-shift')
+        ready()
+        assert '9 adım doğrulandı' in text('#ph-shift-result')
+        assert float(download()[-1]['time_s']) == 15
+        page.select_option('#ph-failed-leg','1')
+        change('ph-fault-at',45)
+        ready()
+        assert '9 adım doğrulandı' in text('#ph-shift-result')
+        late = download()
+        last = late[-1]
+        assert last['failed_leg'] == '2' and float(last['time_s']) == 15.8
+        assert last['leg_2_disabled'] == '1' and last['early_stop'] == '0'
+        for r in late:
+            if float(r['time_s']) >= 1.8:
+                assert all(float(r['leg_2_'+key]) == 0 for key in ('fx_n','fy_n','fz_n','peak_nm'))
+        click('#ph-reset')
+        ready()
+    click('#ph-model')
+    click('[data-count="8"]')
+
+
 def fault_case(page, ready, change, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#faultNow')
@@ -216,6 +278,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    tripod_case(page, ready, change, download, widths, fallback)
     fault_case(page, ready, change, download, widths, fallback)
     terrain_case(page, ready, change, download, widths, fallback)
     click('#walkNow')

@@ -1,4 +1,4 @@
-# ThemyArc 0.3.0
+# ThemyArc 0.4.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
@@ -6,14 +6,40 @@
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
 
-## Fizik • Yürüyüşten inişe
+## İlk deney • Eğimde denge
+
+**Fizik → Eğim → Dengelemeyi karşılaştır** yolunu izle. Başlangıçta dengeleme açıktır. Düğme bu sonucu referans alır ve dengelemeyi kapatır. **En büyük sapma** düğmesi, gövdenin zeminle paralelliğini en çok kaybettiği anı gösterir. Zaman grafiğinde iki koşuyu birlikte görebilirsin.
+
+| Sekiz bacak, 6° yokuş, 4 saniye | Dengeleme kapalı | Dengeleme açık |
+| --- | ---: | ---: |
+| En büyük açı sapması | 0,246° | 0,079° |
+| Yatay ilerleme | 94,87 mm | 94,94 mm |
+| En yüksek dikey kuvvet | 13,42 N | 13,47 N |
+
+Bu koşuda en büyük sapma %67,9 azalırken ilerleme yalnızca 0,07 mm değişti. Eğim kaydırıcısını sola çekerek yokuş aşağı yürümeyi dene. Tek veya iki bacağı seçersen açısal sapma 45° sınırına ulaşınca deney durabilir.
+
+## İkinci deney • Bacak itişi
+
+**Fizik → Bacak itişi → Sıfırla** ile sekiz bacaklı başlangıç profilinde 30 mm sıkışma, 1 J iş bütçesi ve 45° hedef açısı kullan. **Oynat** düğmesine bas. Grafikte **İtiş ve ilk temasa yakınlaş** seçeneği, bacakların açılmasını ve ilk teması daha ayrıntılı gösterir.
+
+| An | Süre | Yatay konum |
+| --- | ---: | ---: |
+| İtiş başlangıcı | 0 ms | 0 cm |
+| Kalkış | 71,42 ms | 3,00 cm |
+| İlk temas | 242,69 ms | 17,39 cm |
+
+Gövdeyi yükseltmek için 0,2943 J harcanır. Kalkışta kalan 0,7057 J ile gövde havada **14,39 cm** ilerler. İtiş sırasında aldığı 3 cm bu mesafeye eklenince ilk temas konumu bulunur. **İdeal kalkış** aynı 1 J değerinin tamamını hareket enerjisi olarak kullanır ve **20,39 cm** uçuş mesafesi verir.
+
+**Referans al** düğmesine basıp sürtünme katsayısını 0,10 yap. İtiş yönü dikleşir, kalkış açısı 81,89° ve uçuş mesafesi 4,02 cm olur. Ardından **Düşük tork sınırı** koşulunu dene. Kalkış gerçekleşmediğinde uygulama gerekçesini gösterir.
+
+## Yürüyüş ve ideal kalkış
 
 **3B model** sekmesinde bacak sayısını ve yürüyüşü seç. **Fizik** sekmesi bu geometrinin ve zamanlamanın gövde hareketine etkisini hesaplar. İlk deneme için sekiz bacaklı başlangıç ayarlarını kullan.
 
 1. **Fizik → Yürüyüş → Oynat** yolunu izle. Varsayılan 1 kg kütlede bir çevrim 4 saniye sürer ve gövde 108,15 mm ilerler. Yeşil oklar zemin kuvvetini gösterir. Kırmızı ayak bir eklemde tork sınırına ulaşıldığını belirtir.
 2. **Referans al** düğmesine basıp **Sürtünmesiz** koşulunu seç. Yatay kuvvet ve ilerleme sıfıra iner. Grafikte önceki sonuç turuncu kesikli çizgidir. Aynı koşulda yalnız tek değeri değiştirmek için kaydırıcıyı kullan.
-3. **Başlangıç** koşuluna dön ve **Sıçrama ve iniş** kipine geç. 1 J ve 45° ile ilk temas 203,9 ms’de, en yüksek dikey kuvvet 209,4 ms’de görülür. Grafiğin altındaki **İlk temas** ve **En yüksek kuvvet** düğmeleri seni bu iki ana götürür.
-4. **Nitro** sekmesinde gücü veya açıyı değiştirip **İnişi simüle et** düğmesine bas. Kısa salımın net enerjisi, kütlesi ve açısı fizik deneyine geçer. Zemin, yer çekimi ve tork sınırı fizik sekmesindeki değerlerde kalır.
+3. **Başlangıç** koşuluna dön ve **İdeal kalkış** kipine geç. 1 J ve 45° ile ilk temas 203,9 ms’de, en yüksek dikey kuvvet 209,4 ms’de görülür. **İlk temas** ve **En yüksek kuvvet** düğmeleri seni bu iki ana götürür.
+4. **Nitro** sekmesinde gücü veya açıyı değiştirip **İnişi simüle et** ya da **Bacak itişini dene** düğmesine bas. Kısa salımın enerjisi, kütlesi ve açısı seçtiğin deneye geçer. Zemin, yer çekimi ve tork sınırı fizik sekmesindeki değerlerde kalır.
 5. **Fizik CSV’si** seçeneğiyle zaman, gövde konumu, hız, toplam kuvvet ve her bacağın yükünü kaydet. Geçersiz konumda ya da desteğin aşırı sıkıştığı bir yürüyüşte hesap gerekçesiyle durur.
 
 [Hesapların açıklaması, varsayımlar ve örnek ölçümler](docs/Fizik.md) · [Doğrulama komutları](docs/Testler.md)
@@ -65,9 +91,9 @@ Unity Hub ile [Unity](Unity) klasörünü proje olarak aç. Proje Built-in 3D i�
 
 ## Modelin sınırı
 
-**3B model** gövdeyi sabit tutar ve erişim ile destek alanını inceler. **Fizik** tek kütlenin ileri ve yukarı hareketini hesaplar. Bacakların kendi kütlesi, gövde dönüşü, yana kayma, devrilme, gerçek motor dinamiği ve malzeme dayanımı kapsam dışındadır. Basit temas modeli geometrik olarak mümkün bir adımın gerçek robotta dengeli olacağını kanıtlamaz.
+**3B model** gövdeyi sabit tutar ve erişim ile destek alanını inceler. **Fizik** gövdenin ileri ve yukarı hareketini hesaplar. **Eğim** deneyinde gövde öne ve arkaya da döner. Yana kayma, yana devrilme, bacak kütlesi, gerçek motor dinamiği ve malzeme dayanımı kapsam dışındadır. Simülasyondaki denge, fiziksel robotta doğrulanmadı.
 
-**Nitro** ideal enerjiyi karşılaştırır. Fizik deneyine aktarıldığında uçuş kalkış anından başlar ve ilk temastan sonraki 1,2 saniyeyi inceler. İtiş mekanizması çözülmez. Varsayılan katsayılar ölçülmüş donanım verisi değildir. Bu proje motor komutu üretmez, insan kullanımına yönelik bir protez veya dış iskelet sunmaz.
+**Nitro** güç ve süre sınırlarından aktarılabilir enerjiyi hesaplar. **Bacak itişi** hazır sıkışmış bacaklarla başlar. Ayaklar itiş boyunca yerde sabit kalır ve yükü eşit paylaşır. Motorun anlık gücü ve bacakları sıkıştırma süreci modellenmez. İki sıçrama deneyi de ilk temastan sonraki 1,2 saniyeyi inceler. Katsayılar varsayımsaldır. Proje motor komutu üretmez, insan kullanımına yönelik bir protez veya dış iskelet sunmaz.
 
 ## Kaynaklar ve doğrulama
 

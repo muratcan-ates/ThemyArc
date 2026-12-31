@@ -4,6 +4,10 @@ function createStage(canvas,back) {
  const bg=back.getContext('2d'),ctx=gl?null:canvas.getContext('2d');
  let W,H,dpr,K,side,up,eye,center,aBuffer,program,data=new Float32Array(9*3*18000),cursor=0;
  const X=[1,0,0],Y=[0,1,0];
+ let worldX=0,grade=0;
+ // Modelde x gövdeye göre, y ise dünya yüksekliği. Zemini ikisiyle de eşleştir.
+ const ground=(x,z)=>[x,(worldX+x)*grade,z];
+ const tiltedUp=angle=>[-Math.sin(angle),Math.cos(angle),0];
  const plus=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t,a[2]+b[2]*t];
  const minus=(a,b)=>plus(a,b,-1);
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -31,6 +35,16 @@ function createStage(canvas,back) {
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
  }
  function point(v,n,c){data.set(v,cursor);data.set(n,cursor+3);data.set(c,cursor+6);cursor+=9}
+ // Gövde ve taban geometrisini aydınlatma normalleriyle birlikte Z çevresinde döndür.
+ function tiltMesh(start,[x,y],axis){
+  const c=axis[1],s=-axis[0];
+  if(!s&&c===1)return;
+  for(let i=start;i<cursor;i+=9){
+   const dx=data[i]-x,dy=data[i+1]-y,nx=data[i+3],ny=data[i+4];
+   data[i]=x+c*dx-s*dy;data[i+1]=y+s*dx+c*dy;
+   data[i+3]=c*nx-s*ny;data[i+4]=s*nx+c*ny;
+  }
+ }
  function tri(a,b,c,s){
   const n=unit(cross(minus(b,a),minus(c,a))),col=rgb(s);
   point(a,n,col);point(b,n,col);point(c,n,col)
@@ -92,7 +106,7 @@ function createStage(canvas,back) {
   bg.strokeStyle=col;bg.lineWidth=w;bg.setLineDash(dash);bg.beginPath();points.forEach((p,i)=>{let [x,y]=proj(p);if(i===0)bg.moveTo(x,y);else bg.lineTo(x,y)});bg.stroke();bg.setLineDash([])
  }
  function shadow(p,sx,sz,col){
-  bg.beginPath();for(let i=0;i<=28;i++){let t=i*Math.PI/14;let [x,y]=proj([p[0]+sx*Math.cos(t),0,p[2]+sz*Math.sin(t)]);if(i)bg.lineTo(x,y);else bg.moveTo(x,y)}bg.closePath();bg.fillStyle=col;bg.fill()
+  bg.beginPath();for(let i=0;i<=28;i++){let t=i*Math.PI/14;let [x,y]=proj(ground(p[0]+sx*Math.cos(t),p[2]+sz*Math.sin(t)));if(i)bg.lineTo(x,y);else bg.moveTo(x,y)}bg.closePath();bg.fillStyle=col;bg.fill()
  }
  function setup(state){
    const {n,C,yaw,elev,zoom}=state;
@@ -107,23 +121,46 @@ function createStage(canvas,back) {
    const flight=state.dynamic;
    // Fizik kipinde gövdeyi yerel merkezde tutup dünya ızgarasını kaydır.
    const x=flight?.x??0;
+   worldX=x;
+   grade=Math.tan(flight?.slope??0);
    const visibleY=flight?.ceiling??C.height;
-   center=[flight?flight.focusX-x:(n===1?-20:0),visibleY*.5+13+(flight?.rise??0),0];
-   const r=[0,94,111,0,194,0,0,0,232][n]+(flight?.span??0)*.5;
-   K=zoom*Math.min(W/(2*r+30),(H-58)/((visibleY+60)*Math.cos(b)+2*r*Math.sin(b)+12));
+   const focusX=flight?flight.focusX-x:(n===1?-20:0);
+   center=[focusX,ground(focusX,0)[1]+visibleY*.5+13+(flight?.rise??0),0];
+   let radius=[0,94,111,0,194,0,0,0,232][n];
+   if(flight?.maxPitch>0){
+     // Devrilme anında öne açılan ayak da sığsın. Tüm deneyde aynı ölçeği koru.
+     const [reach,,z]=TAmodel.leg(n,0,0,{...C,height:visibleY}).foot;
+     const a=Math.min(flight.maxPitch,Math.atan2(visibleY,reach));
+     const forward=reach*Math.cos(a)+visibleY*Math.sin(a);
+     radius=Math.max(radius,Math.hypot(forward,z)+(n===2?21:4));
+     if(n<4)radius=Math.max(radius,Math.hypot(C.upper,z));
+   }
+   const r=radius+(flight?.span??0)*.5;
+   K=zoom*Math.min(W/(2*r+30),(H-58)/((visibleY+60+2*r*Math.abs(grade))*Math.cos(b)+2*r*Math.sin(b)+12));
    cursor=0;
    const extent=flight?Math.max(640,Math.ceil(0.7*W/K/40)*40+400):640;
+   // Yan görünümde ızgara tek çizgiye düşer. 40 mm aralıkları ve başlangıcı koru.
+   const edgeOn=grade!==0&&Math.abs(eye[2])>1-1e-6;
    for(let i=-extent/40;i<=extent/40;i++){
-     const k=i*40,worldX=k-x%40;
-     line([[worldX,0,-extent],[worldX,0,extent]],Math.abs(worldX+x)<1e-5?'#66899a':'#213b50',.85);
-     line([[-extent,0,k],[extent,0,k]],i===0?'#365369':'#213b50',.85);
+     const k=i*40,gx=k-x%40;
+     if(edgeOn){
+       const p=ground(gx,0);
+       line([p,plus(p,Y,-5/K)],'#69b5bd',1);
+       continue;
+     }
+     line([ground(gx,-extent),ground(gx,extent)],Math.abs(gx+x)<1e-5?'#66899a':'#213b50',.85);
+     line([ground(-extent,k),ground(extent,k)],i===0?'#365369':'#213b50',.85);
+   }
+   if(grade!==0){
+     line([ground(-extent,0),ground(extent,0)],'#69b5bd',1.4);
    }
    if(flight){
      const path=flight.trace.map(([px,py])=>[px-x,py,0]);
      line(path,'#ffd597bd',1.65,[4,5]);
      for(const mark of flight.marks){
        const q=mark-x;
-       line([[q,0,-180],[q,0,180]],'#96c5d3aa',1.6,[5,6]);
+       if(edgeOn)line([ground(q,0),plus(ground(q,0),Y,-11/K)],'#d7e6e9',2);
+       else line([ground(q,-180),ground(q,180)],'#96c5d3aa',1.6,[5,6]);
      }
    }
    for(let i=4;i>=0;i--)shadow([0,0,0],(n>2?116:61)+i*9,(n>2?78:47)+i*6,'rgba(0,7,16,.11)');
@@ -131,7 +168,7 @@ function createStage(canvas,back) {
  }
  // İzdüşüm, 3B modelin kullandığı kamera ve milimetre ölçeğini paylaşır.
  function footprint({boundary,inside},[cx,cz]){
-   const loop=boundary.map(([x,z])=>[x,0,z]);
+   const loop=boundary.map(([x,z])=>ground(x,z));
    const ink=inside?'#70e9cb':'#ffc06b';
    if(loop.length>=3){
      bg.beginPath();
@@ -143,7 +180,7 @@ function createStage(canvas,back) {
      bg.fillStyle=inside?'#28c8b625':'#ffad4626';
      bg.fill();bg.lineWidth=1.6;bg.strokeStyle=ink;bg.stroke();
    }else if(loop.length===2)line(loop,ink,1.6,[5,5]);
-   const [x,y]=proj([cx,0,cz]);
+   const [x,y]=proj(ground(cx,cz));
    bg.beginPath();bg.arc(x,y,8,0,2*Math.PI);
    bg.fillStyle='#102839';bg.fill();bg.strokeStyle=ink;bg.lineWidth=1.4;bg.stroke();
    bg.beginPath();bg.moveTo(x-4,y);bg.lineTo(x+4,y);
@@ -153,16 +190,18 @@ function createStage(canvas,back) {
   if(!setup(state))return;
   const {n,C,selected,tracks}=state;
   if(support)footprint(support,com);
+  const bodyUp=tiltedUp(state.dynamic?.pitch??0),groundUp=tiltedUp(state.dynamic?.slope??0);
   body(n,C.height,!state.dynamic);
+  tiltMesh(0,[0,C.height],bodyUp);
   for(let s of pose){
-   const v=[-s.az,0,s.ax],ac=s.i===selected?gold:teal;
+   const v=[-s.az*bodyUp[1],s.az*bodyUp[0],s.ax],ac=s.i===selected?gold:teal;
    const color=s.valid&&!s.load?.limited?s.down?teal:gold:'#ff605d';
    shadow(s.foot,14,14,s.down?'#051623c4':'#0716236b');
    if(!state.dynamic&&(tracks||s.i===selected)){
     const curve=TAmodel.footPath(n,s.i,C);
     line(curve,s.i===selected?'#ffbf68':'#69b5bd85',s.i===selected?2:1.1);
    }
-   if(n>=4){tube(s.mount,s.hip,9,7,metal,8);joint(s.mount,Y,10,ac)}
+   if(n>=4){tube(s.mount,s.hip,9,7,metal,8);joint(s.mount,bodyUp,10,ac)}
    joint(s.hip,v,11.2,s.valid?ac:'#ff605d');
    if(s.valid){
     beam(s.hip,s.knee,9,s.i===selected?'#fbb667':armor,ac);
@@ -172,7 +211,7 @@ function createStage(canvas,back) {
    const p=s.foot;
    if(s.load?.fy>0){
      const factor=state.dynamic.forceScale;
-     const origin=plus(p,Y,4);
+     const origin=plus(p,groundUp,4);
      const end=plus(origin,[s.load.fx,s.load.fy,0],factor);
      const axis=unit(minus(end,origin)),len=Math.hypot(s.load.fx,s.load.fy)*factor;
      const tip=plus(end,axis,-Math.min(len*.45,11));
@@ -180,8 +219,14 @@ function createStage(canvas,back) {
      tube(origin,tip,1.55,1.55,tint,6);
      tube(tip,end,Math.min(4.6,len*.18),.01,tint,8);
    }
-   if(n===2){slab(plus(p,Y,4),46,8,24,4,metal);slab(plus(p,Y,2),47,4,25,5,color)}
-   else{tube(p,plus(p,Y,6),9,8,color,12);tube(plus(p,Y,6),plus(p,Y,13),8,5,rubber,10)}
+   if(n===2){
+     const start=cursor;
+     slab(plus(p,Y,4),46,8,24,4,metal);slab(plus(p,Y,2),47,4,25,5,color);
+     tiltMesh(start,p,groundUp);
+   }else{
+     const sole=plus(p,groundUp,6);
+     tube(p,sole,9,8,color,12);tube(sole,plus(p,groundUp,13),8,5,rubber,10)
+   }
   }
   if(gl){
     gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);

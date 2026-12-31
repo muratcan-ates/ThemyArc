@@ -54,6 +54,15 @@ def test_page(browser, fallback=False):
             assert float(r['peak_nm']) <= float(r['torque_limit_nm']) + 1e-8
         return rows
 
+    def widths():
+        for width in (320, 390, 510, 600, 785, 820, 990, 1320):
+            page.set_viewport_size({'width':width, 'height':810})
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), width
+            overflow = page.evaluate("""Array.from(document.querySelectorAll('#physics button'))
+                .filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1).map(el=>el.textContent)""")
+            assert not overflow, (width, overflow)
+        page.set_viewport_size({'width':1120, 'height':855})
+
     click('#walkNow')
     ready()
     assert bool(workers) != fallback
@@ -62,6 +71,89 @@ def test_page(browser, fallback=False):
     assert text('#ph-f') == '13,49 N'
     click('#ph-torque-peak')
     assert text('#ph-tau') == '0,252 N·m'
+    click('#ph-balance')
+    ready()
+    assert page.is_checked('#ph-stabilize')
+    click('#ph-deviation')
+    assert '0,079°' in text('#ph-error')
+    assert 'Zemine göre' in text('#ph-key')
+    if not fallback:
+        click('[data-curve="y"]')
+        assert 'Zemine dik uzaklık' in text('#ph-key')
+        slope = download()
+        assert all(row['mode'] == 'balance' and row['stabilize'] == '1' for row in slope)
+        for row in slope:
+            alpha = math.radians(float(row['slope_deg']))
+            clearance = float(row['y_m'])*math.cos(alpha)-float(row['x_m'])*math.sin(alpha)
+            assert math.isclose(clearance, float(row['clearance_m']))
+            assert math.isclose(float(row['pitch_deg'])-6, float(row['error_deg']), abs_tol=1e-10)
+        assert math.isclose(max(abs(float(r['error_deg'])) for r in slope), .079185, abs_tol=1e-6)
+        click('#ph-compare')
+        ready()
+        assert page.is_visible('#ph-gain') and '%67,9' in text('#ph-gain')
+        assert not page.is_checked('#ph-stabilize')
+        assert '0,246°' in text('#ph-metrics') and 'Fark +0,167°' in text('#ph-metrics')
+        widths()
+        change('ph-slope', -8)
+        ready()
+        assert page.is_hidden('#ph-gain') and '-8°' in text('#ph-terrain')
+        change('ph-slope', 6)
+        change('ph-mu', 0)
+        ready()
+        click('#ph-end')
+        assert text('#ph-x').startswith('-') and not text('#ph-y').startswith('-')
+        click('#ph-reset')
+        ready()
+    click('#ph-push')
+    ready()
+    assert '0,7057 J' in text('#ph-energy-out') and '0,2943 J' in text('#ph-energy-lift')
+    assert '20,39 cm' in text('#ph-comparison') and '14,39 cm' in text('#ph-metrics')
+    assert page.is_hidden('[data-curve="error"]') and page.is_hidden('#ph-clear')
+    click('#ph-takeoff')
+    assert text('#ph-status') == 'Kalkış' and text('#ph-x') == '30 mm'
+    assert 'Hareket enerjisi' in text('#ph-key') and '0,7057' in text('#ph-kinetic')
+    click('#ph-impact')
+    assert text('#ph-status') == 'İlk temas' and '0,2427' in text('#ph-now')
+    assert text('#ph-x') == '173,9 mm'
+    if not fallback:
+        rows = download()
+        start = rows[0]
+        assert start['stage'] == 'push' and start['compression_mm'] == '30'
+        lift = next(r for r in rows if r['stage'] == 'flight')
+        hit = next(r for r in rows if r['stage'] == 'landing')
+        assert lift['time_s'] == start['takeoff_s'] and hit['time_s'] == start['impact_s']
+        assert math.isclose(float(lift['kinetic_j']), float(start['takeoff_energy_j']))
+        assert math.isclose(float(hit['x_m'])-float(lift['x_m']),float(start['flight_range_m']))
+        assert float(start['work_j']) == 0 and math.isclose(float(lift['work_j']), 1)
+        for r in rows:
+            if r['stage'] == 'push':
+                expected = float(r['kinetic_j']) + 9.81*(float(r['y_m'])-float(start['y_m']))
+                assert math.isclose(float(r['work_j']), expected, abs_tol=1e-10)
+            else:
+                assert math.isclose(float(r['work_j']), 1)
+        click('#ph-window')
+        assert page.get_attribute('#ph-window','aria-pressed') == 'true'
+        page.locator('#ph-plot').click(position={'x':260, 'y':50})
+        assert 0 < float(page.input_value('#ph-time')) < .1
+        click('#ph-end')
+        assert page.get_attribute('#ph-window','aria-pressed') == 'false'
+        click('#ph-thrust')
+        assert text('#ph-status') == 'Bacak itişi' and '21,57 N' in text('#ph-f')
+        widths()
+        click('#ph-pin')
+        change('ph-mu',.1)
+        ready()
+        assert 'Sürtünme sınırı' in text('#ph-comparison')
+        assert '4,02 cm' in text('#ph-metrics') and 'sıkışma 30 mm' in text('#ph-saved')
+        change('ph-compression', 50)
+        change('ph-energy', .2)
+        ready()
+        for name in ('impact','takeoff','play','thrust'):
+            assert page.is_disabled('#ph-' + name)
+        rejected = download()
+        assert len(rejected) == 1 and rejected[0]['early_stop'] == '1' and not rejected[0]['impact_s']
+        click('#ph-reset')
+        ready()
     click('#ph-land')
     ready()
     click('#ph-peak')
@@ -70,7 +162,7 @@ def test_page(browser, fallback=False):
     if fallback:
         assert not errors
         page.close()
-        print('Worker ve WebGL kapalıyken iki deney de geçti.')
+        print('Worker ve WebGL kapalıyken dört deney de geçti.')
         return
 
     click('#ph-impact')
@@ -137,12 +229,16 @@ def test_page(browser, fallback=False):
     for camera in ('side', 'top', 'iso'):
         click('#ph-' + camera)
     page.press('#ph-robot','ArrowUp')
-    for width in (320, 390, 510, 600, 785, 820, 990, 1320):
-        page.set_viewport_size({'width':width, 'height':810})
-        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), width
-        assert page.evaluate("""Array.from(document.querySelectorAll('#physics button:not([hidden])'))
-            .every(el=>el.scrollWidth<=el.clientWidth+1)"""), width
-    page.set_viewport_size({'width':1120, 'height':855})
+    widths()
+    click('[data-tab="boost"]')
+    click('#pushNow')
+    ready()
+    assert '0,735 J' in text('#ph-value-energy') and '1,5 kg' in text('#ph-value-mass')
+    assert page.is_visible('#ph-velocity') and 'Nitro' in text('#ph-source')
+    # Hızlı kip değişiminde eski Worker'ın yanıtı yeni deneyin üzerine yazmamalı.
+    page.evaluate("""()=>['balance','land','push','balance'].forEach(k=>document.getElementById('ph-'+k).click())""")
+    ready()
+    assert page.is_visible('#ph-angles') and page.is_hidden('#ph-velocity')
     click('#ph-model')
     click('[data-count="4"]')
     click('#soloSwing')
@@ -165,7 +261,7 @@ def test_page(browser, fallback=False):
     ready()
     assert page.is_enabled('#ph-play')
     assert not errors, errors
-    print('Çevrimdışı fizik, aktif Worker, iki CSV, referans, Nitro, erken durma ve sekiz genişlik geçti.')
+    print('Çevrimdışı fizik, aktif Worker, dört CSV, referans, Nitro, erken durma ve sekiz genişlik geçti.')
     page.close()
 
 

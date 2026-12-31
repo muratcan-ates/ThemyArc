@@ -1,6 +1,6 @@
 # ThemyArc • Tasarım kararları
 
-[Fizik sekmesinin denklemleri ve sınırları](Fizik.md) gövde hareketi ile iniş temasını açıklar. Aşağıdaki geometrik karşılaştırmada gövde sabittir.
+[Fizik sekmesinin denklemleri ve sınırları](Fizik.md) eğimli zeminde dengeyi, eş zamanlı bacak itişini ve iniş temasını açıklar. Aşağıdaki geometrik karşılaştırmada gövde sabittir.
 
 ## Bir bacağı dört düzene taşımak
 
@@ -78,7 +78,7 @@ Kısa salımda ortalama güç dört katına çıkar. Aynı enerji, kütle ve aç
 | 18 W | 100 ms | 1,8 J | 273,5 ms | 36,70 cm |
 | 18 W | 400 ms | 1,8 J | 273,5 ms | 36,70 cm |
 
-Başlangıç kütlesi 1 kg, açı 45°, kullanılabilir enerji 1,8 J. Gerçek bir mekanizmada güç, hız ve temas boyunca değişir. Modelde gövde dönmesi, itme sırasında yer değiştirme, hava direnci, iniş darbesi ve kayıpların hızla değişimi çözülmez.
+Başlangıç kütlesi 1 kg, açı 45°, kullanılabilir enerji 1,8 J. Nitro grafiği ideal uçuşu gösterir. Gövde dönüşü, itme sırasında yer değiştirme, hava direnci ve iniş darbesi bu grafiğe girmez. Salım enerjisinin ne kadarının yükselmeye gittiğini görmek için **Bacak itişini dene** düğmesini kullan.
 
 ## Oyundaki hareketin incelenmesi
 

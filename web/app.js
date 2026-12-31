@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)];
 const {configs}=TAprofiles;
-const plans={1:'Sabit test sehpası. Ayak hedefini iki eklemle takip et.',2:'İki ayak sırayla ileri gelir. Gövde dengesi ve ayak bileği denetimi eklenmedi.',4:'Çapraz çiftler birlikte ilerler. Kısa kalça kolu her ayağı ileriye yöneltir.',8:'Dörder bacaklı iki grup yarım çevrim farkla hareket eder. Her bacak üç eksende döner.'};
+const plans={1:'Sabit test sehpası. Ayak hedefini iki eklemle takip et.',2:'İki ayak sırayla ileri gelir. Fizik → Eğim ile gövdenin öne ve arkaya dönüşünü izle. Ayak bileği denetimi yok.',4:'Çapraz çiftler birlikte ilerler. Kısa kalça kolu her ayağı ileriye yöneltir.',8:'Dörder bacaklı iki grup yarım çevrim farkla hareket eder. Her bacak üç eksende döner.'};
 const state={C:{gait:'paired'},n:8,selected:1,phase:.18,tracks:true,yaw:34,elev:25,zoom:1},C=state.C;
 const stage=createStage($('robot'),$('floor'));
 const fmt=(x,n=1)=>x.toLocaleString('tr-TR',{maximumFractionDigits:n,useGrouping:false});

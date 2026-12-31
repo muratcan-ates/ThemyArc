@@ -8,6 +8,7 @@ OUT = HERE.parent / "ThemyArc.html"
 MODULES = {
     "PHYSICS": "physics.frag", "PHYSICSJS": "physics.js",
     "LOADS": "loads.js", "WALK": "walk.js", "LANDING": "landing.js",
+    "BALANCE": "balance.js", "PUSH": "push.js",
     "LAUNCH": "launch.js", "PROFILES": "profiles.js", "SUPPORT": "support.js",
     "APP": "app.js", "MOTION": "motion.js", "RENDER": "render.js",
     "NOTES": "notes.html", "VIDEO": "video.frag", "BOOST": "boost.frag",

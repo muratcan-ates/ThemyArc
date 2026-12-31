@@ -1,4 +1,4 @@
-# ThemyArc 0.3.0 • Doğrulama notları
+# ThemyArc 0.4.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
@@ -11,7 +11,9 @@
 | Eklem momentleri | 65.448 sonlu fark karşılaştırması ve 8.942 C# kontrolü | Yatay ve düşey yükler, işaret, ölçek ve statik yük dağılımı geçti |
 | Fizik • Yürüyüş | 18 senaryo, 6.058 kayıtlı an | Yatay momentum, serbest düşüş, denge sıkışması, tork ve durma sınırları geçti |
 | Fizik • İniş | 96 parametre birleşimi ve analitik sınamalar | İdeal uçuş, ilk temas, sönümsüz yay, sekme ve enerji denetimleri geçti |
-| Fizik • Arayüz | 320 / 390 / 510 / 600 / 785 / 820 / 990 / 1320 piksel, çevrimdışı Chromium | Nitro aktarımı, iki kipte CSV ve referans, Worker ve WebGL kapalıyken yedek hesap ve çizim geçti |
+| Fizik • Eğim | 17 koşu, 4.959 kayıtlı an | Gövde dönüşü, momentum, normal yük paylaşımı, sürtünme, devrilme eşiği ve zemin uzaklığı geçti |
+| Fizik • Bacak itişi | 89 koşu, 68 kalkış | Sabit ayak, iş bütçesi, tork ve sürtünme sınırları, kalkış ve iniş geçişleri geçti |
+| Fizik • Arayüz | 320 / 390 / 510 / 600 / 785 / 820 / 990 / 1320 piksel, çevrimdışı Chromium | İki Nitro aktarımı, dört kipte CSV ve referans, yakınlaştırma, Worker ve WebGL kapalıyken yedek hesap ve çizim geçti |
 | Destek alanı | 9 senaryo, kritik faz seçimi ve iki desenin CSV dökümü | 200’er örnekte temas ve alan sayıları doğrulandı |
 | Nitro | 1.350 ideal uçuş ve sınır durumları | Enerji, uçuş süresi, yörünge, açı, sıfırlama ve güç tavanı geçti |
 | Dosya aktarımı | 6 JSON, kesirli ölçüler, hatalı içerik, 64 KiB üstünde dosya, yerel WebM | Geçersiz profil ayarları değiştirmedi. Kare hızı değiştiğinde yalnızca video işaretleri temizlendi |
@@ -20,7 +22,7 @@
 | Baskı | Altı STL, altı STEP | Kapalı ağlar, dış ölçüler, delik sayısı ve hacimler denetlendi |
 | Kâğıt | Beş A4 sayfası, 50 mm çizgi ve iki şerit | PDF geometrisi doğrulandı |
 
-**Yapılmayan doğrulama** Unity Editörü, Unity'nin JsonUtility ayrıştırıcısı, fiziksel montaj, baskı toleransları, motorlar, yürüme dengesi, sıçrama ve iniş yükleri test edilmedi. Sayısal tolerans, gerçek konumlama hassasiyeti anlamına gelmez.
+**Kapsam dışında kalanlar** Unity Editörü ve Unity'nin JsonUtility ayrıştırıcısı çalıştırılmadı. Fiziksel montaj, baskı toleransları, motorlar, yürüme dengesi, sıçrama ve iniş yükleri donanımda test edilmedi. Sayısal tolerans, gerçek konumlama hassasiyeti anlamına gelmez.
 
 ## Yeniden çalıştırma
 
@@ -34,6 +36,8 @@ node tests/launch.test.js
 node tests/loads.test.js
 node tests/walk.test.js
 node tests/landing.test.js
+node tests/balance.test.js
+node tests/push.test.js
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/browser.py
@@ -94,6 +98,13 @@ Fizik CSV’sindeki `time_s` geçerli zaman eksenidir. Tepeleri korumak için d�
 - `contacts`, `slipping` ve `torque_limited` sırasıyla yük taşıyan, sürtünme sınırına gelen ve tork nedeniyle kuvveti azaltılan ayak sayılarını gösterir.
 - `leg_1_fx_n`, `leg_1_fy_n`, `leg_1_peak_nm`, `leg_1_slip` ve `leg_1_limited` birinci bacağın değerleridir. Her bacak için aynı beş sütun tekrarlanır.
 - `early_stop` deney erken kesildiyse tüm satırlarda 1’dir. Durma nedeni ekranda gösterilir. Bir kipte kullanılmayan giriş alanları boş kalır.
-- **Referans al** yürüyüş ve iniş için birer sonucu yalnızca sayfa açık kaldığı sürece tutar. CSV her zaman etkin deneyi içerir.
+- **Referans al** dört deneyin her biri için ayrı sonuç saklar. Sayfa kapandığında kayıtlar silinir. CSV her zaman etkin deneyi içerir.
 
-[Modelin sınırları ve iki örnek deney](Fizik.md)
+### Eğim ve itiş sütunları
+
+- Eğim çıktısında `slope_deg` zemin açısı, `pitch_deg` gövde açısı ve `error_deg` gövde açısı eksi zemin açısıdır. `stabilize` dengeleyici açıkken 1’dir. `omega_rad_s` gövdenin açısal hızı, `moment_nm` gövde merkezine göre net moment ve `clearance_m` zemine dik uzaklıktır. `y_m` dünya eksenindeki konumu verir.
+- İtiş çıktısında `stage` sırasıyla `push`, `flight`, `landing` değerlerini alır. Sekmeler son evreye dahildir. `compression_mm` başlangıç sıkışması, `energy_j` iş bütçesi, `work_j` o ana kadar yapılan toplam itiş işi ve `kinetic_j` anlık hareket enerjisidir. İş, kalkış sonrasında sabit kalır.
+- `takeoff_s` ve `impact_s` deneyin başından geçen sürelerdir. `takeoff_energy_j` ve `takeoff_angle_deg` gerçekleşen kalkışı, `flight_range_m` yalnız havada alınan yatay mesafeyi gösterir. Kalkış gerçekleşmeyince bu alanlar boş kalır.
+- `torque_bound` itişte tork sınırının aktarılabilir işi düşürdüğünü, `friction_bound` sürtünme sınırının ve `reach_bound` 50 mm yatay hareket sınırının açıyı dikleştirdiğini gösterir. İtiş evresinde `slipping` sürtünme sınırına ulaşan ayakları sayar. Bu evrede ayağın konumu sabittir.
+
+[Modelin sınırları ve örnek deneyler](Fizik.md)

@@ -1,20 +1,22 @@
-# ThemyArc 0.3 • Hareket ve zemin kuvvetleri
+# ThemyArc 0.4 • Hareket ve zemin kuvvetleri
 
-**3B model** sekmesinde bacakların gövdeye göre yolunu seçersin. **Fizik** sekmesinde zemin kuvvetlerinin gövdeyi ne kadar hareket ettirdiğini görebilirsin. Gövde tek bir kütle olarak ileri ve yukarı hareket eder. Bacakların kendi kütlesi, yana hareket, gövde dönüşü ve devrilme hesaba katılmaz.
+**3B model** sekmesinde bacakların gövdeye göre yolunu seçersin. **Fizik** sekmesinde zemin kuvvetlerinin gövdeyi ne kadar hareket ettirdiğini görebilirsin. Gövde ileri ve yukarı hareket eder. **Eğim** deneyinde buna öne ve arkaya dönüş eklenir. Yana hareket, yana devrilme ve bacak kütlesi dört deneyde de hesap dışında kalır.
 
-## İki deneyi tekrarla
+## Başlangıç koşulları
 
 **3B model → JSON aç** ile [sekiz bacaklı profili](../examples/arc-8.json) yükle. İki grup, %60 basış, 4 saniyelik çevrim ve 160 mm kalça yüksekliği kullanılır. **Fizik** sekmesinde **Başlangıç** koşulunu seç.
 
 1. **Yürüyüş** sonucunu **Referans al** ile sakla. Sürtünme katsayısını elle 0 yap. Ayaklar hareket ederken durgun gövdeye yatay kuvvet iletilemediği için ilerleme sıfıra iner. **Düşük sürtünme** seçeneğinde katsayı 0,02’dir.
-2. **Başlangıç** koşuluna dön. **Sıçrama ve iniş** için 1 J ve 45° kullan. **İlk temas** 203,9 ms’de, **En yüksek kuvvet** 209,4 ms’de gerçekleşir. Sürtünmeyi tekrar 0 yap. İlk temas mesafesi korunur, gövde inişten sonra da 1 m/s yatay hızla ilerler.
+2. **Başlangıç** koşuluna dön. **İdeal kalkış** için 1 J ve 45° kullan. **İlk temas** 203,9 ms’de, **En yüksek kuvvet** 209,4 ms’de gerçekleşir. Sürtünmeyi tekrar 0 yap. İlk temas mesafesi korunur, gövde inişten sonra da 1 m/s yatay hızla ilerler.
 
 | Deney | Sürtünme | İlk temasa kadar | Son yatay konum | Dikey kuvvet tepesi |
 | --- | ---: | ---: | ---: | ---: |
 | Yürüyüş | 0,65 | — | 108,15 mm | 13,49 N |
 | Yürüyüş | 0 | — | 0 mm | 13,49 N |
-| İniş | 0,65 | 20,39 cm | 21,26 cm | 94,39 N |
-| İniş | 0 | 20,39 cm | 140,39 cm | 106,98 N |
+| İdeal kalkış | 0,65 | 20,39 cm | 21,26 cm | 94,39 N |
+| İdeal kalkış | 0 | 20,39 cm | 140,39 cm | 106,98 N |
+| Bacak itişi | 0,65 | 17,39 cm | 18,08 cm | 83,92 N |
+| Bacak itişi | 0,10 | 4,45 cm | 4,57 cm | 120,07 N |
 
 Son konum, iniş deneyinde ilk temastan 1,2 saniye sonraki konumdur. Sürtünme katsayısı tork talebini de değiştirir. Dolayısıyla tork sınırlaması devreye girdiğinde dikey kuvvet tepesi değişebilir.
 
@@ -23,11 +25,41 @@ Son konum, iniş deneyinde ilk temastan 1,2 saniye sonraki konumdur. Sürtünme 
 Başlangıçta kütle 1 kg, yer çekimi 9,81 m/s², eklem sınırı 1,2 N·m’dir. Her ayağın yay sertliği 1.800 N/m, sönümü 12 N·s/m’dir. Hesapta uzunluklar metre, hızlar m/s, zaman saniyedir.
 
 - **Yürüyüşte** gövde durgun ve yaylar yüksüz başlar. Ayaklar programlanan yolu izler. Zemine gömülme miktarı sıkışmayı verir. İlk kuvvet tepesi, örnekte 20 ms’de gövde zemine otururken oluşur. [Çözücü](../web/walk.js) bir çevrim boyunca en çok 1 ms’lik sabit adımlarla önce hızı, ardından konumu günceller.
-- **Sıçramada** [Nitro’dan](Arastirma.md#nitro-deneyi) alınabilen net kalkış enerjisi ile ilk hız hesaplanır. $v_0=\sqrt{2E/m}$ bağıntısında enerji joule cinsindendir. İtiş mekanizması ve hava direnci modele dahil değildir. [İnişte](../web/landing.js) ayaklar aynı anda yere ulaşır, bacaklar düşeyde sıkışır. Temas adımı en çok 0,5 ms’dir.
+- **İdeal kalkışta** [Nitro’dan](Arastirma.md#nitro-deneyi) alınabilen net kalkış enerjisi ile ilk hız hesaplanır. $v_0=\sqrt{2E/m}$ bağıntısında enerji joule cinsindendir. İtiş adımı atlanır. Her iki uçuşta hava direnci sıfır kabul edilir. [İnişte](../web/landing.js) ayaklar aynı anda yere ulaşır, bacaklar düşeyde sıkışır. Temas adımı en çok 0,5 ms’dir.
 
 Temas sırasında sıkışma $d$, düşey hız $v_y$ ve yatay hız $v_x$ olsun. Pozitif yönler yukarı ve ileridir. Önce her ayak için $F_y=\max(0,kd-cv_y)$ hesaplanır. Böylece zemin ayağı aşağı çekmez. Yatay tepki $-80v_x$ ile başlar ve büyüklüğü $\mu F_y$ ile sınırlanır. 80 N·s/m katsayısı düşük hızda sürtünmeyi yumuşatır. Havada iki kuvvet de sıfırdır.
 
 [Eklem momenti](../web/loads.js) $\tau=J^T F$ ile bulunur. Burada $J$, eklem hareketini ayak hareketine bağlar. Bir eksende sınır aşılırsa o ayağın iki kuvveti de aynı oranda azaltılır. Gövde ivmeleri $a_x=\sum F_x/m$ ve $a_y=\sum F_y/m-g$ olur. Ekranda dikey kuvvet tüm ayakların toplamı, tork ise en yüksek mutlak eklem momentidir. Sınır sürelerinde eş zamanlı olaylar bir kez sayılır.
+
+## Eğimde gövde açısı
+
+**Eğim → Dengelemeyi karşılaştır** seçeneği mevcut sonucu referans alır ve yalnızca dengelemeyi değiştirir. Turuncu kesikli eğri ilk denemeyi, yeşil eğri güncel denemeyi gösterir. İki çevrim de tamamlandıysa ve diğer ayarlar aynı kaldıysa uygulama açısal sapmadaki değişimi hesaplar.
+
+| +6° yokuş, sekiz bacak | En büyük mutlak sapma | Sapma zamanı | Yatay ilerleme |
+| --- | ---: | ---: | ---: |
+| Dengeleme kapalı | 0,2464° | 2,5608 s | 94,87 mm |
+| Dengeleme açık | 0,0792° | 0,5300 s | 94,94 mm |
+
+[Eğim çözücüsünde](../web/balance.js) zemin açısı $\alpha$, gövde açısı $\theta$ ve açı hatası $e=\theta-\alpha$ olur. Pozitif değerler burnu yukarı kaldırır. Gövde zemine paralel ve hareketsiz başlar. Yatay konum $x$, dünya yüksekliği $y$ ve zemine dik açıklık $h=y\cos\alpha-x\sin\alpha$ olarak hesaplanır. Yokuş aşağı kayarken $y$ negatif olabilir. Uzaklık grafiğinde ve anlık göstergede görünen değer $h$’dir.
+
+Ayak hareketi önce gövdeyle döndürülür. Temas, zemine dik ve teğet doğrultularda hesaplanır. Ayak hızına gövde dönüşünün katkısı da girer. Gövdeyi 40 mm kalınlığında, bacak sayısına göre 50, 66, 124 veya 184 mm uzunluğunda homojen bir kutu kabul ediyoruz. Atalet momenti $I=m(L^2+0{,}04^2)/12$ için $L$ metre cinsindendir. Açısal ivme, ayak kuvvetlerinin gövde merkezine göre toplam momentinin $I$’ya bölümüdür.
+
+**Dengeleyici** ön ve arka ayakların normal yüklerini yeniden paylaştırır. Her ayağın merkeze göre eğim boyunca konumunu 0,10 metreye bölüp sonucu −1 ile 1 arasında sınırlıyoruz. Buna $a_i$, normal yüklerle ağırlıklandırılmış ortalamasına $\bar a$ diyelim. Hata radyan cinsinden alınır. $u=220e$ değeri ±0,45 ile sınırlanır. Normal yükler $N'_i=N_i[1-u(a_i-\bar a)]$ olur. Böylece toplam normal yük, tork sınırı uygulanana kadar korunur. Havada dengeleyici moment üretmez. Bu katsayıları sayısal deney için seçtik.
+
+Sürtünme ve eklem sınırları yeniden paylaştırılan kuvvetlere uygulanır. Eklem momentleri için kuvvetler gövde eksenlerine geri döndürülür. Açısal sapma 45°’ye ulaşırsa deney durur. Bu değer yazılımın durma eşiğidir. Model devrilme sonrasındaki çarpışmayı izlemez.
+
+## Sıkışmadan kalkışa
+
+**Bacak itişi → Sıfırla** ile 30 mm başlangıç sıkışması, 1 J iş bütçesi ve 45° hedef açısı seçilir. [İtiş çözücüsü](../web/push.js) bacaklar zaten sıkışmışken başlar. Ayaklar yerinde kalır. Gövde düz bir çizgi boyunca sabit ivmeyle hareket eder. Tüm bacaklar yükü eşit paylaşır. Bu deneyde gövdenin dönmediğini varsayıyoruz.
+
+1. Sıkışma miktarı $d$ metre ise gövdeyi yükseltmek için $L=mgd$ kadar iş gerekir. Örnekte bu değer 0,2943 J’dür. Bütçe $E\le L$ ise kalkış gerçekleşmez. Kalan $K=E-L$ hareket enerjisinin üst sınırıdır.
+2. Hedef açı $\beta$ için yatay ve dikey yer değişimlerinin oranı $r=\cot\beta$ alınır. Yatay hareket en çok 50 mm’dir. Tam bütçeyle yatay kuvvetin düşey kuvvete oranı $Kr/(K+L+Lr^2)$ olur. Bu oran sürtünme katsayısını aşarsa daha dik bir yol seçilir.
+3. İtiş yolunda 201 konumda erişim, diz yüksekliği ve eklem momentleri kontrol edilir. Her eklem için ağırlığı taşıyan moment ile ivmeden gelen moment ayrı hesaplanır. İvme bileşenini 0 ile 1 arasında aynı katsayıyla çarparız. Tüm eklemlerin sınırına uyan en yüksek katsayı $\lambda$ seçilir. Uygun pozitif katsayı yoksa deney başlamaz. Bu yöntem seçilen yoldaki örnekleri denetler. Bütün olası yollar arasında en iyi sonucu aramaz.
+4. Kalkıştaki hareket enerjisi $\lambda K$ olur. Örnekte bu değer 0,7057 J, kalkış süresi 71,42 ms ve itiş boyunca toplam dikey kuvvet 21,57 N’dur. Havada geçen 171,27 ms boyunca gövde 14,39 cm ilerler. İtişteki 3 cm de sayılınca ilk temas konumu 17,39 cm, zamanı 242,69 ms olur. En yüksek dikey yük 247,69 ms’de 83,92 N’a ulaşır.
+
+Zaman grafiğindeki renkli aralıklar etkin deneyin evreleridir. **İtiş ve ilk temasa yakınlaş** seçeneği ilk temastan 50 ms sonrasına kadar olan bölümü gösterir. Zaman çubuğunda bu aralığın dışına çıkınca grafik yeniden tüm süreyi gösterir. Enerji grafiği anlık hareket enerjisini izler. Özet, kalkış anında kullanılan işin dağılımını verir.
+
+Nitro’dan aktarılan büyüklükler kütle, açı ve kısa salımın enerjisidir. **Bacak itişi** bu enerjiyi iş bütçesi kabul eder. Salım süresi itiş süresini sabitlemez. Motorun anlık gücü, hız eğrisi, bacakları sıkıştırma işi ve diğer kayıplar bu deneyde ayrıca modellenmez.
 
 ## Sonuçları yorumlarken
 

@@ -136,6 +136,6 @@ const TAwalk = (() => {
       torqueTime:torquePeak.t, minHeightTime:low.t, maxHeightTime:high.t,
       slipTime:slips*dt, limitTime:limits*dt, stop}};
   }
-  return {simulate, contact, footVelocity, defaults};
+  return {simulate, contact, footVelocity, defaults, check, tangent};
 })();
 if (typeof module !== 'undefined') module.exports = TAwalk;

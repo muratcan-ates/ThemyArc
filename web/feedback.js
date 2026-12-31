@@ -9,15 +9,16 @@ const TAfeedback=(()=>{
   function create({noise=imu.defaults.noise,seed=imu.defaults.seed,stabilize},stride,plan){
     const sensor=imu.create({noise,seed});
     let count=0,sum=0,raw=0,reading,px=0,pz=0,peakControl=0;
-    function measure(t,pitch,roll,pitchRate,rollRate){
+    function measure(t,pitch,roll,pitchRate,rollRate,response){
       reading=sensor.sample(t,pitch,roll,pitchRate,rollRate);
       count++;
       // Gerçek açılar yalnızca kestirim hatası ölçümünde kullanılır.
       sum+=(reading.pitch-pitch)**2+(reading.roll-roll)**2;
       raw+=(reading.accPitch-pitch)**2+(reading.accRoll-roll)**2;
+      const damping=response?.(reading)?1.5:kd;
       if(stabilize){
-        px=kp*reading.pitch+kd*reading.pitchRate;
-        pz=kp*reading.roll+kd*reading.rollRate;
+        px=kp*reading.pitch+damping*reading.pitchRate;
+        pz=kp*reading.roll+damping*reading.rollRate;
       }
     }
     // Gövdeye göre servo konumu (mm). 100 mm kol için boyutsuz yük düzeltmesi.

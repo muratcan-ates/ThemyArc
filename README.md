@@ -1,10 +1,28 @@
-# ThemyArc 0.9.0
+# ThemyArc 0.10.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 üç ayakla yürürken darbe alırsa ne olur?
+
+İlk ekranda **ARC-4 darbe ve kayma deneyi → Oynat** yolunu izle. Sağ arka ayak devre dışı kalır. Robot enine tümsekte üç ayakla yürürken 4,10 s anında ileri doğru 0,24 N·s itki alır.
+
+1. **Darbe** düğmesiyle mor okun gösterdiği ana git. **Toparlanma** düğmesi gövdenin tekrar dengelendiği ana götürür. **Ek sönümü karşılaştır** ile bu süreyi aynı adım planlama yöntemiyle ölç. İlk örnekte süre 470 ms’den **240 ms’ye** indi.
+2. **Adım planı ve toparlanma** panelinde ikinci adımı seç. IMU uyarısının ardından adım hedefi 27 mm’den 24 mm’ye düşer. Dokuz hedefin her birine tıklayıp o andaki arazi önerisini görebilirsin.
+3. **Kaygan zemini dene** ve **İlk kaymaya git**. Kayan ayağı çift halka gösterir. Panelin altında doğrulanmış adım sayısını ve net ilerlemeyi kontrol et.
+
+| Dört zemin × dört arıza, aynı ileri darbe | Koşu başında seçim | Her adımda seçim | Her adımda seçim ve ek sönüm |
+| --- | ---: | ---: | ---: |
+| Ortalama toparlanma süresi | 495 ms | 486 ms | **338 ms** |
+| Geçişten sonra ortalama net ilerleme | 70,85 mm | 68,16 mm | 68,42 mm |
+| Dokuz adım ve her çevrimde ilerleme | 16/16 | 16/16 | 16/16 |
+
+Ek sönüm 16 eşleşmenin 15’inde toparlanmayı hızlandırdı. Tepe eğimi düşürmedi. Düşük sürtünmede yeniden planlama, doğrulanan kayma mesafesini ortalama %47 azalttı. Ancak sekiz kaygan zemin örneğinin tamamında net hareket geriye doğru oldu. Bu deneyler tarayıcıdaki fizik modeliyle sınırlı.
+
+[Yöntem ve ölçüm sınırları](docs/Toparlanma.md) · [48 karşılaştırma](examples/resilience-4.csv) · [16 darbesiz koşu](examples/resilience-quiet.csv) · [20 zamanlama denemesi](examples/resilience-timing.csv) · [24 sürtünme ve yön denemesi](examples/resilience-stress.csv)
 
 ## Bir bacak devre dışıyken IMU dengeyi nasıl etkiliyor?
 

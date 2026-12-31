@@ -78,10 +78,57 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def resilience_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#resilienceNow')
+    ready()
+    assert all(page.is_checked('#ph-'+k) for k in ('imu','resilience','online','reflex'))
+    assert text('.rv-plan') == 'Adım adım' and '34,08 mm' in text('#ph-shift-result')
+    assert page.locator('.rv-steps button').count() == 9
+    assert '240 ms' in text('.rv-recovery') and '2,545°' in text('.rv-peak')
+    click('.rv-impact')
+    assert abs(float(page.input_value('#ph-time'))-4.10) < 1e-9
+    assert 'Darbe' in text('#ph-status') and page.is_visible('#ph-trial-key')
+    assert text('.rv-response') == 'Denge müdahalesi'
+    click('.rv-recovery')
+    assert text('.rv-response') == 'Gövde dengelendi'
+    assert '9/9 adım' in text('.rv-outcome') and not page.is_visible('.rv-outcome.rv-warn')
+    click('.rv-steps button:nth-child(2)')
+    assert '24 mm' in text('.rv-stride') and 'IMU uyarısı' in text('.rv-choice')
+    assert page.get_attribute('.rv-steps button:nth-child(2)', 'aria-current') == 'step'
+    if not fallback:
+        widths()
+        rows = download()
+        assert sum(int(r['impact_now']) for r in rows) == 1
+        assert rows[-1]['recovered'] == rows[-1]['impact_detected'] == '1'
+        assert rows[-1]['swing_number'] == '9' and rows[-1]['target_stride_mm'] == '33'
+        assert all(r['leg_4_normal_n'] == r['leg_4_confirmed_slip'] == '0'
+                   for r in rows if float(r['time_s']) >= 1)
+        click('#ph-compare-reflex')
+        ready()
+        assert '470 ms' in text('#ph-gain') and '240 ms' in text('#ph-gain')
+        click('#ph-compare-online')
+        ready()
+        assert text('.rv-plan') == 'Sabit' and 'doğrulanan kayma' in text('#ph-gain')
+        page.select_option('#ph-cycles','1')
+        click('#ph-slippery')
+        ready()
+        assert page.input_value('#ph-mu') == '0.25' and page.is_visible('.rv-first')
+        assert page.is_visible('.rv-outcome.rv-warn') and 'doğrulanamadı' in text('.rv-outcome')
+        click('.rv-first')
+        assert 'kayıyor' in text('.rv-active')
+        assert 'Kayma' in text('#ph-status')
+        change('ph-motor-impulse', 0)
+        ready()
+        assert page.is_hidden('.rv-impact') and text('.rv-response') == 'Kapalı'
+    click('#ph-model')
+
+
 def feedback_case(page, ready, change, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#feedbackNow')
     ready()
+    assert page.is_hidden('#ph-resilience-view')
     assert all(page.is_checked('#ph-'+key) for key in ('imu', 'stabilize', 'autoStride'))
     assert '30 mm' in text('.fb-stride') and '9 adım doğrulandı' in text('#ph-shift-result')
     assert '38,43 mm' in text('#ph-shift-result') and '9 adaydan' in text('#ph-selection')
@@ -383,6 +430,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    resilience_case(page, ready, change, download, widths, fallback)
     feedback_case(page, ready, change, download, widths, fallback)
     drive_case(page, ready, change, download, widths, fallback)
     tripod_case(page, ready, change, download, widths, fallback)

@@ -1,5 +1,7 @@
 # ARC-4 • Ölçümden dengeye
 
+Bu kısayolda adım boyu başlangıçta seçilir ve koşu boyunca korunur. Her kalkışta seçim yapan v0.10 deneyi için [darbe ve kayma kılavuzunu](Toparlanma.md) aç.
+
 **Deney sorusu** — Sağ arka ayak devre dışı kaldığında, gürültülü açı ölçümleriyle gövdeyi dengelerken enine tümsekte ne kadar ilerleyebiliriz?
 
 [Çevrimdışı laboratuvarı](../ThemyArc.html) aç ve **ARC-4 IMU ve otomatik adım** seçeneğine gir. Daha önce robot ölçülerini değiştirdiysen önce 3B modelde **Sıfırla** düğmesine bas. Deney [başlangıç geometrisini](../examples/arc-4.json) ve [servo sınırlarını](Servo.md) kullanır. Arıza 1,000 s’de olur, 1,020 s’de algılanır. Geçiş 3,020 s’de biter. Üç yürüyüş çevrimi 15,020 s’de tamamlanır.

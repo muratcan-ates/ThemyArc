@@ -1,9 +1,14 @@
-# ThemyArc 0.9.0 • Doğrulama notları
+# ThemyArc 0.10.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Her kalkışta seçim | [144 salınım](../tests/online.test.js) | Üç sağlam ayağın izleri, karar sınırları, olaylara tepki, konum ve hız sürekliliği geçti |
+| ARC-4 • Kayma | [Yük ve hız testleri](../tests/slip.test.js) | Çift hız eşiği, 50 ms doğrulama, yük kaybı, örtüşen süreler ve ayak başına yol geçti |
+| ARC-4 • Darbe | [Fizik ve IMU](../tests/resilience.test.js) | Doğrusal ve açısal itki, sensör saatinden bağımsız olay, erken duruş, ek sönüm ve toparlanma denetlendi |
+| ARC-4 • Deney kayıtları | [Dört deney dizisi](Toparlanma.md) | 48 karşılaştırma, 16 darbesiz koşu, 20 farklı yön ve zamanlama birleşimi, 24 yön ve sürtünme denemesi. Düşük sürtünmede yürüyüş ölçütü sağlanamadı |
+| ARC-4 • Darbe ve kayma arayüzü | [Çevrimdışı Chromium](../tests/physics_browser.py) | Dokuz hedef, darbe ve toparlanmaya geçiş, iki karşılaştırma, kaygan zemin uyarısı, CSV ve yedek görünüm denetlendi |
 | ARC-4 • IMU | [Sensör testleri](../tests/imu.test.js) | 200 Hz saat, iki eksende dönüş, 4.000 gürültülü ölçüm, filtre, tekrarlanabilirlik ve geçersiz veri sınandı |
 | ARC-4 • Otomatik adım | [Geometri testleri](../tests/stride.test.js) | Eğim, yerel tepe, farklı kaldırma yükseklikleri, kısa adım ve kullanıcı sınırı denetlendi |
 | ARC-4 • Geri besleme | [Birleşik testler](../tests/feedback.test.js) | 3.005 örnek, 23 ms gecikme, komut yönü, yük aktarımı ve erken durma denetlendi. Kontrol kapalıyken sensör tohumu fiziği değiştirmedi |
@@ -71,6 +76,13 @@ node tests/drive.test.js
 node tests/imu.test.js
 node tests/stride.test.js
 node tests/feedback.test.js
+node tests/online.test.js
+node tests/slip.test.js
+node tests/resilience.test.js
+node tools/resilience_compare.js > darbe.csv
+node tools/resilience_compare.js --quiet > darbesiz.csv
+node tools/resilience_compare.js --timing > ornekleme.csv
+node tools/resilience_compare.js --stress > surtunme.csv
 node tools/feedback_compare.js > denge.csv
 node tools/feedback_compare.js --long > uzun-adim.csv
 node tools/feedback_compare.js --noise > gurultu.csv

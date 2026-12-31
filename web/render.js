@@ -338,6 +338,15 @@ function createStage(canvas,back) {
   else tiltMesh(0,[0,C.height],bodyUp);
   const comPoint=state.dynamic?.showCenter?[0,C.height,0]:null;
   if(comPoint)marker(comPoint,true);
+  const hit=state.dynamic?.kick;
+  if(hit){
+    // Yön oku gövdenin üstünde kalır. Boyu yalnızca görsel bir ölçek.
+    const dir=Math.sign(hit.impulse),axis=hit.axis==='x'?[dir,0,0]:[0,0,dir];
+    const tip=[0,C.height+48,0],neck=plus(tip,axis,-23);
+    const base=plus(tip,axis,-85-80*Math.abs(hit.impulse));
+    tube(base,neck,4,4,'#dcb4ff',10);
+    tube(neck,tip,10,.1,'#dcb4ff',12);
+  }
   for(let s of pose){
    if(s.load?.disabled||s.disabled){
     marker(s.mount,false,comPoint);
@@ -369,6 +378,13 @@ function createStage(canvas,back) {
        return ground(p[0]+13*Math.cos(t),p[2]+13*Math.sin(t));
      });
      line(ring,s.down?color:gold,s.down?1.6:1,s.down?[]:[3,3]);
+     if(state.dynamic.slipping&(1<<s.i)){
+       const halo=Array.from({length:25},(_,j)=>{
+         const t=Math.PI*j/12;
+         return ground(p[0]+21*Math.cos(t),p[2]+21*Math.sin(t));
+       });
+       line(halo,'#e7baff',2.6);
+     }
      if(p[1]>floor[1]+3)line([p,floor],'#ffbf68',1.2,[3,3]);
    }
    if(s.load?.fy>0){

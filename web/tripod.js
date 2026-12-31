@@ -61,6 +61,15 @@ const TAtripod=(()=>{
         vx:10*sx*omega*(sa-Math.sin(b)),vz:10*sz*omega*(sa-Math.sin(c))};
     }
     const first=sway(0);
+    // Bir ayak için her kalkışta bir karar. Dizideki ilk değer geçişteki
+    // adımdır. Yeni karar geçmiş basışları veya başka bir ayağı değiştirmez.
+    let targets;
+    function retarget(i,mm){
+      if(!adapted||!order.includes(i)||!Number.isFinite(mm)||mm<0||mm>36)
+        throw new RangeError('Yeni adım için servoya uyarlanmış sağlam bir ayak ve 0–36 mm hedef gerekli.');
+      if(!targets)targets=Array.from({length:4},()=>[stride]);
+      targets[i].push(mm);
+    }
     function offset(t){
       if(t>=T){
         const w=sway(t-T);
@@ -82,7 +91,7 @@ const TAtripod=(()=>{
       }
       const t=(phase-faultAt)*P,j=order.indexOf(i),w=shared||offset(t);
       let x,y,vx,vy,p,down;
-      if(phase<faultAt+transition){
+      if(phase<faultAt+transition-(targets?1e-12:0)){
         const a=init[i],g=clip(t/move);
         const end=stride*(j/3-.5+swing/(2*P));
         [x,vx]=join(a.x,a.vx,end,-stride/P,t,T);
@@ -101,15 +110,32 @@ const TAtripod=(()=>{
         down=a.down||t>=land;
         p=down?0:duty;
       }else{
-        const local=(t-T)/P-j/3;
-        let r=(local-Math.floor(local))*P;
+        let local=(t-T)/P-j/3;
+        // Olay saati faza çevrilirken birkaç ulp kayabilir. İki taraftan
+        // da aynı kalkışa ve aynı çevrim numarasına ulaş.
+        if(targets&&Math.abs(local-Math.round(local))<1e-12)local=Math.round(local);
+        const cycle=Math.floor(local);
+        let r=(local-cycle)*P;
         if(P-r<=8*Number.EPSILON*P)r=0;
         if(Math.abs(r-swing)<=8*Number.EPSILON*P)r=swing;
         const u=clip(r/swing);
         // Ayak yerden uzaklaşmadan hızlı yatay hareketi başlatma.
         const gate=adapted ? .16 : .24,h=clip((u-gate)/(1-2*gate));
-        x=stride*(smooth(h)-(r-swing/2)/P-.5);
-        vx=stride*(slope(h)/((1-2*gate)*swing)-1/P)+w.vx;
+        const history=targets?.[i];
+        const before=history?history[Math.max(0,Math.min(cycle,history.length-1))]:stride;
+        const after=history?.[cycle+1]??before;
+        if(before===after){
+          x=before*(smooth(h)-(r-swing/2)/P-.5);
+          vx=before*(slope(h)/((1-2*gate)*swing)-1/P)+w.vx;
+        }else{
+          // Eski basışın devamından yeni basışın başlangıcına geç.
+          // Katsayı türevi iki uçta sıfırdır. Yatay hıza zincir kuralı
+          // ile eklenir. Kalkış ve iniş boyunca konum ve hız süreklidir.
+          const f=(r-swing/2)/P, a=before*(-.5-f), b=after*(.5-f);
+          const mix=smooth(h),rate=slope(h)/((1-2*gate)*swing);
+          x=a+mix*(b-a);
+          vx=rate*(b-a)-(before+mix*(after-before))/P+w.vx;
+        }
         y=crouch+lift*Math.sin(Math.PI*u)**2;
         vy=u===1?0:lift*Math.PI*Math.sin(2*Math.PI*u)/swing;
         down=r>=swing;
@@ -119,7 +145,7 @@ const TAtripod=(()=>{
       q.p=p;q.down=down;
       return {q,v:{x:vx*.001,y:vy*.001,z:w.vz*.001},disabled:false};
     }
-    return {start,offset,path,transition,duty,order,stride,lift,swing,crouch};
+    return {start,offset,path,retarget,transition,duty,order,stride,lift,swing,crouch};
   }
   // Sayım için yalnız komut yeterli değil. Yüklenmiş ayağın yerden en az
   // 1 mm ayrıldığını ve sıradaki salınımdan önce yeniden yük aldığını doğrula.

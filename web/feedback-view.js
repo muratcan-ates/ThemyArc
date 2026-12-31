@@ -87,7 +87,7 @@ const TAfeedbackView=(()=>{
       get('state').classList.toggle('off',!s.feedback);
       get('command').hidden=!s.feedback;
       get('command').title='En büyük mutlak denge komutunun sınıra oranı. Deney boyunca en yüksek değer %'+command(s.peakControl)+'.';
-      text('stride',num(s.stride)+' mm · '+(s.autoStride?'otomatik':'elle'));
+      text('stride',num(s.stride)+' mm · '+(run.summary.resilience?.online?'başlangıç':s.autoStride?'otomatik':'elle'));
       text('raw-rmse',num(s.rawRmse)+'°');
       text('rmse',num(s.rmse)+'°');
       text('noise',num(s.noise)+'×');

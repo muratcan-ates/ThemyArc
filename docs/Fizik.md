@@ -1,4 +1,4 @@
-# ThemyArc 0.9 • Hareket ve zemin kuvvetleri
+# ThemyArc 0.10 • Hareket ve zemin kuvvetleri
 
 **3B model** sekmesinde bacakların gövdeye göre yolunu seçersin. **Fizik** sekmesinde zemin kuvvetlerinin gövdeyi ne kadar hareket ettirdiğini görebilirsin. Gövde ileri ve yukarı hareket eder. **Eğim** deneyinde buna öne ve arkaya dönüş eklenir. [Engebe deneyinde](Engebe.md) gövde ayrıca yana kayar, sağa ve sola yatar. Eğimde hedef zemine paralel kalmak, engebede ise gövdeyi yatay tutmaktır. [Arıza deneyinde](Ariza.md) tek ayağın desteği kesildiğinde diğer ayakların yeni bir sıraya geçmesini sınayabilirsin. Altı deneyde de bacaklar kütlesiz kabul edilir.
 
@@ -7,6 +7,8 @@ ARC-4’te [üç ayakla yürüyüş](UcAyak.md) gövdeyi sağlam ayaklara doğru
 **ARC-4 servo ve enerji deneyi** ile [eklem hızı ve ivmesi sınırlı modeli](Servo.md) açabilirsin. Arıza anında destek kesilir. Bildirim gecikmesi geçtikten sonra denetleyici kalan ayaklar için yeni komutlar üretir. Temas kuvvetleri gerçekleşen eklem konumlarından hesaplanır.
 
 **ARC-4 IMU ve otomatik adım** ile [gürültülü ölçüm, denge ve adım seçimini](IMU.md) dene. Bu kısayol enine tümseği, sağ arka ayağın kaybını ve üç çevrimi seçer. Geçişten sonraki mesafe, arızadan sonraki toplam yer değiştirmeden ayrı gösterilir.
+
+**ARC-4 darbe ve kayma deneyi** ile [her adımda araziyi değerlendirmeyi, kaymayı ve gövdenin toparlanmasını](Toparlanma.md) incele. Denge tepkisini ve adım seçimini ayrı ayrı karşılaştırabilirsin. Aynı deneyde hem gövdenin dengelenme süresini hem de gerçekten tamamlanan adımları kontrol et.
 
 ## Başlangıç koşulları
 

@@ -74,7 +74,10 @@ const TArough = (() => {
     const {imu=false,autoStride=false}=params;
     if(typeof imu!=='boolean'||typeof autoStride!=='boolean'||((imu||autoStride)&&!(drive&&paced)))
       throw new RangeError('IMU ve otomatik adım için ARC-4 servolarına uyarlanmış yürüyüşü seç.');
-    const sample=ground.create(terrain,roughness);
+    const {resilience=false}=params;
+    if(typeof resilience!=='boolean'||(resilience&&!(imu&&autoStride&&(params.recover??true))))
+      throw new RangeError('Darbe deneyi için IMU, otomatik adım ve arıza sonrası planlama gerekli.');
+    const original=C,sample=ground.create(terrain,roughness);
     const motorModel=drive?(node?require('./drive.js'):TAdrive):null;
     const stridePlan=autoStride?(node?require('./stride.js'):TAstride).plan(C,sample,params.maxStride):null;
     if(drive&&paced)C=motorModel.profile(C,stridePlan?Math.max(12,stridePlan.stride):params.maxStride);
@@ -90,6 +93,8 @@ const TArough = (() => {
     const transitionPhase=fault?detectAt+recovery.transition:Infinity;
     const endPhase=fault?detectAt+(arc4?cycles+.5:1.5):1;
     const transitionEnd=transitionPhase*C.period, endTime=endPhase*C.period;
+    const trial=resilience?(node?require('./resilience.js'):TAresilience).create(
+      original,sample,params,recovery,transitionEnd,C.travel):null;
     const roundoff=8*Number.EPSILON*C.period;
     // Gecikme örnek aralığının katı olmayabilir. Her çevrim için tam
     // sınırdaki pozu kaydet ki çevrim mesafeleri net ilerlemeyi versin.
@@ -120,12 +125,18 @@ const TArough = (() => {
       const phase=t===faultTime?faultAt:t===detectTime?detectAt:t===transitionEnd?transitionPhase:t===endTime?endPhase:t/C.period;
       const cp=Math.cos(pitch), sp=Math.sin(pitch), cr=Math.cos(roll), sr=Math.sin(roll);
       const {world,local}=ground.rotation(pitch,roll);
+      const kick=trial?.kick(t,cp);
+      if(kick){
+        vx+=kick.x/mass;vz+=kick.z/mass;
+        pitchMomentum+=kick.pitch;rollRate+=kick.roll/ix;
+      }
       // Rz(pitch) Rx(roll) için açısal kinetik enerji = (Ip·pitchRate² + Ix·rollRate²)/2.
       const ip=iy*sr*sr+iz*cr*cr, pitchRate=pitchMomentum/ip;
       const measuring=loop&&t>=loop.next-roundoff;
-      if(measuring)loop.measure(t,pitch,roll,pitchRate,rollRate);
+      if(measuring)loop.measure(t,pitch,roll,pitchRate,rollRate,trial?.response);
       if(moving&&t===detectTime)recovery.start(loop?loop.reading.pitch:pitch,loop?loop.reading.roll:roll,vx,vz);
       const offset=moving&&detected?recovery.offset((phase-detectAt)*C.period):null;
+      const replanned=trial&&t>=transitionEnd&&trial.step(t,x,z,offset);
       const tilt=Math.acos(Math.min(1,cp*cr)), clearance=y-sample(x,z).height;
       if (tilt>=Math.PI/4) stop='Gövde eğikliği 45° sınırına ulaştı. Devrilme riski.';
       if (clearance<=.5*(length*Math.abs(sp)+width*Math.abs(cp*sr))+.02*cp*cr)
@@ -211,6 +222,7 @@ const TArough = (() => {
         const load=torques(f.target.p,lx,ly,lz), asked=load.peak;
         f.limited=asked>torque;
         const scale=f.limited?torque/asked:1;
+        if(trial){f.slipSpeed=demand/walk.tangent;f.actualNormal=normal*scale;}
         if(motors)f.load={yaw:load.yaw*scale,hip:load.hip*scale,knee:load.knee*scale};
         f.fx=ax*scale;f.fy=ay*scale;f.fz=az*scale;f.peak=Math.min(asked,torque);
         fx+=f.fx;fy+=f.fy;fz+=f.fz;
@@ -222,11 +234,13 @@ const TArough = (() => {
         if (f.slip) slip++;
       }
       if(moving&&t>=transitionEnd){
+        if(trial)trial.observe(t,tilt,contacts,measuring?loop.reading:null);
         minLoads=Math.min(minLoads,contacts);
         walkTilt=Math.max(walkTilt,tilt);
       }
       const drivePeak=motors&&motors.sample(feet);
-      const regular=stop || measuring || t===next || t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
+      const regular=stop || measuring || kick || replanned || trial?.changed ||
+        t===next || t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
       if (regular || drivePeak || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
           Math.abs(pitch)>Math.abs(pitchPeak.pitch) || Math.abs(roll)>Math.abs(rollPeak.roll) ||
           tilt>tiltPeak.tilt || fy>forcePeak.fy || peak>torquePeak.peak || adjustment>adjustPeak.adjustment ||
@@ -238,6 +252,13 @@ const TArough = (() => {
         }));
         const frame={t,phase,x,y,z,vx,vy,vz,pitch,roll,pitchRate,rollRate,
           pitchMoment,rollMoment,clearance,tilt,adjustment,saturated,fx,fy,fz,peak,contacts,limited,slip,legs};
+        if(trial){
+          frame.resilience=trial.frame();
+          for(let i=0;i<n;i++){
+            legs[i].slipSpeed=feet[i].normal?feet[i].slipSpeed:0;
+            legs[i].normal=feet[i].normal?feet[i].actualNormal:0;
+          }
+        }
         if(loop){
           frame.imu=loop.reading;
           frame.control=control;
@@ -290,9 +311,11 @@ const TArough = (() => {
       // Aynı ana denk gelen olay ve örnek, yuvarlama yüzünden iki kareye bölünmesin.
       if (Math.abs(next-event)<=roundoff) next=event;
       let boundary=Math.min(next,event);
+      if(trial&&trial.next<boundary-roundoff)boundary=trial.next;
       if(loop&&loop.next<boundary-roundoff)boundary=loop.next;
       let dt=Math.min(after?postDt:dtMax,1.55/(inverseMass*resistance),.16/Math.sqrt(1.9*stiffness*inverseMass),boundary-t);
       if ((after||loop) && boundary-t-dt<=roundoff) dt=boundary-t;
+      if(trial&&t>=transitionEnd)trial.advance(dt,feet);
       t=Math.min(boundary,t+dt);
       if(motors)motors.advance(dt);
       if(offset)for(const f of feet)f.trim=t-detectTime>=track+release?0:f.trim+dt*f.rate;
@@ -334,6 +357,7 @@ const TArough = (() => {
       ...(motors?{...motors.summary(),detectTime,powerTime:powerPeak.t,errorTime:errorPeak.t,
         initialDuty:C.duty,initialTravel:C.travel,initialLift:C.lift}:{}),
       ...(loop?{imu:loop.summary()}:{}),
+      ...(trial?{resilience:trial.summary()}:{}),
       ...(stridePlan?{stridePlan}:{}),
       ...(arc4?{freeTime:lost?freeTime:null}:{}),
       ...(moving?{strides,stride:recovery.stride,lift:recovery.lift,swing:recovery.swing,crouch:recovery.crouch,

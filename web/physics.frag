@@ -96,8 +96,8 @@
 #ph-fault-options .ph-labelling{margin-top:6px}
 #ph-fault-view[aria-busy=true]{opacity:.5}
 #ph-break{color:#963322;border-color:#dba094}
-#resilienceNow,#feedbackNow,#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
-#resilienceNow{font-weight:750}
+#tractionNow,#resilienceNow,#feedbackNow,#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
+#tractionNow{font-weight:750}
 #ph-trial{background:#eff8f5;border:1px solid #bbdbcf}
 #ph-trial .ph-link{display:block;margin:6px 0}
 #ph-trial .ph-labelling{margin:8px 0 2px}
@@ -158,6 +158,7 @@
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-trial-key" hidden>Mor ok darbe yönünü, çift halka kayan ayağı gösterir</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+@@TRACTION@@
 @@RESILIENCE@@
 @@FEEDBACK@@
 <section id="ph-drive-view" class="t-card" hidden></section>
@@ -177,6 +178,9 @@
 <div id="ph-trial" class="ph-extra" hidden>
 <label class="ph-balance-check"><input id="ph-resilience" type="checkbox">Darbe ve kayma deneyi</label>
 <div id="ph-trial-settings" hidden>
+<label class="ph-balance-check"><input id="ph-traction" type="checkbox">Yük aktarımını denetle</label>
+<p class="t-small">Düşük sürtünmede ayak konumları değişir. İleri salınım için ayağın en az 0,2 mm yükselmesi, yükünün sıfırlanması ve iki sağlam ayağın ayrı ayrı en az 0,5 N taşıması gerekir.</p>
+<button type="button" class="ph-link" id="ph-compare-traction">Yük denetimini karşılaştır</button>
 <label class="ph-balance-check"><input id="ph-online" type="checkbox">Her adımda yeniden seç</label>
 <p class="t-small" id="ph-online-note"></p>
 <button type="button" class="ph-link" id="ph-compare-online">Sabit adımla karşılaştır</button>

@@ -20,7 +20,7 @@ const TAonline=(()=>{
       // üç aday izinin her birinde 13 nokta sorgula. Yön sabit.
       const cx=x+offset.x*.001,cz=z+offset.z*.001;
       const sample=(u,v)=>ground(cx+u,cz+v);
-      const plan=terrain.plan(C,sample,limit,failedLeg);
+      const plan=terrain.plan(C,sample,limit,failedLeg,offset.inset);
       // Alarm başına bir aday aralığı kadar kısalt. Devam eden alarmda
       // azaltmayı aynı arazi hedefine göre yap, her adımda biriktirme.
       const caution=3*(Number(slip)+Number(disturbed));
@@ -33,7 +33,7 @@ const TAonline=(()=>{
       const stride=Math.max(low,Math.min(high,wanted));
       // Kesirli bir üst sınırdan dönerken seçilen boy ızgaraya düşmeyebilir.
       const chosen=plan.candidates.find(c=>c.stride===stride)??
-        terrain.plan(C,sample,stride,failedLeg).candidates.at(-1);
+        terrain.plan(C,sample,stride,failedLeg,offset.inset).candidates.at(-1);
       previous=last[leg]=stride;
       return {stride,terrainStride:plan.stride,slope:chosen.slope,relief:chosen.relief};
     }

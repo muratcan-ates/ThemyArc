@@ -18,6 +18,8 @@ MODULES = {
     "FEEDBACK": "feedback.frag", "FEEDBACKVIEW": "feedback-view.js",
     "ONLINE": "online.js", "SLIP": "slip.js", "RESILIENCEJS": "resilience.js",
     "RESILIENCE": "resilience.frag", "RESILIENCEVIEW": "resilience-view.js",
+    "FRICTION": "friction.js", "TRACTIONJS": "traction.js",
+    "TRACTION": "traction.frag", "TRACTIONVIEW": "traction-view.js",
     "LAUNCH": "launch.js", "PROFILES": "profiles.js", "SUPPORT": "support.js",
     "APP": "app.js", "MOTION": "motion.js", "RENDER": "render.js",
     "NOTES": "notes.html", "VIDEO": "video.frag", "BOOST": "boost.frag",

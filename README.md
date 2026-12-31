@@ -1,10 +1,30 @@
-# ThemyArc 0.10.0
+# ThemyArc 0.11.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 kaygan tümsekte ilerleyebiliyor mu?
+
+**ARC-4 kaygan zeminde yürüyüş → Oynat** ile başla. Sağ arka ayak devre dışı kalır. Robot enine tümsekte üç ayakla yürürken ileri doğru 0,24 N·s itki alır. Sürtünme katsayısı 0,25’tir.
+
+1. **Tutunma ve yük aktarımı → İlk tahmine git** ile temas kuvvetlerinden elde edilen sürtünme tahminini incele. Yeterli ölçüm birikene kadar panel yalnızca alt sınırı gösterir.
+2. Üçüncü adımı seç. Sağ ön ayağın dik yükünün sıfırlandığı ve diğer iki ayağın yükü taşıdığı anı gör. Bekleme süresi her kalkışta yeniden ölçülür.
+3. **v0.10 ile karşılaştır** ile aynı zeminde önceki planı dene. Her iki koşuda da gürültülü IMU, adım seçimi ve ek sönüm açıktır.
+
+| Sağ 2 arızası, üç çevrim | v0.10 | v0.11 |
+| --- | ---: | ---: |
+| Doğrulanan adım | 6/9 | **9/9** |
+| Geçişten sonra net ilerleme | −3,70 mm | **+137,30 mm** |
+| Ayakların toplam doğrulanmış kayma yolu | 32,90 mm | 21,49 mm |
+| Darbeden sonra gövdenin toparlanma süresi | 205 ms | 140 ms |
+| En büyük servo takip hatası | 2,03° | 5,35° |
+
+Bu örnekte robot her çevrimde ilerledi. Motorların hedef açıdan sapması arttı. Ölçümler tarayıcı simülasyonuna aittir. Deney, sürtünmenin koşu boyunca sabit kaldığını varsayar.
+
+[Yöntem ve sonuçlar](docs/Tutunma.md) · [Dört darbe yönü](examples/traction-directions.csv) · [Düşük sürtünme](examples/traction-slick.csv) · [Normal sürtünme](examples/traction-normal.csv)
 
 ## ARC-4 üç ayakla yürürken darbe alırsa ne olur?
 

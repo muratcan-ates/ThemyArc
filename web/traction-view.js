@@ -1,0 +1,72 @@
+// Ölçüler seçili kareye, hareket izinleri tamamlanan deneye aittir.
+const TAtractionView=(()=>{
+  'use strict';
+  const panel=document.getElementById('ph-traction-view');
+  const get=k=>panel.querySelector('.tv-'+k);
+  const text=(k,v)=>{const el=get(k);if(el.textContent!==v)el.textContent=v};
+  const steps=get('steps'),first=get('first'),bar=get('meter').firstElementChild;
+  const legs=['Sol 1','Sağ 1','Sol 2','Sağ 2'];
+  const phases={idle:'İlk adım bekleniyor',waiting:'Yük aktarılıyor',
+    released:'Yatay hareket serbest',blocked:'Yatay hareket engellendi',stance:'Basış'};
+  const decimal=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:3});
+  const num=v=>decimal.format(Math.abs(v)<.0005?0:v);
+  let current,seek,selected;
+
+  function setup({enabled,steps:list,firstEstimate}){
+    selected=-1;
+    first.hidden=!Number.isFinite(firstEstimate);
+    first.onclick=first.hidden?null:()=>seek(firstEstimate);
+    if(!first.hidden)text('first','İlk tahmine git · '+num(firstEstimate)+' s');
+    steps.hidden=!enabled||!list.length;
+    text('info',!enabled?'Yalnızca ölçüm · Yatay hareket için yük kontrolü kapalı.':
+      steps.hidden?'Deney ilk adımdan önce durdu.':'Yatay hareket için bekleme süresi · Karar anına gitmek için adım seç.');
+    steps.style.setProperty('--count',list.length);
+    steps.replaceChildren(...list.map(({leg,t,at,blockedAt},i)=>{
+      // Deney bekleme sırasında durduysa izin reddedilmiş sayılmaz.
+      const decision=at??blockedAt;
+      const button=document.createElement('button'),value=document.createElement('b');
+      button.type='button';
+      button.disabled=decision==null;
+      value.textContent=at!=null?num(Math.round((at-t)*1e4+1e-9)/10)+' ms':button.disabled?'Yarım':'İzin yok';
+      if(at==null)value.className='tv-blocked';
+      button.append((i+1)+' · '+legs[leg],value);
+      const action=at!=null?'Yatay hareket izni · '+value.textContent:value.textContent;
+      button.title=(i+1)+'. adım · '+legs[leg]+' · '+action+(button.disabled?'':' · '+num(decision)+' s');
+      button.setAttribute('aria-label',button.title);
+      if(!button.disabled)button.onclick=()=>seek(decision);
+      return button;
+    }));
+  }
+
+  function update(run,f,inspect){
+    const s=run?.summary.traction,r=f?.traction;
+    if(!s||!r){
+      if(current){current=seek=null;panel.hidden=true}
+      return;
+    }
+    seek=inspect;
+    if(current!==run){
+      current=run;
+      setup(s);
+      panel.hidden=false;
+    }
+    let i=s.steps.length-1;
+    while(i>=0&&s.steps[i].t>f.t)i--;
+    if(i!==selected){
+      if(selected>=0)steps.children[selected].removeAttribute('aria-current');
+      if(i>=0)steps.children[i].setAttribute('aria-current','step');
+      selected=i;
+    }
+    const leg=legs[r.leg],share=leg&&Number.isFinite(r.share)?r.share:null;
+    const phase=s.enabled?phases[r.stage]:'Ölçüm';
+    text('stage',(leg?leg+' · ':'')+phase+' · '+num(f.t)+' s');
+    get('stage').dataset.stage=r.stage;
+    text('estimate',r.estimate==null?'—':num(r.estimate));
+    text('lower','Alt sınır '+num(r.lower));
+    text('normal',leg&&r.normal!=null?num(r.normal)+' N':'—');
+    text('clearance',leg&&r.clearance!=null?num(1000*r.clearance)+' mm':'—');
+    text('share',share==null?'—':'%'+num(Math.round(1000*share)/10));
+    bar.style.width=100*(share??0)+'%';
+  }
+  return {update};
+})();

@@ -75,6 +75,7 @@ const TAresilience=(()=>{
       mask=active;
     }
     return {kick,response,step,observe,advance,
+      get leg(){return decisions.at(-1)?.leg},
       get changed(){return changed},
       get next(){return Math.min(nextStep,impulse&&!impact.applied?impact.t:Infinity)},
       frame:()=>({...sensor.state(),stride,reacting,step:decisions.length}),

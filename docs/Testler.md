@@ -1,9 +1,12 @@
-# ThemyArc 0.10.0 • Doğrulama notları
+# ThemyArc 0.11.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Tutunma | [Kuvvet oranı ve sürtünme](../tests/friction.test.js) | Eğimli normal, bilinmeyen katsayı, ayrı ayak süreleri, tork kısıtı ve 30 temas deneyi |
+| ARC-4 • Yük aktarımı | [Kalkış izni](../tests/traction.test.js) | Kesintili yük, iki destek, zaman aşımı, konum ve hız sürekliliği, engellenen adımın sayılmaması, ön ve arka destek kaybı |
+| ARC-4 • Ayak teması | [Eşleştirilmiş deneyler](Tutunma.md) | Dört yön, dört zemin ve dört arıza seçimi için 80 koşu kaydı. Aynı koşullar farklı dizilerde tekrarlanabilir |
 | ARC-4 • Her kalkışta seçim | [144 salınım](../tests/online.test.js) | Üç sağlam ayağın izleri, karar sınırları, olaylara tepki, konum ve hız sürekliliği geçti |
 | ARC-4 • Kayma | [Yük ve hız testleri](../tests/slip.test.js) | Çift hız eşiği, 50 ms doğrulama, yük kaybı, örtüşen süreler ve ayak başına yol geçti |
 | ARC-4 • Darbe | [Fizik ve IMU](../tests/resilience.test.js) | Doğrusal ve açısal itki, sensör saatinden bağımsız olay, erken duruş, ek sönüm ve toparlanma denetlendi |
@@ -79,6 +82,11 @@ node tests/feedback.test.js
 node tests/online.test.js
 node tests/slip.test.js
 node tests/resilience.test.js
+node tests/friction.test.js
+node tests/traction.test.js
+node tools/traction_compare.js --directions > yonler.csv
+node tools/traction_compare.js --slick > kaygan.csv
+node tools/traction_compare.js --normal > normal.csv
 node tools/resilience_compare.js > darbe.csv
 node tools/resilience_compare.js --quiet > darbesiz.csv
 node tools/resilience_compare.js --timing > ornekleme.csv

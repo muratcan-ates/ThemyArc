@@ -78,6 +78,44 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def traction_case(page, ready, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#tractionNow')
+    ready()
+    assert page.is_checked('#ph-traction') and page.input_value('#ph-mu') == '0.25'
+    assert text('.tv-estimate') == '—'
+    assert '9/9 adım' in text('.rv-outcome') and not page.is_visible('.rv-outcome.rv-warn')
+    assert page.locator('.tv-steps button').count() == 9
+    click('.tv-first')
+    assert text('.tv-estimate') == '0,25' and float(page.input_value('#ph-time')) < 3.02
+    click('.tv-steps button:nth-child(3)')
+    assert page.get_attribute('.tv-stage','data-stage') == 'released'
+    assert page.get_attribute('.tv-steps button:nth-child(3)','aria-current') == 'step'
+    assert 'Sağ 1' in text('.tv-stage') and text('.tv-share') == '%100'
+    assert text('.tv-normal') == '0 N' and 'Yük aktarıldı' in text('#ph-status')
+    if not fallback:
+        widths()
+        rows = download()
+        assert rows[0]['mu_estimate'] == '' and rows[-1]['mu_estimate'] == '0.25'
+        assert all(r['traction_enabled'] == '1' for r in rows)
+        released = {}
+        for row in rows:
+            if row['transfer_stage'] == 'released':
+                released.setdefault(row['swing_number'],row)
+        assert len(released) == 9
+        for row in released.values():
+            assert float(row['transfer_load_n']) == 0 and float(row['transfer_clearance_m']) >= .0002
+            assert float(row['other_load_share']) == 1 and row['transfer_leg'] == row['swing_leg']
+            assert sum(float(row[f'leg_{i}_normal_n']) >= .5 for i in range(1,5)) == 2
+        click('#ph-compare-traction')
+        ready()
+        assert not page.is_checked('#ph-traction') and 'Yalnızca ölçüm' in text('.tv-info')
+        assert '6 → 9' in text('#ph-gain') and '6/9' in text('.rv-outcome')
+        assert page.is_hidden('.tv-steps')
+    click('#ph-model')
+    print('Sürtünme tahmini ve adım izinleri geçti.', flush=True)
+
+
 def resilience_case(page, ready, change, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#resilienceNow')
@@ -128,6 +166,7 @@ def feedback_case(page, ready, change, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#feedbackNow')
     ready()
+    assert page.is_hidden('#ph-traction-view')
     assert page.is_hidden('#ph-resilience-view')
     assert all(page.is_checked('#ph-'+key) for key in ('imu', 'stabilize', 'autoStride'))
     assert '30 mm' in text('.fb-stride') and '9 adım doğrulandı' in text('#ph-shift-result')
@@ -430,6 +469,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    traction_case(page, ready, download, widths, fallback)
     resilience_case(page, ready, change, download, widths, fallback)
     feedback_case(page, ready, change, download, widths, fallback)
     drive_case(page, ready, change, download, widths, fallback)

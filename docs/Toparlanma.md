@@ -1,5 +1,7 @@
 # ARC-4 • Darbe sonrası denge ve ayak kayması
 
+Bu sayfadaki v0.10 koşularını **ARC-4 darbe ve kayma deneyi** kısayoluyla tekrarlayabilirsin. Yeni [kaygan zemin deneyinde](Tutunma.md) yük aktarımı da denetlenir.
+
 **Gövde ne zaman dengeleniyor ve robot yoluna devam edebiliyor mu?** Bu iki sorunun yanıtı farklı olabilir. Örneğin kaygan tümsekte gövde 205 ms içinde dengelendi. Üç çevrimde dokuz adım komutunun altısı gerçekleşti ve robot 3,70 mm geriye gitti.
 
 ## Deneyi tekrarla

@@ -53,7 +53,7 @@ const TArough = (() => {
         saturated=true;
       }
     }
-    return {p:model.solve(q,C,1000*adjustment),v,adjustment,saturated,upMM,zMM:path?.zMM};
+    return {p:model.solve(q,C,1000*adjustment),v,adjustment,saturated,upMM,zMM:path?.zMM,detour:path?.detour};
   }
 
   function simulate(n,C,options={}) {
@@ -71,6 +71,12 @@ const TArough = (() => {
     const {drive=false,paced=false}=params;
     if(typeof drive!=='boolean'||typeof paced!=='boolean'||(drive&&!(arc4&&tripod)))
       throw new RangeError('Servo deneyi ARC-4 arıza planını gerektirir.');
+    const battery=(node?require('./power.js'):TApower).create(params);
+    if(battery&&!drive)throw new RangeError('Batarya hesabı için ARC-4 servo deneyi gerekli.');
+    if(params.priority!==undefined&&(!battery||!params.route))
+      throw new RangeError('Öncelik seçimi için batarya ve parkur gerekli.');
+    if(params.tracking!==undefined&&(typeof params.tracking!=='boolean'||(params.tracking&&!params.adaptive)))
+      throw new RangeError('Servo takibi için uyarlamalı denetim gerekli.');
     const {imu=false,autoStride=false}=params;
     if(typeof imu!=='boolean'||typeof autoStride!=='boolean'||((imu||autoStride)&&!(drive&&paced)))
       throw new RangeError('IMU ve otomatik adım için ARC-4 servolarına uyarlanmış yürüyüşü seç.');
@@ -140,8 +146,18 @@ const TArough = (() => {
     let lost,postTilt,postForce,postTorque,postMin,postSlipTime=0,powerPeak,speedPeak,errorPeak;
     let freeTime=0,walkFreeTime=0,minLoads=n,walkTilt=0;
     const feet=Array.from({length:n},()=>({trim:0,rate:0})), frames=[];
+    // Karar anında durmuş bir eklem, önceki salınımın tepe hatasını gizleyebilir.
+    // Her kalkışta yalnızca geride kalan aralık ve son IMU ölçümü okunur.
+    let intervalError=0;
+    const sensors=params.priority===undefined?null:()=>{
+      const {charge,temp}=battery.frame(),{pitch,roll}=loop.reading;
+      const error=intervalError/model.D;
+      intervalError=0;
+      return {charge,temp,error,tilt:Math.hypot(pitch,roll)/model.D};
+    };
     let t=0,tick=0,next=0;
     for (;;) {
+      if(battery?.stop)stop=battery.stop;
       // Arıza yükü hemen keser. Algılanana kadar sağlam ayaklar eski planı uygular.
       const after=t>=faultTime;
       const detected=t>=detectTime;
@@ -167,7 +183,7 @@ const TArough = (() => {
       let offset=moving&&detected?recovery.offset((phase-detectAt)*C.period):null;
       if(offset&&traction)offset=traction.transfer(t,offset);
       if(offset&&rescue)offset.rescue=rescue;
-      const replanned=trial&&t>=transitionEnd&&trial.step(t,x,z,offset,traction.gripCut,traction.supportCut);
+      const replanned=!stop&&trial&&t>=transitionEnd&&trial.step(t,x,z,offset,traction.gripCut,traction.supportCut,sensors);
       if(route){
         route.startFrame();
         if(route.blocked)stop='Taranan ayak izlerinde yeterli açıklık yok. Hareket başlatılmadı.';
@@ -287,6 +303,7 @@ const TArough = (() => {
         walkTilt=Math.max(walkTilt,tilt);
       }
       const drivePeak=motors&&motors.sample(feet);
+      if(sensors)for(const f of feet)if(f.motor)intervalError=Math.max(intervalError,f.motor.error);
       const stageChanged=traction?.observe(t,feet);
       if(route&&stageChanged&&traction.released)route.release();
       const lossChanged=drop&&lab.observe(t,feet,roundoff);
@@ -304,6 +321,7 @@ const TArough = (() => {
         }));
         const frame={t,phase,x,y,z,vx,vy,vz,pitch,roll,pitchRate,rollRate,
           pitchMoment,rollMoment,clearance,tilt,adjustment,saturated,fx,fy,fz,peak,contacts,limited,slip,legs};
+        if(battery)frame.battery=battery.frame();
         if(trial){
           frame.resilience=trial.frame();
           frame.traction=traction.frame();
@@ -379,6 +397,7 @@ const TArough = (() => {
       if(loop&&loop.next<boundary-roundoff)boundary=loop.next;
       let dt=Math.min(after?postDt:dtMax,1.55/(inverseMass*resistance),.16/Math.sqrt(1.9*stiffness*inverseMass),boundary-t);
       if ((after||loop) && boundary-t-dt<=roundoff) dt=boundary-t;
+      if(battery)dt=battery.advance(dt,feet);
       if(trial&&t>=transitionEnd)trial.advance(dt,feet);
       if(moving&&t>=transitionEnd&&contacts<2)underTwo+=dt;
       if(traction)traction.advance(dt,feet);
@@ -423,6 +442,7 @@ const TArough = (() => {
       slipTime:slips,limitTime:limits,stop,
       ...(motors?{...motors.summary(),detectTime,powerTime:powerPeak.t,errorTime:errorPeak.t,
         initialDuty:C.duty,initialTravel:C.travel,initialLift:C.lift}:{}),
+      ...(battery?{battery:battery.summary()}:{}),
       ...(loop?{imu:loop.summary()}:{}),
       ...(trial?{resilience:trial.summary(),traction:{...traction.summary(),mixed:lab.mixed,
         surfaceEvents:surfaceEvents.slice(0,surfaceIndex)}}:{}),

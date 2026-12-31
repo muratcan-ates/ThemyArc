@@ -1,10 +1,22 @@
-# ThemyArc 0.14.0
+# ThemyArc 0.15.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 ne zaman hızlanıyor, ne zaman dengeye geçiyor?
+
+**ARC-4 akıllı sürüş ve batarya** deneyini aç. Sağ arka bacak devre dışı. İki engelli parkurda kalan üç ayağın dokuz kalkış kararını **Sürüş ve batarya** panelinde izleyebilirsin.
+
+1. **En büyük hataya git** ile sağ ön dizin hedefi izlemekte zorlandığı anı aç. Ardından 7. adımı seç. Otomatik sürüş bir önceki salınımın tepe hatasını hatırlayıp dengeye geçer.
+2. **Standart frenlemeyle karşılaştır** düğmesine bas. Otomatik sürüşte en büyük servo hatası standart frenlemede 6,55°, uyarlamalı frenlemede 3,38°. Her iki koşuda dokuz adım tamamlanıyor.
+3. **Şarj eşiği** ile %20,04 dolu bataryayı dene. Beşinci adımda şarj %20’nin altına düşünce robot enerjiye öncelik veriyor. **Sıcak motor** seçeneği 55 °C’den başlıyor. **Son 18 J** ile batarya bitince ne olduğunu görebilirsin.
+
+**Hız** önceliğinde ek frenleme, iki engelli deneyin tepe hatasını **6,72°’den 3,46°’ye** düşürdü. Net ilerleme 106,51 mm’den 106,47 mm’ye değişti. En dar açıklık 2,68 mm kaldı. Açık yolda yapılan 32 karşılaştırmada ek frenleme hareketi değiştirmedi.
+
+[Sürüş kararları ve enerji hesabı](docs/Surus.md) · [Batarya ve frenleme sonuçları](examples/power-demo.csv)
 
 ## ARC-4 üç ayakla yürürken iki engelin arasından geçebilir mi?
 

@@ -158,6 +158,7 @@
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-trial-key" hidden>Mor ok darbe yönünü, çift halka kayan ayağı gösterir</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+@@POWERPANEL@@
 @@ROUTEPANEL@@
 @@CONTACT@@
 @@TRACTION@@
@@ -192,8 +193,32 @@
 <p class="t-small">Turuncu halkalar ayak merkezinin girmemesi gereken bölgeleri gösterir. Robot her kalkışta 72 mm ileriye bakar.</p>
 <label class="ph-balance-check"><input type="checkbox" id="ph-avoid">Engelden kaçın</label>
 <button type="button" class="ph-link" id="ph-compare-avoid"></button>
+<label class="ph-balance-check"><input type="checkbox" id="ph-power">Sürüş önceliği ve batarya</label>
+<div id="ph-power-settings" hidden>
+<label for="ph-priority" class="ph-labelling">Sürüş önceliği</label>
+<select class="t-select" id="ph-priority">
+<option value="auto">Otomatik</option><option value="pace">Hız</option>
+<option value="balance">Denge</option><option value="economy">Enerji</option>
+</select>
+<p class="t-small" id="ph-policy-hint"></p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-tracking">Ayak yay çizerken diz frenlemesini uyarla</label>
+<button id="ph-compare-tracking" type="button" class="ph-link"></button>
+<label class="t-slider" for="ph-charge"><span class="t-row">Başlangıç şarjı <output id="ph-charge-value" for="ph-charge"></output></span>
+<input type="range" min="0" max="100" step="0.01" id="ph-charge"></label>
+<label class="t-slider" for="ph-startTemp"><span class="t-row">İlk motor sıcaklığı <output id="ph-startTemp-value" for="ph-startTemp"></output></span>
+<input type="range" min="15" max="80" step="1" id="ph-startTemp"></label>
+<div class="pw-presets" role="group" aria-label="Şarj ve motor sıcaklığı senaryoları">
+<button type="button" data-power-case="normal">Normal</button>
+<button type="button" data-power-case="low">Şarj eşiği</button>
+<button type="button" data-power-case="warm">Sıcak motor</button>
+<button type="button" data-power-case="empty">Son 18 J</button>
+</div>
+<p class="t-small">10 Wh örnek batarya · Ortam 25 °C. Yalnızca motorların elektrik tüketimi hesaba katılır.</p>
+</div>
+<div id="ph-legacy-economy">
 <label class="ph-balance-check"><input type="checkbox" id="ph-economy">Adımı enerjiye göre seç</label>
 <button type="button" class="ph-link" id="ph-compare-economy"></button>
+</div>
 </div>
 </div>
 <p class="t-small" id="ph-route-warning" hidden>Parkur devre dışı. Geri açmak için yük aktarımını, değişen tutunmaya uyumu, bağımsız ölçümü ve her adımda seçimi etkinleştir.</p>

@@ -38,8 +38,11 @@ const TAeconomy=(()=>{
       const climb=weight*relief*.001/energy.defaults.efficiency;
       return (power*C.period+climb)/(.001*stride);
     }
-    function choose(plan,offset){
+    function choose(plan,offset,mode){
       const base=cost(plan,offset);
+      // Enerji önceliği tek artışta daha düşük J/m arar. Hız önceliği
+      // iki artış içinde en uzun uygun hedefi seçer. Eski deney değişmez.
+      const extension=mode==='economy'?3:limits.extra;
       let target=plan.stride,best=base,candidates=base===null?0:1;
       // İlk arazi kararını en çok iki aralık esnet. Onaylanamayan bir
       // temel pozdan veya kaldırma payı kalmayan izden daha uzun adım isteme.
@@ -47,12 +50,12 @@ const TAeconomy=(()=>{
       // ve kısa süreli destek kaybı yarattı. Arazi sınırını burada koru.
       const limited=failed<2;
       if(!limited&&base!==null&&lift>0)for(const c of plan.candidates){
-        if(c.stride<=plan.stride||c.stride>plan.stride+limits.extra||
+        if(c.stride<=plan.stride||c.stride>plan.stride+extension||
            c.relief>=lift||c.slope>limits.slope)continue;
         const estimate=cost(c,offset);
         if(estimate===null)continue;
         candidates++;
-        if(estimate<best){target=c.stride;best=estimate}
+        if(mode==='pace'?c.stride>target:estimate<best){target=c.stride;best=estimate}
       }
       return {target,candidates,expectedJPerM:best,baseJPerM:base,...(limited?{limited}:{})};
     }

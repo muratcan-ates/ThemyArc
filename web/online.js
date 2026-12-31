@@ -14,7 +14,7 @@ const TAonline=(()=>{
       require('./economy.js'):TAeconomy).create(C,failedLeg,physics):null;
     const last=Array(4).fill(initialStride);
     let previous=initialStride;
-    function choose(x,z,leg,slip=false,disturbed=false,offset={x:0,z:0},gripCut=0){
+    function choose(x,z,leg,slip=false,disturbed=false,offset={x:0,z:0},gripCut=0,mode){
       if(!valid(leg)||leg===failedLeg||![x,z,offset?.x,offset?.z].every(Number.isFinite)||
          ![0,3,6].includes(gripCut)||typeof slip!=='boolean'||typeof disturbed!=='boolean')
         throw new RangeError('Güncel konum, sağlam ayak ve olay bilgilerini kontrol et.');
@@ -26,7 +26,7 @@ const TAonline=(()=>{
       // Alarm başına bir aday aralığı kadar kısalt. Devam eden alarmda
       // azaltmayı aynı arazi hedefine göre yap, her adımda biriktirme.
       const caution=Math.max(gripCut,3*(Number(slip)+Number(disturbed)));
-      const eco=ecoPlan?.choose(plan,offset);
+      const eco=mode==='balance'?null:ecoPlan?.choose(plan,offset,mode);
       const target=eco?.target??plan.stride;
       const wanted=caution?Math.min(previous,target-caution):target;
       // Ardışık seçimlerde 3 mm, sağlam ayakların son komutlarına göre

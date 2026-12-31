@@ -103,7 +103,7 @@ const TAtripod=(()=>{
         return {q,v:disabled?{x:0,y:0,z:0}:walk.footVelocity(q,C),disabled};
       }
       const t=(phase-faultAt)*P,j=order.indexOf(i),w=shared||offset(t);
-      let x,y,vx,vy,p,down,side=0,sideRate=0;
+      let x,y,vx,vy,p,down,side=0,sideRate=0,detour=false;
       if(phase<faultAt+transition-(targets||traction?1e-12:0)){
         const a=init[i],g=clip(t/move);
         const end=stride*(j/3-.5+swing/(2*P));
@@ -156,6 +156,9 @@ const TAtripod=(()=>{
           }
           const plan=plans[cycle];
           if(plan&&!heldBack&&command?.blockedAt==null){
+            // Yatay yay tamamlanınca ayak hâlâ alçalıyor. İniş bitene
+            // kadar aynı frenleme kuralını koru.
+            detour=!!plan.swingArcMM&&r<swing;
             // Yatay komutla birlikte ilerle. Ek yay iki uçta sıfır
             // hızla birleşir ve orta noktada tam genliğine ulaşır.
             const delta=plan.sideMM-side,arc=16*plan.swingArcMM*h*(1-h);
@@ -214,6 +217,7 @@ const TAtripod=(()=>{
       q.p=p;q.down=down;
       const result={q,v:{x:vx*.001,y:vy*.001,z:vz*.001},disabled:false};
       if(side)result.zMM=z;
+      if(detour)result.detour=true;
       return result;
     }
     return {start,offset,path,retarget,waitForLift,transition,duty,order,stride,lift,swing,crouch};

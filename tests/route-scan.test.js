@@ -67,6 +67,22 @@ assert(sloped.slope>0&&sloped.relief>0);
 const [wall,halt]=run({obstacles:[{x:42,z:0,r:23}]});
 assert(halt.blocked&&wall.blocked);
 assert.equal(wall.hit,null);
+// Basışta aynı yönde 10 mm sürüklenirse düz yol engele değecekti.
+// Ters yöndeki aynı büyüklükteki kayma için gereksiz sapma yapma.
+function held(z){
+  const r=make({priority:'auto',obstacles:[{x:95,z:20,r:4}]});
+  r.track(0,0,0,z);
+  r.decide(.1,0,30,offset);
+  r.release();
+  r.track(4,0,60,0);
+  return r.decide(4.1,0,30,offset);
+}
+const toward=held(-10),away=held(10);
+near(toward.drift,10);
+near(toward.baseGap,7);
+assert(toward.side<0&&toward.holdGap>=margin);
+assert.equal(away.side,0);
+near(away.holdGap,7);
 // Neredeyse erişilemez bir zemin ve engel, komutu durdurur.
 const [short,blocked]=run({adapt:true},()=>({height:-.1,dx:0,dz:0}));
 assert(blocked.blocked&&short.blocked);

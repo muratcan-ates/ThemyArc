@@ -20,14 +20,15 @@ const TAdrive=(()=>{
     if(!Number.isFinite(delay)||delay<0||delay>200||!Number.isFinite(speed)||speed<60||speed>1200||
        !Number.isFinite(accel)||accel<1000||accel>100000)
       throw new RangeError('Servo hızı, ivmesi veya algılama gecikmesi aralık dışında.');
-    const tracker=servo.create(C,{speed,accel,anticipate:options?.adaptive===true});
+    const tracker=servo.create(C,{speed,accel,anticipate:options?.adaptive===true,tracking:options?.tracking});
     let dt=0,energy=0,work=0,braking=0,maxPower=0,maxSpeed=0,maxError=0,limitDuration=0;
     let power,error,rate,limited,positive,negative;
     function apply(f,target,fullAssist){
       f.load=zero;
       f.motor=null;
       if(target.disabled||!target.p.valid)return;
-      const measured=tracker.track(target.p,dt,fullAssist);
+      // Ek öngörü yalnızca ayak engelin çevresinde yay çizerken gerekli.
+      const measured=tracker.track(target.p,dt,fullAssist,target.detour===true);
       f.motor=measured;
       measured.goal=angles(target.p);
       target.v=measured.v;

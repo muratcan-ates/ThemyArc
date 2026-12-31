@@ -27,12 +27,13 @@ const TAservo=(()=>{
       z:(az*radial-(foot[0]-mount[0])*turn)*.001};
   }
 
-  function create(C,{speed,accel,anticipate=false}){
+  function create(C,{speed,accel,anticipate=false,tracking=false}){
+    if(typeof tracking!=='boolean')throw new RangeError('Diz frenlemesi açık veya kapalı olmalı.');
     if(!(speed>0 && accel>0 && Number.isFinite(speed) && Number.isFinite(accel)))
       throw new RangeError('Servo hızı ve ivmesi pozitif ve sonlu olmalı.');
     const maxSpeed=speed*D,a=accel*D,legs=[];
     const axes=['yaw','hip','knee'];
-    function track(target,dt,fullAssist=true){
+    function track(target,dt,fullAssist=true,detour=false){
       const {i,yaw,q1,q2}=target;
       if(!target.valid||!Number.isInteger(i)||i<0||i>=4||!Number.isFinite(yaw)||
           !Number.isFinite(q1)||!Number.isFinite(q2)||!Number.isFinite(dt)||dt<0)
@@ -46,22 +47,31 @@ const TAservo=(()=>{
         if(dt>0){
           const dv=a*dt;
           const e=last[key]-q[key],request=(goal[key]-last[key])/dt;
-          let brake=a;
-          if(anticipate){
+          let brake=a,preview=0;
+          if(anticipate||tracking){
             // İki ardışık hızın orta noktaları (dt + son dt)/2 kadar ayrık.
             // Hedef yavaşlarken geride kalan mafsala daha erken fren izni
             // ver. Hız sınırına yaklaştıkça daha çok ivme payı ayır.
             if(!target.down&&request*e>0&&leg.lastDt>0){
               const acc=2*(request-leg.previous[key])/(dt+leg.lastDt);
               const gain=fullAssist?1:.5;
-              if(e*acc<0)brake=Math.max(0,a-Math.abs(acc*v[key])*gain/maxSpeed);
+              if(e*acc<0){
+                if(anticipate)brake=Math.max(0,a-Math.abs(acc*v[key])*gain/maxSpeed);
+                // Diz hedef yönünde ilerliyor ama geride kaldıysa hedefin
+                // yavaşlamasını fren süresi |ω|/a kadar ileri taşı. Öngörü
+                // kendi başına yönü tersine çeviremez. Küçük hataları ve
+                // basan ayağın hareketini mevcut izleyiciye bırak.
+                if(tracking&&detour&&key==='knee'&&v[key]*e>0&&Math.abs(e)>.2*D)
+                  preview=-Math.sign(e)*Math.min(Math.abs(request),Math.abs(acc*v[key])/a);
+              }
             }
             leg.previous[key]=request;
           }
           // Düzeltme hızı için |w|·dt + w²/(2·brake) = |hata|.
           const step=brake*dt;
           const correction=e===0||brake===0?0:2*brake*e/(Math.sqrt(step*step+2*brake*Math.abs(e))+step);
-          const wanted=request+correction;
+          let wanted=request+correction;
+          if(preview)wanted+=preview;
           const w=Math.max(-maxSpeed,v[key]-dv,Math.min(maxSpeed,v[key]+dv,wanted));
           if(w!==wanted)limited=true;
           v[key]=w;

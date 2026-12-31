@@ -56,7 +56,7 @@ const TAroute=(()=>{
       // Aynı ayağın önceki kalkışından bu yana, komut dışında kalan
       // yanal sürüklenmeyi ölç. Önceki yanal komutu iki kere sayma.
       const origin=z-oldSide;
-      const drift=Math.abs(origin-(starts[i]??origin));
+      const displacement=origin-(starts[i]??origin),drift=Math.abs(displacement);
       starts[i]=origin;
       last[i]=stride;
       // Sadece bu ayak çevresinde, erişilebilir şeritle kesişen engeller.
@@ -89,9 +89,20 @@ const TAroute=(()=>{
           samples.push({x:ax,z:az,height});
           px=ax;pz=az;
         }
-        const score=Math.abs(side)+.35*Math.abs(side-oldSide)+1.5*Math.abs(arc)+
+        // Basış boyunca önceki yanal sürüklenme tekrarlanırsa ayağın
+        // kaplayabileceği dikdörtgeni denetle. Kayma yönünü koru.
+        let holdGap=null;
+        if(options.priority&&drift>2*margin)for(const p of scan){
+          const fx=Math.max(samples[12].x,Math.min(p.x,px));
+          const d=gap(fx,pz,fx,pz+displacement,p);
+          holdGap=holdGap===null?d:Math.min(holdGap,d);
+        }
+        let score=Math.abs(side)+.35*Math.abs(side-oldSide)+1.5*Math.abs(arc)+
           4*slope+.2*relief;
-        return {side,arc,score,reachable,gap:min===Infinity?null:min,samples,slope,relief};
+        // Yaya girişteki takip hatası için 1 mm ek açıklığı tercih et.
+        // Dar ama geçerli bir yol, tek seçenekse kullanılabilir.
+        if(options.priority&&min<margin+1)score+=Math.abs(arc);
+        return {side,arc,score,reachable,holdGap,gap:min===Infinity?null:min,samples,slope,relief};
       }
       // Tek ölçümdeki artışı bütünüyle bir sonraki basışa taşıma.
       // 4 mm'yi aşan kısmın %75'i kadar, en fazla hareket uzunluğunun
@@ -101,12 +112,13 @@ const TAroute=(()=>{
       for(const p of scan)reserve=Math.max(margin,Math.min(reserve,gap(x,z,x,z,p)-.25));
       const base=candidate(0,0);
       let best=base,count=1;
-      if(avoid&&(!base.reachable||(base.gap!==null&&base.gap<reserve))){
+      const valid=c=>c.reachable&&(c.gap===null||c.gap>=reserve)&&(c.holdGap===null||c.holdGap>=margin);
+      if(avoid&&!valid(base)){
         best=null;
         for(const arc of [0,-6,6,-10,10])for(const side of sides){
           if(!arc&&!side||Math.abs(side-oldSide)>24)continue;
           const c=candidate(side,arc);count++;
-          if(!c.reachable||(c.gap!==null&&c.gap<reserve))continue;
+          if(!valid(c))continue;
           if(!best||c.score<best.score)best=c;
         }
       }
@@ -114,6 +126,7 @@ const TAroute=(()=>{
       const c=best??base;
       const plan={t,leg:i,drift,reserve,side:c.side,arc:c.arc,count,seen:scan.length,
         blocked:!best,baseGap:base.gap,gap:c.gap,samples:c.samples,slope:c.slope,relief:c.relief};
+      if(c.holdGap!==null)plan.holdGap=c.holdGap;
       plans.push(plan);
       return plan;
     }

@@ -78,10 +78,63 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def power_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#powerNow')
+    ready()
+    assert page.is_checked('#ph-power') and page.is_checked('#ph-tracking')
+    assert page.input_value('#ph-priority') == 'auto' and page.is_hidden('#ph-legacy-economy')
+    assert '9/9' in text('.fp-verdict') and 'mWh' in text('.pw-used')
+    assert page.locator('.pw-choices button').count() == 9
+    assert page.locator('.pw-line').get_attribute('d').count('L') == 600
+    click('.pw-choices button:nth-child(2)')
+    assert 'Denge' in text('.pw-explain') and '2. adım' in text('.fp-title')
+    click('.pw-jump')
+    assert 9.7 < float(page.input_value('#ph-time')) < 9.8
+    if not fallback:
+        widths()
+        rows = download()
+        assert all(r['priority_setting'] == 'auto' and r['knee_tracking'] == '1' for r in rows)
+        assert all(math.isclose(float(r['electric_j']), 3600*float(r['used_wh']), abs_tol=1e-8) for r in rows)
+        assert all(float(a['charge_pct']) >= float(b['charge_pct']) for a, b in zip(rows, rows[1:]))
+        assert {'pace', 'balance'} <= {r['priority_mode'] for r in rows}
+        assert any(r['priority_reason'] == 'tracking' and float(r['decision_error_deg']) >= 3 for r in rows)
+        assert 3 < max(float(r['tracking_error_deg']) for r in rows) < 4
+        del rows
+        click('#ph-compare-tracking')
+        ready()
+        assert not page.is_checked('#ph-tracking') and 'Önceki hata' in text('.pw-result')
+        assert 'servo hatası' in text('#ph-gain')
+        click('[data-power-case="low"]')
+        ready()
+        assert page.input_value('#ph-charge') == '20.04'
+        assert 'Enerji' in text('.pw-choices') and not page.is_visible('.pw-result')
+        click('[data-power-case="warm"]')
+        ready()
+        assert 'Motor sıcak' in text('.pw-explain') and '55' in text('.pw-heat')
+        page.select_option('#ph-priority', 'balance')
+        ready()
+        assert page.locator('.pw-choices b').all_inner_texts() == ['Denge']*9
+        click('[data-power-case="empty"]')
+        ready()
+        assert 'Batarya tükendi' in text('.pw-heading') and text('.fp-cost') == '—'
+        last = download()[-1]
+        assert last['battery_empty'] == '1' and float(last['charge_pct']) == 0
+        assert math.isclose(float(last['electric_j']), 18, abs_tol=1e-8)
+        assert not last['walk_j_per_m']
+        change('ph-charge', 0)
+        ready()
+        assert page.locator('.pw-choices button').count() == 0
+        assert len(download()) == 1
+    click('#ph-model')
+    print('Öncelik, servo hatası, sıcaklık, şarj ve karar geçmişi geçti.', flush=True)
+
+
 def route_case(page, ready, change, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#routeNow')
     ready()
+    assert page.is_hidden('#ph-power-view') and page.is_visible('#ph-legacy-economy')
     assert page.input_value('#ph-route') == 'pair'
     assert page.is_checked('#ph-avoid') and page.is_checked('#ph-economy')
     assert page.is_visible('#ph-route-view') and '9/9' in text('.fp-verdict')
@@ -623,6 +676,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    power_case(page, ready, change, download, widths, fallback)
     route_case(page, ready, change, download, widths, fallback)
     contact_case(page, ready, change, download, widths, fallback)
     adaptive_case(page, ready, download, widths, fallback)

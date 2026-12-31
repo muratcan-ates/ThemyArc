@@ -80,9 +80,11 @@ function createRouteView(api){
       (p.arc?' · Ek yay '+num(p.arc,'mm'):'')+' · İleri '+num(d.stride,'mm'));
     text('scan',p.seen+' engel görüldü · '+p.count+' aday'+(p.baseGap!=null&&!p.blocked?
       ' · Planlanan açıklık '+num(p.baseGap,'mm',1)+' → '+num(p.gap,'mm',1):'')+
-      (p.reserve>TAroute.margin?' · Önceki yanal sapma '+num(p.drift,'mm',1)+', istenen pay '+num(p.reserve,'mm',1):''));
-    text('eco',d.eco?.limited?'Tek ön destek kaldığı için arazi sınırı korundu.':
-      d.eco?'Arazi hedefi '+num(d.terrainStride,'mm')+' · Enerji hedefi '+num(d.eco.target,'mm')+
+      (p.reserve>TAroute.margin?' · Önceki yanal sapma '+num(p.drift,'mm',1)+', istenen pay '+num(p.reserve,'mm',1):'')+
+      (p.holdGap!=null?' · Kayma tekrarlanırsa basış açıklığı '+num(p.holdGap,'mm'):''));
+    text('eco',d.priority?.mode==='balance'?'Denge hedefi '+num(d.terrainStride,'mm')+' · Son seçim '+num(d.stride,'mm'):
+      d.eco?.limited?'Tek ön destek kaldığı için arazi sınırı korundu.':
+      d.eco?'Arazi hedefi '+num(d.terrainStride,'mm')+(d.priority?.mode==='pace'?' · Hız hedefi ':' · Enerji hedefi ')+num(d.eco.target,'mm')+
       ' · Son seçim '+num(d.stride,'mm'):'Enerji seçimi kapalı.');
     const a=p.samples[0],scale=4,X=x=>+(66+scale*(x-a.x)).toFixed(2),Z=z=>+(111+scale*(z-a.z)).toFixed(2);
     const path=pts=>pts.map(q=>X(q.x)+','+Z(q.z)).join(' ');

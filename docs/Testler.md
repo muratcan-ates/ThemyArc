@@ -1,9 +1,14 @@
-# ThemyArc 0.14.0 • Doğrulama notları
+# ThemyArc 0.15.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Diz frenlemesi | [Hedef ve gerçek açı](../tests/tracking.test.js) | Salınım ve basış ayrımı, ivme ve hız sınırları, iki engelde dokuz adım ve en az iki destek |
+| ARC-4 • Batarya ve sıcaklık | [Enerji dengesi](../tests/power.test.js) | On iki eklem, frenleme kaybı, soğuma, 8.192 alt adım ve enerji bitiş anı |
+| ARC-4 • Sürüş seçimi | [Eşikler](../tests/priority.test.js) ve [fizik bağlantısı](../tests/policy-integration.test.js) | Üç sabit seçim, iki sakin ölçüm, önceki hataya tepki, şarj eşiğinden önce aynı hareket |
+| ARC-4 • Parkur karşılaştırması | [Kayıt kontrolü](../tests/power-matrix.test.js) ve [deney komutları](Surus.md) | 32 açık yol çifti, 10 engel çifti ve üç duruş |
+| ARC-4 • Sürüş paneli | [Çevrimdışı Chromium](../tests/physics_browser.py) | Hata grafiği, adım seçimi, şarj ve sıcaklık, karşılaştırma, boş batarya ve CSV |
 | ARC-4 • Basış planı | [Yanal hareket](../tests/foothold-path.test.js) ve [tarama](../tests/route-scan.test.js) | Yanal konum ve hız, kalkış izni, iki örnek arasındaki kesişme, erişim ve yol kapanması |
 | ARC-4 • Engel ve enerji | [Adım seçimi](../tests/economy.test.js) ve [uçtan uca fizik](../tests/route.test.js) | Arıza ve zemin sınırları, açık yolda eski modelle eşlik, gerçekleşen iz ve sayaç farkı |
 | ARC-4 • Karşılaştırma | [Kayıt kontrolü](../tests/route-matrix.test.js) ve [tekrar komutları](BasisPlani.md) | 32 açık yol çifti, 12 engel geçişi ve iki kapalı geçit çifti |
@@ -110,6 +115,11 @@ node tests/route-scan.test.js
 node tests/economy.test.js
 node tests/route.test.js
 node tests/route-matrix.test.js
+node tests/tracking.test.js
+node tests/power.test.js
+node tests/priority.test.js
+node tests/policy-integration.test.js
+node tests/power-matrix.test.js
 node tools/adaptive_compare.js surface > gecis.csv
 node tools/adaptive_compare.js directions > yonler-012.csv
 node tools/adaptive_compare.js slick > kaygan-012.csv

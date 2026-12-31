@@ -11,7 +11,8 @@ const TAresilience=(()=>{
     if(typeof online!=='boolean'||typeof reflex!=='boolean'||!['x','z'].includes(axis)||
        !Number.isFinite(impulse)||Math.abs(impulse)>.6||!Number.isFinite(impactAt)||impactAt<0||impactAt>.95)
       throw new RangeError('Adım planı, denge tepkisi, darbe yönü, büyüklüğü veya evresi geçersiz.');
-    const planner=online?onlineModel.create(C,ground,maxStride,initialStride,failedLeg,options.economy,{mass:options.mass,gravity:options.gravity}):null;
+    const policy=options.priority===undefined?null:(node?require('./priority.js'):TApriority).create(options);
+    const planner=online?onlineModel.create(C,ground,maxStride,initialStride,failedLeg,policy?true:options.economy,{mass:options.mass,gravity:options.gravity}):null;
     const sensor=slip.create(),decisions=[];
     const impact={t:start+C.period*impactAt,axis,impulse,applied:false,detectedAt:null,recoveredAt:null,peakTilt:null};
     const eps=8*Number.EPSILON*C.period;
@@ -42,14 +43,17 @@ const TAresilience=(()=>{
       reacting=reflex&&stabilize&&m.t-alarm<.20;
       return reacting;
     }
-    function step(t,x,z,offset,gripCut=0,supportCut){
+    function step(t,x,z,offset,gripCut=0,supportCut,sensors){
       if(t<nextStep-eps)return false;
       const status=sensor.state(),leg=recovery.order[decisions.length%3];
       // İki kalkış arasındaki kısa bir kaymayı da sonraki kararda değerlendir.
       const slip=status.events>previousEvents||status.recent,disturbed=t-alarm<.45;
       previousEvents=status.events;
       if(supportCut)gripCut=Math.max(gripCut,supportCut(leg));
-      const choice=planner?planner.choose(x,z,leg,slip,disturbed,offset,gripCut):{stride,terrainStride:stride};
+      const readings=policy?sensors():null;
+      const priority=policy?.choose({...readings,slip,disturbed,gripCut});
+      const choice=planner?planner.choose(x,z,leg,slip,disturbed,offset,gripCut,priority?.mode):{stride,terrainStride:stride};
+      if(priority)choice.priority={...priority,...readings};
       stride=choice.stride;
       if(route){
         const p=route.decide(t,leg,stride,offset);

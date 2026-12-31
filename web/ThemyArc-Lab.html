@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThemyArc · Tek bacak laboratuvarı</title>
+<style>
+:root{--ink:#102839;--teal:#00796e;--amber:#ce6e25;--muted:#526675;--line:#d3ddd9;--paper:#f5f6f1;--soft:#e3f3ed;--copper:#934617}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:auto;padding:24px 24px 36px}header,.row,.brand,button,.legend,.actions,.scrub,.key{display:flex;align-items:center;gap:10px}header,.row{justify-content:space-between}
+header{border-bottom:1px solid #cbd5d2;padding-bottom:16px}.brand{font-size:22px;font-weight:800;letter-spacing:-.8px}.tag{color:var(--muted);font-weight:650;font-size:13px}
+h1,h2,p,figure,dl,dd{margin:0}h1{font-size:clamp(25px,3.3vw,36px);line-height:1.18;letter-spacing:-1px}h2{font-size:18px;letter-spacing:-.3px}p{color:var(--muted)}.intro{margin:23px 0 18px;flex-wrap:wrap}.intro p{margin-top:7px;font-size:15px}
+button{font:inherit;font-size:14px;font-weight:650;justify-content:center;cursor:pointer;color:var(--ink);background:white;border:1px solid #bdcdc8;border-radius:9px;min-height:43px;padding:8px 14px}
+button:hover{background:#edf4f1;border-color:#90a9a0}button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+:focus-visible{outline:3px solid #127fbc;outline-offset:4px}a{color:var(--teal);text-underline-offset:3px}.layout{display:grid;grid-template-columns:1.57fr 1fr;gap:18px;align-items:start}.panel{border-radius:16px;border:1px solid var(--line);background:white;overflow:hidden}
+.padded{padding:20px 22px}.preview{padding:15px 20px 14px}.status{font-size:14px;font-weight:700;background:var(--soft);color:#00675d;padding:5px 12px;border-radius:20px}.swing{background:#ffecdb;color:var(--copper)}
+.mono,output,code{font-family:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace} .time{font-size:14px}
+#view{display:block;width:100%;background:#fbfcf9;border-block:1px solid var(--line)}svg text{font-family:inherit;font-size:16px;fill:var(--ink);font-weight:600}
+.legend{padding:12px 20px;justify-content:center;gap:25px;color:var(--muted);font-size:13px;flex-wrap:wrap}.key{gap:7px}.key::before{content:'';display:block;width:24px;border-top:3px solid var(--teal)}.key:nth-child(2)::before{border-top:3px dashed var(--amber)}
+.scrub{border-top:1px solid var(--line);padding:16px 20px 18px;gap:18px}.scrub>div{flex:1;min-width:0}.scrub input{display:block}.scrub button{background:var(--teal);color:white;border:1px solid var(--teal);min-width:112px}.scrub button:hover{background:#005e56}.scrub .row{color:var(--muted);font-size:13px}
+input[type=range]{margin:0;width:100%;height:28px;accent-color:var(--teal);cursor:pointer}.caption{font-size:14px;color:var(--muted);margin:12px 4px 0}
+fieldset{border:none;margin:0;padding:0}legend{font-weight:bold;font-size:18px;padding:0;margin-bottom:13px}.control{display:block;margin-bottom:7px}.control .row{font-size:14px;gap:6px}.control output{font-weight:700;color:#00685f}.check{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;font-size:15px}input[type=checkbox]{width:19px;height:19px;accent-color:var(--teal);margin:0}
+.totals{background:var(--ink);color:white;border-radius:15px;padding:17px 22px;margin-bottom:15px}.totals h2{font-size:16px;font-weight:650}.totals .tag{color:#bee2de;font-size:12px}.totals dl{display:grid;grid-template-columns:1fr 1fr;gap:11px 15px;margin-top:14px}.totals dl div{border-top:1px solid #ffffff36;padding-top:10px}dt{font-size:13px;color:#c4d7df}dd{font-size:23px;letter-spacing:-.45px;font-weight:600;margin-top:2px}dd small{font-size:14px;font-weight:400}#reach{color:#00635a;border-radius:9px;background:var(--soft);padding:10px 13px;margin-top:10px;font-size:14px}#reach.bad{background:#fff0df;color:#823c10}
+details{margin-top:16px;padding:15px 20px}summary{cursor:pointer;font-size:16px;font-weight:bold}details p{margin-top:12px;line-height:1.55;font-size:15px}strong{color:var(--ink)}.formula{display:block;margin-top:6px;overflow-wrap:anywhere;font-size:14px}#saveState{color:#00635a;font-size:14px;margin-top:8px}#saveState:empty{display:none}
+@media(max-width:880px){.layout{grid-template-columns:1fr 340px;gap:12px}.scrub{padding:12px;gap:10px}.legend{gap:12px;padding-inline:5px}.padded,.totals{padding:16px}.scrub button{min-width:100px;padding-inline:8px}main{padding:18px 15px}}
+@media(max-width:745px){main{max-width:615px}.layout{grid-template-columns:1fr}.actions{width:100%}.actions button{flex:1}.intro{gap:15px;margin-top:18px}.intro p{font-size:14px}.preview{padding:12px 15px}.caption{margin:9px 1px 2px;font-size:13px}.totals{margin-bottom:12px}.tag{font-size:12px}dd{font-size:21px}.brand{font-size:20px}.padded{padding:16px 20px}.scrub .row{font-size:12px}header{padding-bottom:12px}.legend{font-size:12px}.key::before{width:18px}svg text{font-size:19px}}
+@media(max-width:365px){main{padding:12px 8px}.actions button{padding-inline:5px}.scrub button{min-width:90px;font-size:13px;gap:5px}.totals{padding:14px 11px}.legend{gap:8px;font-size:11px}.tag{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="#00796e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6 Q30 4 30 29 L7 6M5 30L30 5M23 5H30V12"/><circle cx="17.5" cy="17.5" r="3.4" fill="#ce6e25" stroke="#f5f6f1" stroke-width="1.2"/></svg>ThemyArc</div><div class="tag">Kinematik · 2 eklem</div></header>
+<div class="row intro"><div><h1>Tek bacak laboratuvarı</h1><p>Adımı oynat veya zaman çubuğunu sürükleyerek eklem açılarını incele.</p></div>
+<div class="actions">
+<button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.3 7"/></svg>Sıfırla</button>
+<button id="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>CSV indir</button></div></div>
+<noscript>Hesaplayıcıyı kullanmak için dosyayı JavaScript etkin bir tarayıcıda aç.</noscript>
+<div class="layout">
+<div><figure class="panel">
+<div class="row preview"><span id="stage" class="status">Basma</span><span class="mono time" id="clock">0,00 / 4,00 sn</span></div>
+<svg id="view" viewBox="0 0 540 355" role="img" aria-labelledby="vtitle vdesc">
+<title id="vtitle">Kalçası sabit, iki eklemli bacağın yandan görünüşü</title><desc id="vdesc">Yatay eksen öne, düşey eksen yukarı doğru artar.</desc>
+<defs>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse" y="8"><path d="M30 0H0V30" fill="none" stroke="#dce6e1" stroke-width="1"/></pattern>
+<pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L10 0" stroke="#c2d0cc" stroke-width="1.2"/></pattern>
+<g id="pivot"><circle r="18" fill="#fff" stroke="#102839" stroke-width="3"/><circle r="12" fill="#102839"/><circle r="5" fill="#fff"/><path stroke="#768e94" stroke-width="2" d="M-8-8l3 3m10 10 3 3"/></g>
+</defs>
+<rect width="540" height="355" fill="url(#grid)"/>
+<path d="M270 69H497m-7-5 7 5-7 5M270 69V300" stroke="#78928f" stroke-width="1.3" stroke-dasharray="5 5" fill="none"/>
+<text x="497" y="55" text-anchor="end">+x ileri</text>
+<path d="M28 300H512" stroke="#78928f" stroke-width="2"/><rect x="28" y="301" width="484" height="11" fill="url(#hatch)"/>
+<path id="swing" stroke="#ce6e25" stroke-width="3.5" fill="none" stroke-dasharray="6 4"/>
+<path id="stance" stroke="#00796e" stroke-linecap="round" stroke-width="5"/>
+<g id="dimensions"><path d="M0 69V300m-6 0h12m-12-231h12" stroke="#78928f" stroke-width="1.2"/><text id="heightText" transform="translate(-10 185) rotate(-90)" text-anchor="middle">160 mm</text></g>
+<g id="mechanism"><g id="upper"></g><g id="lower"></g><use href="#pivot" id="knee"/><path id="kline" stroke="#526675" stroke-width="1.5"/><text id="ktext">Diz</text></g>
+<path d="M240 45H300L289 62H251Z" fill="#c3d7d1" stroke="#102839" stroke-width="2"/>
+<use href="#pivot" x="270" y="69"/><text x="270" y="29" text-anchor="middle">Kalça</text>
+<g id="foot"><circle r="9" stroke="white" stroke-width="2.5" fill="#ce6e25"/><path id="cross" d="M-12-12L12 12M-12 12L12-12" stroke="#a43520" stroke-width="4"/></g>
+<text id="ftxt" y="338" text-anchor="middle">Ayak</text>
+</svg>
+<div class="legend"><span class="key">Basma · 2,4 sn</span><span class="key">Salınım · 1,6 sn</span></div>
+<div class="scrub"><button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon" fill="currentColor" d="M6 4L20 12L6 20Z"/></svg><span id="plabel">Oynat</span></button>
+<div><div class="row"><label for="phase">Adım evresi</label><output for="phase" id="pct">%0</output></div><input type="range" id="phase" min="0" max="1000" step="1" value="0"></div></div>
+</figure>
+<div id="reach" role="status"></div>
+<p class="caption">Kalça sabit. Ayağın yatay hareketi, ilerleyen bir gövdeye göre tanımlandı. Sabit sehpada denemek için ayağın altını boş bırak.</p>
+<p id="saveState" role="status"></p>
+</div>
+<div>
+<section class="totals" aria-labelledby="values"><div class="row"><h2 id="values">Anlık değerler</h2><span class="tag" id="load">Düşey kuvvet 5 N</span></div>
+<dl><div><dt>Kalça açısı</dt><dd id="q1">—</dd></div><div><dt>Diz açısı</dt><dd id="q2">—</dd></div>
+<div><dt id="xlabel">Ayak x</dt><dd id="xx">—</dd></div><div><dt id="ylabel">Ayak y</dt><dd id="yy">—</dd></div>
+<div><dt>Kalça torku¹</dt><dd id="t1">—</dd></div><div><dt>Diz torku¹</dt><dd id="t2">—</dd></div></dl>
+</section>
+<form class="panel padded" id="design"><fieldset><legend>Geometri</legend>
+<div id="controls"></div>
+<label class="check"><input type="checkbox" id="invert">Dizi öne doğru bük</label>
+</fieldset></form>
+</div></div>
+<p class="caption">¹ Yalnızca örnek düşey kuvvetin oluşturduğu momentlerin büyüklüğü gösterilir. Kütle, ivme, sürtünme ve darbe hesaba katılmadığı için bu değerler motor seçimine yetmez.</p>
+<details class="panel"><summary>Hesap yöntemi ve CSV içeriği</summary>
+<p><strong>Ayak yolu.</strong> Kalça (0, 0) noktasındadır. İleri yön +x, yukarı yön +y. Basma evresinde ayak, adım uzunluğunun yarısı kadar önden aynı mesafede arkaya gider. Salınımda geri döner. Her evrenin kendi 0–1 arasındaki zamanı u olsun. Yatay geçiş u²(3−2u), salınımda yerden yükselme ise seçilen kaldırma yüksekliğinin sin²(πu) katıdır.</p>
+<p><strong>Ters kinematik.</strong> Verilen bir ayak konumuna ulaşmak için gereken açıları hesaplarız. Üst ve alt parça boyları a ve b, düşey derinlik d = −y olsun. Kalçanın sıfır açısı dikey aşağıdır ve öne doğru dönüş pozitiftir. Diz açısı üst parçanın uzantısına göredir. Düz bacakta diz açısı sıfırdır.</p>
+<code class="formula">r = √(x² + d²) &nbsp; · &nbsp; |a − b| ≤ r ≤ a + b</code>
+<code class="formula">q₂ = ± arccos((r² − a² − b²) / (2ab))</code>
+<code class="formula">q₁ = atan2(x,d) − atan2(b sin q₂, a + b cos q₂)</code>
+<p>Artı işareti dizi arkaya, eksi işareti öne büker. Sınırda iki çözüm çakışır. Yalnızca geometrik erişim denetlenir. Eklem sınırları, çarpışma ve zemin teması ayrıca doğrulanmalıdır.</p>
+<p><strong>Dış kuvvet.</strong> Basma sırasında ayağa yukarı doğru 5 N, salınımda 0 N uygulandığı varsayılır. Kalça momentinin büyüklüğü F × |x|, diz momentininki F × |x − x<sub>diz</sub>| şeklinde hesaplanır. Uzaklıklar metreye çevrilir. Bu model bir kuvvet ölçümü yapmaz.</p>
+<p><strong>CSV.</strong> Her 10 ms için bir satır, iki uç dahil toplam 401 satır kaydedilir. İlk ve son satır aynı konumu temsil eder. Ondalık ayırıcı nokta, sütun ayırıcı virgüldür. Erişilemeyen hedeflerde açı ve tork alanları boş bırakılır. Bu veriler doğrudan motora gönderilmemelidir.</p>
+<p><strong>Kaynaklar</strong> · <a href="https://motion.cs.illinois.edu/RoboticSystems/InverseKinematics.html" target="_blank" rel="noopener noreferrer">Illinois Üniversitesi (UIUC), ters kinematik</a> · <a href="https://modernrobotics.northwestern.edu/nu-gm-book-resource/5-2-statics-of-open-chains/" target="_blank" rel="noopener noreferrer">Northwestern Üniversitesi, eklemlerde statik kuvvetler</a></p>
+</details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fields=[['a','Üst parça',65,145,100],['b','Alt parça',65,145,100],['h','Kalça yüksekliği',155,230,160],['l','Adım uzunluğu',20,100,60],['z','Ayağı kaldırma',10,40,30]];
+$('controls').innerHTML=fields.map(([key,title,min,max,v])=>`<label class="control" for="${key}"><span class="row"><span>${title}</span><output id="${key}Val" for="${key}">${v} mm</output></span><input type="range" min="${min}" max="${max}" step="1" id="${key}" value="${v}"></label>`).join('');
+let cfg={},phase=0,running=false,start=0,frame;
+const num=(v,n=1)=>(Math.abs(v)<0.5*10**(-n)?0:v).toFixed(n).replace('.',',').replace('-','−');
+function solve(p){
+  const {a,b,h,l,z,dir}=cfg, stance=p<.6||p===1, u=stance?(p===1?0:p/.6):(p-.6)/.4;
+  const x=l*(.5-u*u*(3-2*u))*(stance?1:-1), d=h-(stance?0:z*Math.sin(Math.PI*u)**2),r=Math.hypot(x,d);
+  const F=stance?5:0,ok=r>=Math.abs(a-b)&&r<=a+b;
+  const out={x,d,r,F,ok,stance};
+  if(!ok)return out;
+  const c=(x*x+d*d-a*a-b*b)/(2*a*b),q2=dir*Math.acos(Math.min(1,Math.max(-1,c)));
+  const q1=Math.atan2(x,d)-Math.atan2(b*Math.sin(q2),a+b*Math.cos(q2));
+  const kx=a*Math.sin(q1),kd=a*Math.cos(q1);
+  return {...out,kx,kd,q1:q1*180/Math.PI,q2:q2*180/Math.PI,t1:F*Math.abs(x)/1000,t2:F*Math.abs(x-kx)/1000};
+}
+const pt=(x,d)=>[270+x*cfg.s,69+d*cfg.s];
+function link(id,length,width,fill){
+  const w=width,L=length;
+  $(id).innerHTML=`<path d="M0 ${-w} L${L*.29} ${-w} L${L-8} ${-w*.63} L${L} 0 L${L-8} ${w*.63} L${L*.29} ${w} H0Z" stroke="#102839" stroke-width="2.4" fill="${fill}"/><path d="M22 0H${L-21}" stroke="#fbfcf9" stroke-linecap="round" stroke-width="5"/>`;
+}
+function configure(){
+  for(const [id] of fields){cfg[id]=+$ (id).value;$(id+'Val').textContent=cfg[id]+' mm';$(id).setAttribute('aria-valuetext',cfg[id]+' milimetre')}
+  cfg.dir=$('invert').checked?-1:1;cfg.s=231/cfg.h;
+  const {a,b,h,l,s}=cfg;
+  link('upper',a*s,13,'#00796e');link('lower',b*s,10,'#9acfc4');
+  $('heightText').textContent=h+' mm';$('dimensions').setAttribute('transform',`translate(${cfg.dir===1?480:62} 0)`);
+  $('stance').setAttribute('d',`M${pt(-l/2,h)}H${pt(l/2,h)[0]}`);
+  let path='';
+  for(let i=0;i<=100;i++){const {x,d}=solve(.6+.4*i/100);path+=(i?'L':'M')+pt(x,d)}
+  $('swing').setAttribute('d',path);$('saveState').textContent='';
+  render();
+}
+function render(){
+  const r=solve(phase),[fx,fy]=pt(r.x,r.d),{a,b,h,l,z}=cfg;
+  const max=Math.hypot(h,l/2),min=h-z,all=max<=a+b&&min>=Math.abs(a-b);
+  $('stage').textContent=r.stance?'Basma':'Salınım';$('stage').classList.toggle('swing',!r.stance);
+  $('clock').textContent=num(4*phase,2)+' / 4,00 sn';$('phase').value=Math.round(phase*1000);$('pct').textContent='%'+num(phase*100,1);
+  $('phase').setAttribute('aria-valuetext',num(4*phase,2)+' saniye, '+$('stage').textContent);
+  $('mechanism').style.display=r.ok?'':'none';$('cross').style.display=r.ok?'none':'';
+  $('foot').setAttribute('transform',`translate(${fx} ${fy})`);$('ftxt').textContent=r.ok?'Ayak':'Hedef';$('ftxt').setAttribute('x',fx);
+  if(r.ok){
+    const [kx,ky]=pt(r.kx,r.kd),toRight=kx>=270,side=(kx<92||kx>448)?(toRight?-1:1):(toRight?1:-1);
+    $('upper').setAttribute('transform',`translate(270 69) rotate(${90-r.q1})`);
+    $('lower').setAttribute('transform',`translate(${kx} ${ky}) rotate(${90-r.q1-r.q2})`);
+    $('knee').setAttribute('transform',`translate(${kx} ${ky})`);
+    $('kline').setAttribute('d',`M${kx+20*side} ${ky}h${side*20}`);
+    $('ktext').setAttribute('x',kx+46*side);$('ktext').setAttribute('y',ky+5);$('ktext').setAttribute('text-anchor',side===1?'start':'end');
+  }
+  $('load').textContent='Düşey kuvvet '+r.F+' N';
+  $('xlabel').textContent=(r.ok?'Ayak':'Hedef')+' x';$('ylabel').textContent=(r.ok?'Ayak':'Hedef')+' y';
+  $('xx').innerHTML=num(r.x)+' <small>mm</small>';$('yy').innerHTML=num(-r.d)+' <small>mm</small>';
+  for(const id of ['q1','q2','t1','t2'])$(id).innerHTML=!r.ok?'—':id[0]==='q'?num(r[id])+'°':num(r[id],3)+' <small>N·m</small>';
+  $('vdesc').textContent=`${$('stage').textContent}. Hedef x ${num(r.x)}, y ${num(-r.d)} milimetre. `+(r.ok?`Kalça ${num(r.q1)}, diz ${num(r.q2)} derece.`:'Hedefe ulaşılamıyor.');
+  const warn=!r.ok?`Hedefe ulaşılamıyor. Gerekli mesafe ${num(r.r)} mm. Erişim aralığı ${Math.abs(a-b)}–${a+b} mm.`:!all?`Bu konum erişilebilir. Tam adım için iki parçanın toplamı en az ${Math.ceil(max)} mm olmalı.`:max===a+b?'Sınırda. Bacak adımın ucunda tamamen düzleşiyor.':`Tüm adım erişilebilir. En uzak hedef ${num(max)} mm, toplam uzunluk ${a+b} mm.`;
+  if($('reach').textContent!==warn)$('reach').textContent=warn;
+  $('reach').classList.toggle('bad',!all||max===a+b);
+}
+function pause(){
+  running=false;cancelAnimationFrame(frame);$('plabel').textContent='Oynat';$('icon').setAttribute('d','M6 4L20 12L6 20Z');
+}
+function tick(now){if(!running)return;phase=Math.max(0,now-start)%4000/4000;render();frame=requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(running){pause();return}running=true;start=performance.now()-phase*4000;$('plabel').textContent='Duraklat';$('icon').setAttribute('d','M5 4H9V20H5ZM15 4H19V20H15Z');frame=requestAnimationFrame(tick)};
+$('phase').oninput=()=>{pause();phase=+$('phase').value/1000;render()};
+$('design').oninput=()=>{pause();configure()};
+$('reset').onclick=()=>{pause();$('design').reset();phase=0;configure()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+$('download').onclick=()=>{
+  const rows=['t_s,evre,hedef_x_mm,hedef_y_mm,erisim,kalca_deg,diz_deg,kuvvet_y_N,kalca_mutlak_Nm,diz_mutlak_Nm,ust_mm,alt_mm,yukseklik_mm,adim_mm,kaldirma_mm,diz_yonu'];
+  const fmt=n=>n==null?'':n.toFixed(6);
+  for(let i=0;i<=400;i++){
+    const r=solve(i/400);
+    rows.push([(i/100).toFixed(2),r.stance?'basma':'salinim',fmt(r.x),fmt(-r.d),+r.ok,fmt(r.q1),fmt(r.q2),r.F,fmt(r.t1),fmt(r.t2),cfg.a,cfg.b,cfg.h,cfg.l,cfg.z,cfg.dir===1?'arka':'on'].join(','));
+  }
+  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  link.href=url;link.download='ThemyArc-adim.csv';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  $('saveState').textContent='Bir çevrim için 401 örnek hazırlandı. Erişilemeyen hedeflerde açı ve tork hücreleri boş bırakıldı.';
+};
+configure();
+</script>
+</body></html>

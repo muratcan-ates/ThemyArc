@@ -1,0 +1,28 @@
+// Ortak kinematik modeli • mm, +X ileri, +Y yukarı, +Z sağ.
+// Görselleştirici ve sınamalar aynı fonksiyonu çağırır.
+const TAmodel = (() => {
+ const D=Math.PI/180;
+ function leg(n,i,phase,C){
+   const row=Math.floor(i/2),side=i%2?1:-1;
+   const offset=0.5*((row+i)%2),p=(phase+offset)%1, down=p<C.duty;
+   const t=down?p/C.duty:(p-C.duty)/(1-C.duty);
+   const x=C.travel*(.5-t*t*(3-2*t))*(down?1:-1), up=down?0:C.lift*Math.sin(Math.PI*t)**2;
+   let mount=[0,C.height,n===1?0:32*side],hip=mount.slice(),foot=[x,up,mount[2]],dx=x,ax=1,az=0,yaw=0;
+   if(n>=4){
+     const r=n===4?1-2*row:1-2*row/3,theta=(n===4?38:57)*r*D;
+     mount=[r*(n===4?46:75),C.height,36*side];
+     const u=104*Math.sin(theta)+x,v=side*104*Math.cos(theta),l=Math.hypot(u,v);
+     ax=u/l;az=v/l;dx=l-28;yaw=Math.atan2(u,side*v)-theta;
+     hip=[mount[0]+ax*28,C.height,mount[2]+az*28];foot=[mount[0]+u,up,mount[2]+v];
+   }
+   const d=C.height-up, reach=Math.hypot(dx,d), a=C.upper,b=C.lower;
+   const valid=d>0 && reach<=a+b && reach>=Math.abs(a-b);
+   const sol={i,p,down,mount,hip,foot,yaw,valid,reach,ax,az};
+   if(!valid)return sol;
+   const q2=(n>=4?-1:1)*Math.acos(Math.min(1,Math.max(-1,(reach*reach-a*a-b*b)/(2*a*b))));
+   const q1=Math.atan2(dx,d)-Math.atan2(b*Math.sin(q2),a+b*Math.cos(q2));
+   return {...sol,q1,q2,knee:[hip[0]+ax*a*Math.sin(q1),hip[1]-a*Math.cos(q1),hip[2]+az*a*Math.sin(q1)]};
+ }
+ return {leg,D};
+})();
+if(typeof module!=='undefined')module.exports=TAmodel;

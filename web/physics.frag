@@ -96,8 +96,8 @@
 #ph-fault-options .ph-labelling{margin-top:6px}
 #ph-fault-view[aria-busy=true]{opacity:.5}
 #ph-break{color:#963322;border-color:#dba094}
-#contactNow,#adaptiveNow,#tractionNow,#resilienceNow,#feedbackNow,#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
-#contactNow{font-weight:750}
+#routeNow,#contactNow,#adaptiveNow,#tractionNow,#resilienceNow,#feedbackNow,#driveNow,#tripodNow,#roughNow{margin-inline-end:10px}
+#routeNow{font-weight:750}
 #ph-trial{background:#eff8f5;border:1px solid #bbdbcf}
 #ph-trial .ph-link{display:block;margin:6px 0}
 #ph-trial .ph-labelling{margin:8px 0 2px}
@@ -158,6 +158,7 @@
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-trial-key" hidden>Mor ok darbe yönünü, çift halka kayan ayağı gösterir</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+@@ROUTEPANEL@@
 @@CONTACT@@
 @@TRACTION@@
 @@RESILIENCE@@
@@ -179,6 +180,23 @@
 <div id="ph-trial" class="ph-extra" hidden>
 <label class="ph-balance-check"><input id="ph-resilience" type="checkbox">Darbe ve kayma deneyi</label>
 <div id="ph-trial-settings" hidden>
+<div id="ph-route-controls" hidden>
+<label class="ph-labelling" for="ph-route">Engel parkuru</label>
+<select id="ph-route" class="t-select">
+<option value="">Kapalı</option><option value="clear">Açık yol</option>
+<option value="post">Tek engel</option><option value="pair">İki engel</option>
+<option value="wall">Kapalı geçit</option><option value="custom">Engeli konumlandır</option>
+</select>
+<div id="ph-route-settings" hidden>
+<div id="ph-route-custom" hidden></div>
+<p class="t-small">Turuncu halkalar ayak merkezinin girmemesi gereken bölgeleri gösterir. Robot her kalkışta 72 mm ileriye bakar.</p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-avoid">Engelden kaçın</label>
+<button type="button" class="ph-link" id="ph-compare-avoid"></button>
+<label class="ph-balance-check"><input type="checkbox" id="ph-economy">Adımı enerjiye göre seç</label>
+<button type="button" class="ph-link" id="ph-compare-economy"></button>
+</div>
+</div>
+<p class="t-small" id="ph-route-warning" hidden>Parkur devre dışı. Geri açmak için yük aktarımını, değişen tutunmaya uyumu, bağımsız ölçümü ve her adımda seçimi etkinleştir.</p>
 <label class="ph-balance-check"><input id="ph-traction" type="checkbox">Yük aktarımını denetle</label>
 <p class="t-small">Düşük sürtünmede ayak konumları değişir. İleri salınım için ayağın en az 0,2 mm yükselmesi, yükünün sıfırlanması ve iki sağlam ayağın ayrı ayrı en az 0,5 N taşıması gerekir.</p>
 <button type="button" class="ph-link" id="ph-compare-traction">Yük denetimini karşılaştır</button>

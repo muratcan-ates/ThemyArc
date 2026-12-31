@@ -53,7 +53,7 @@ const TArough = (() => {
         saturated=true;
       }
     }
-    return {p:model.solve(q,C,1000*adjustment),v,adjustment,saturated,upMM};
+    return {p:model.solve(q,C,1000*adjustment),v,adjustment,saturated,upMM,zMM:path?.zMM};
   }
 
   function simulate(n,C,options={}) {
@@ -110,8 +110,9 @@ const TArough = (() => {
       {t:transitionEnd+.5*C.period,mu:surfaceMu},
       ...(cycles>1?[{t:transitionEnd+1.5*C.period,mu:lab.initial[params.surfaceLeg??0]}]:[])];
     let surfaceIndex=0,actualMu=mu,coefficients=lab.initial,underTwo=0;
+    const route=(node?require('./route.js'):TAroute).create(params,sample,C.travel,C);
     const trial=resilience?(node?require('./resilience.js'):TAresilience).create(
-      original,sample,params,recovery,transitionEnd,C.travel):null;
+      original,sample,params,recovery,transitionEnd,C.travel,route):null;
     const heights=params.traction?Array.from({length:4},(_,i)=>{
       const [u,,v]=model.pathXY(4,i,0,0,C).foot;
       return 1000*sample(u*.001,v*.001).height;
@@ -135,7 +136,7 @@ const TArough = (() => {
       y=Math.max(y,nominal+sample(p.foot[0]*.001,p.foot[2]*.001).height-p.foot[1]*.001);
     }
     let stop=null,slips=0,limits=0,saturations=0;
-    let low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak;
+    let closestPost,low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak;
     let lost,postTilt,postForce,postTorque,postMin,postSlipTime=0,powerPeak,speedPeak,errorPeak;
     let freeTime=0,walkFreeTime=0,minLoads=n,walkTilt=0;
     const feet=Array.from({length:n},()=>({trim:0,rate:0})), frames=[];
@@ -167,7 +168,11 @@ const TArough = (() => {
       if(offset&&traction)offset=traction.transfer(t,offset);
       if(offset&&rescue)offset.rescue=rescue;
       const replanned=trial&&t>=transitionEnd&&trial.step(t,x,z,offset,traction.gripCut,traction.supportCut);
-      if(replanned)traction.begin(t,trial.leg);
+      if(route){
+        route.startFrame();
+        if(route.blocked)stop='Taranan ayak izlerinde yeterli açıklık yok. Hareket başlatılmadı.';
+      }
+      if(replanned&&!stop)traction.begin(t,trial.leg);
       const tilt=Math.acos(Math.min(1,cp*cr)), clearance=y-sample(x,z).height;
       if (tilt>=Math.PI/4) stop='Gövde eğikliği 45° sınırına ulaştı. Devrilme riski.';
       if (clearance<=.5*(length*Math.abs(sp)+width*Math.abs(cp*sr))+.02*cp*cr)
@@ -186,6 +191,10 @@ const TArough = (() => {
         f.target=target; f.normal=0;
         if (target.disabled) {f.ground=0; continue;}
         const [rx,ry,rz]=world([p.foot[0]*.001,p.foot[1]*.001-nominal,p.foot[2]*.001]);
+        if(route){
+          route.track(t,i,1000*(x+rx),1000*(z+rz));
+          if(route.hit)stop=stop||'Ayak, engelin yasak bölgesine girdi.';
+        }
         const h=sample(x+rx,z+rz);
         // Yalnız bu ayağın gerçek temas yüzeyi düşer. Nominal iz
         // taraması ve gövde yüksekliği hesabı eski haritayı kullanır.
@@ -279,11 +288,12 @@ const TArough = (() => {
       }
       const drivePeak=motors&&motors.sample(feet);
       const stageChanged=traction?.observe(t,feet);
+      if(route&&stageChanged&&traction.released)route.release();
       const lossChanged=drop&&lab.observe(t,feet,roundoff);
       const rescueChanged=rescue&&t>=transitionEnd&&rescue.observe(t,feet);
       const regular=stop || lossChanged || rescueChanged || measuring || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
         t===next || t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
-      if (regular || drivePeak || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
+      if (regular || route?.nearestTime===t || drivePeak || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
           Math.abs(pitch)>Math.abs(pitchPeak.pitch) || Math.abs(roll)>Math.abs(rollPeak.roll) ||
           tilt>tiltPeak.tilt || fy>forcePeak.fy || peak>torquePeak.peak || adjustment>adjustPeak.adjustment ||
           (after&&(tilt>postTilt.tilt || fy>postForce.fy || peak>postTorque.peak || contacts<postMin.contacts))) {
@@ -298,6 +308,7 @@ const TArough = (() => {
           frame.resilience=trial.frame();
           frame.traction=traction.frame();
           frame.traction.actualMu=lab.mixed?null:actualMu;
+          if(route)frame.route=route.frame();
           if(rescue)frame.rescue=rescue.frame();
           if(drop)frame.dropped=drop.applied;
           frame.underTwo=underTwo;
@@ -324,6 +335,7 @@ const TArough = (() => {
               legs[i].step={xMM:p.foot[0]-anchor[i],upMM,p:p.p,down:p.down};
             if(offset&&!disabled)legs[i].step.zMM=offset.z+(i===(failedLeg^1)?
               offset.singleInset??offset.inset??0:i%2!==failedLeg%2?offset.inset??0:0);
+            if(feet[i].target.zMM!==undefined)legs[i].step.zMM=feet[i].target.zMM;
             if(moving)legs[i].trim=feet[i].trim;
           }
           if (after) {
@@ -340,6 +352,7 @@ const TArough = (() => {
           if(!speedPeak||frame.speed>speedPeak.speed)speedPeak=frame;
           if(!errorPeak||frame.error>errorPeak.error)errorPeak=frame;
         }
+        if(route?.nearestTime===t)closestPost=frame;
         if (regular) frames.push(frame);
         if (!low||y<low.y) low=frame;
         if (!high||y>high.y) high=frame;
@@ -387,7 +400,7 @@ const TArough = (() => {
       rollRate+=dt*(rollMoment+(iy-iz)*sr*cr*pitchRate*pitchRate)/ix;
       pitch+=dt*pitchMomentum/ip; roll+=dt*rollRate;
     }
-    for (const f of [low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak,
+    for (const f of [closestPost,low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak,
         postTilt,postForce,postTorque,postMin,powerPeak,speedPeak,errorPeak])
       if (f&&!frames.includes(f)) frames.push(f);
     frames.sort((a,b)=>a.t-b.t);
@@ -414,6 +427,7 @@ const TArough = (() => {
       ...(trial?{resilience:trial.summary(),traction:{...traction.summary(),mixed:lab.mixed,
         surfaceEvents:surfaceEvents.slice(0,surfaceIndex)}}:{}),
       ...(drop?{drop}:{}),...(rescue?{rescue:rescue.summary()}:{}),
+      ...(route?{route:route.summary(joined?motors.summary().energy-joined.energy:null,joined?x-joined.x:null,stop)}:{}),
       ...(stridePlan?{stridePlan}:{}),
       ...(arc4?{freeTime:lost?freeTime:null}:{}),
       ...(moving?{strides,stride:recovery.stride,lift:recovery.lift,swing:recovery.swing,crouch:recovery.crouch,

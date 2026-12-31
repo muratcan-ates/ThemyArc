@@ -336,6 +336,14 @@ function createStage(canvas,back) {
   body(n,C.height,!state.dynamic);
   if(rot)orientMesh(0,[0,C.height,0],rot);
   else tiltMesh(0,[0,C.height],bodyUp);
+  if(sample&&state.dynamic.posts)for(const p of state.dynamic.posts){
+    const x=p.x-worldX,z=p.z-worldZ,b=ground(x,z),r=p.r+TAroute.toe;
+    const ring=Array.from({length:33},(_,j)=>ground(x+r*Math.cos(j*Math.PI/16),z+r*Math.sin(j*Math.PI/16)));
+    line(ring,'#ffbc73',2,[4,3]);
+    // Direk yalnızca yasak bölgeyi işaretler. Üstten geçişe izin verilmez.
+    tube(b,plus(b,Y,23),p.r,p.r,'#ed8140',18);
+    tube(plus(b,Y,23),plus(b,Y,26),p.r,p.r,'#ffda9e',18);
+  }
   const comPoint=state.dynamic?.showCenter?[0,C.height,0]:null;
   if(comPoint)marker(comPoint,true);
   const hit=state.dynamic?.kick;

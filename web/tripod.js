@@ -63,15 +63,19 @@ const TAtripod=(()=>{
     const first=sway(0);
     // Bir ayak için her kalkışta bir karar. Dizideki ilk değer geçişteki
     // adımdır. Yeni karar geçmiş basışları veya başka bir ayağı değiştirmez.
-    let targets;
+    let targets,lateral;
     const lifts=Array.from({length:4},()=>[]);
     function waitForLift(step){
       lifts[step.leg].push(step);
     }
-    function retarget(i,mm){
+    function retarget(i,mm,sideMM=0,swingArcMM=0){
       if(!adapted||!order.includes(i)||!Number.isFinite(mm)||mm<0||mm>36)
         throw new RangeError('Yeni adım için servoya uyarlanmış sağlam bir ayak ve 0–36 mm hedef gerekli.');
+      if(!Number.isFinite(sideMM)||Math.abs(sideMM)>30||!Number.isFinite(swingArcMM)||Math.abs(swingArcMM)>30)
+        throw new RangeError('Yanal hedef ve salınım yayı −30 ile 30 mm arasında olmalı.');
       if(!targets)targets=Array.from({length:4},()=>[stride]);
+      if(!lateral&&(sideMM||swingArcMM))lateral=Array.from({length:4},()=>[]);
+      if(lateral)lateral[i][targets[i].length-1]={sideMM,swingArcMM};
       targets[i].push(mm);
     }
     function offset(t){
@@ -99,7 +103,7 @@ const TAtripod=(()=>{
         return {q,v:disabled?{x:0,y:0,z:0}:walk.footVelocity(q,C),disabled};
       }
       const t=(phase-faultAt)*P,j=order.indexOf(i),w=shared||offset(t);
-      let x,y,vx,vy,p,down;
+      let x,y,vx,vy,p,down,side=0,sideRate=0;
       if(phase<faultAt+transition-(targets||traction?1e-12:0)){
         const a=init[i],g=clip(t/move);
         const end=stride*(j/3-.5+swing/(2*P));
@@ -140,6 +144,25 @@ const TAtripod=(()=>{
         const shape=command?.shape??0;
         const curved=smooth(h)+shape*h*h*(1-h)*(1-h);
         const turn=(slope(h)+2*shape*h*(1-h)*(1-2*h))/span;
+        if(lateral&&cycle>=0){
+          // Engellenen kalkış yeni bir basış noktası oluşturmaz. Son
+          // izinli sapmayı her ayağın kendi geçmişinden bul.
+          const plans=lateral[i];
+          for(let j=Math.min(cycle,plans.length)-1;j>=0;j--){
+            const lift=lifts[i][j];
+            if(lift&&(lift.at==null||lift.blockedAt!=null))continue;
+            side=plans[j]?.sideMM??0;
+            break;
+          }
+          const plan=plans[cycle];
+          if(plan&&!heldBack&&command?.blockedAt==null){
+            // Yatay komutla birlikte ilerle. Ek yay iki uçta sıfır
+            // hızla birleşir ve orta noktada tam genliğine ulaşır.
+            const delta=plan.sideMM-side,arc=16*plan.swingArcMM*h*(1-h);
+            side+=delta*curved+arc*h*(1-h);
+            sideRate=delta*turn+2*arc*(1-2*h)/span;
+          }
+        }
         const history=targets?.[i];
         const before=history?history[Math.max(0,Math.min(cycle,history.length-1))]:stride;
         const after=history?.[cycle+1]??before;
@@ -183,9 +206,15 @@ const TAtripod=(()=>{
       }
       const narrow=i%2!==k%2&&w.inset!==undefined;
       const single=j===1&&w.singleInset!==undefined;
-      const q=model.pathXY(4,i,x+w.x,y,C,w.z+(single?w.singleInset:narrow?w.inset:0));
+      let z=w.z+(single?w.singleInset:narrow?w.inset:0);
+      let vz=w.vz+(single?w.singleRate:narrow?w.insetRate:0);
+      if(side)z+=side;
+      if(sideRate)vz+=sideRate;
+      const q=model.pathXY(4,i,x+w.x,y,C,z);
       q.p=p;q.down=down;
-      return {q,v:{x:vx*.001,y:vy*.001,z:(w.vz+(single?w.singleRate:narrow?w.insetRate:0))*.001},disabled:false};
+      const result={q,v:{x:vx*.001,y:vy*.001,z:vz*.001},disabled:false};
+      if(side)result.zMM=z;
+      return result;
     }
     return {start,offset,path,retarget,waitForLift,transition,duty,order,stride,lift,swing,crouch};
   }

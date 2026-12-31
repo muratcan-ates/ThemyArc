@@ -197,7 +197,7 @@ const TAtraction=(()=>{
     }
     const frame=()=>({...state(),leg:step?.leg??null,stage,normal,clearance,share});
     const summary=()=>({...state(),enabled,localControl,firstEstimate,steps,pushMM,adaptive,updates,extraMM});
-    return {advance,begin,update,transfer,observe,frame,summary,supportCut:local?supportCut:null,get gripCut(){return gripCut}};
+    return {advance,begin,update,transfer,observe,frame,summary,supportCut:local?supportCut:null,get released(){return stage==='released'},get gripCut(){return gripCut}};
   }
   return {create,limits,strideLimit};
 })();

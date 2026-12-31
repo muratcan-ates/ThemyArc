@@ -1,4 +1,4 @@
-# ThemyArc 0.13 • Hareket ve zemin kuvvetleri
+# ThemyArc 0.14 • Hareket ve zemin kuvvetleri
 
 **3B model** sekmesinde bacakların gövdeye göre yolunu seçersin. **Fizik** sekmesinde zemin kuvvetlerinin gövdeyi ne kadar hareket ettirdiğini görebilirsin. Gövde ileri ve yukarı hareket eder. **Eğim** deneyinde buna öne ve arkaya dönüş eklenir. [Engebe deneyinde](Engebe.md) gövde ayrıca yana kayar, sağa ve sola yatar. Eğimde hedef zemine paralel kalmak, engebede ise gövdeyi yatay tutmaktır. [Arıza deneyinde](Ariza.md) tek ayağın desteği kesildiğinde diğer ayakların yeni bir sıraya geçmesini sınayabilirsin. Altı deneyde de bacaklar kütlesiz kabul edilir.
 
@@ -15,6 +15,8 @@ ARC-4’te [üç ayakla yürüyüş](UcAyak.md) gövdeyi sağlam ayaklara doğru
 **ARC-4 ayak teması ve kurtarma** ile [her ayaktaki sürtünmeyi, araziye uyarlanmış motor komutlarını ve ani yük kaybını](AyakTemasi.md) incele. Kesikli halka önceki zemin seviyesini, turuncu halka alçalan yüzeyi gösterir. Aynı düşüşü kurtarma açık ve kapalıyken karşılaştır.
 
 **ARC-4 değişen zeminde yürüyüş** ile [yeni sürtünme ölçümünü, motor takibini ve yanal desteği](DegisenZemin.md) incele. **Yürüyüş sırasında sürtünme** ayarı, yüzeyin katsayısını ilk çevrimin ortasında değiştirir. İkinci çevrim varsa bir çevrim sonra ilk yüzeye dönülür. Karşılaştırma düğmesi deney koşullarını korur.
+
+**ARC-4 engel ve enerji deneyi** ile [ayağın hangi yoldan geçeceğini ve adım uzunluğunun enerjiye etkisini](BasisPlani.md) incele. Turuncu daireler dünya koordinatlarında sabittir. Model, ayak ucunun engel sınırını geçip geçmediğini ardışık fizik konumları arasında da kontrol eder. Kesişmede deney durur. Engelin gövdeye veya bacağa uygulayacağı kuvvet hesaplanmaz.
 
 ## Başlangıç koşulları
 

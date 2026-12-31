@@ -6,12 +6,12 @@ const TAresilience=(()=>{
   const onlineModel=node?require('./online.js'):TAonline;
   const defaults=Object.freeze({online:true,reflex:true,axis:'x',impulse:.24,impactAt:.27});
   const D=Math.PI/180;
-  function create(C,ground,options,recovery,start,initialStride){
+  function create(C,ground,options,recovery,start,initialStride,route=null){
     const {online,reflex,axis,impulse,impactAt,stabilize,failedLeg,maxStride,cycles=1}={...defaults,...options};
     if(typeof online!=='boolean'||typeof reflex!=='boolean'||!['x','z'].includes(axis)||
        !Number.isFinite(impulse)||Math.abs(impulse)>.6||!Number.isFinite(impactAt)||impactAt<0||impactAt>.95)
       throw new RangeError('Adım planı, denge tepkisi, darbe yönü, büyüklüğü veya evresi geçersiz.');
-    const planner=online?onlineModel.create(C,ground,maxStride,initialStride,failedLeg):null;
+    const planner=online?onlineModel.create(C,ground,maxStride,initialStride,failedLeg,options.economy,{mass:options.mass,gravity:options.gravity}):null;
     const sensor=slip.create(),decisions=[];
     const impact={t:start+C.period*impactAt,axis,impulse,applied:false,detectedAt:null,recoveredAt:null,peakTilt:null};
     const eps=8*Number.EPSILON*C.period;
@@ -51,7 +51,10 @@ const TAresilience=(()=>{
       if(supportCut)gripCut=Math.max(gripCut,supportCut(leg));
       const choice=planner?planner.choose(x,z,leg,slip,disturbed,offset,gripCut):{stride,terrainStride:stride};
       stride=choice.stride;
-      if(online)recovery.retarget(leg,stride);
+      if(route){
+        const p=route.decide(t,leg,stride,offset);
+        if(!p.blocked)recovery.retarget(leg,stride,p.side,p.arc);
+      }else if(online)recovery.retarget(leg,stride);
       decisions.push({t,leg,slip,disturbed,gripCut:online?gripCut:0,...choice});
       nextStep=decisions.length<cycles*3?start+C.period*(decisions.length/3):Infinity;
       return true;

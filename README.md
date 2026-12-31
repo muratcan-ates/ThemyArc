@@ -1,10 +1,22 @@
-# ThemyArc 0.13.0
+# ThemyArc 0.14.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 üç ayakla yürürken iki engelin arasından geçebilir mi?
+
+**ARC-4 engel ve enerji deneyi** ile başla. Sağ arka bacak devre dışıyken robot her adım öncesinde zemini ve öndeki engelleri tarar. Yeni **Basış planı ve enerji** paneli planlanan yolu ve simülasyonda gerçekleşen ayak izini üstten gösterir.
+
+1. **4.** ve **6.** adımları seç. Sol ön ve sağ ön ayak hedeflerinin sola kaydığını göreceksin. **En yakın ana git** ile en dar aralığı incele. İki engelli örnekte robot 9 adımı 2,68 mm açıklıkla tamamlıyor.
+2. **Kaçınma kapalıyken dene** ile aynı parkuru tekrarla. Ayak 7,071 saniyede engel bölgesine giriyor. Kaçınmayı açıp **Kapalı geçit** seçersen uygun yol bulunamadığı için üçüncü kalkıştan önce deney duruyor.
+3. **İki engel** seçeneğine dön. **Enerji seçimi kapalıyken dene** ile ilerlemeyi, metre başına tüketimi ve servo hatasını karşılaştır.
+
+32 açık yol karşılaştırmasında enerji seçimi metre başına ortalama tüketimi **271,42 J’den 264,93 J’ye** düşürdü. Aynı sürede ortalama ilerleme 80,78 mm’den 83,11 mm’ye çıktı. Koşu başına toplam tüketim de 25,87 J’den 25,89 J’ye yükseldi. Bu sonuçlar tek bir robot geometrisine ve simüle edilmiş engellere ait.
+
+[Basış planı, ölçümler ve deneylerin tekrarı](docs/BasisPlani.md) · [Hazır parkur kayıtları](examples/route-demo.csv)
 
 ## Bir ayağın altındaki zemin aniden alçalırsa ne olur?
 

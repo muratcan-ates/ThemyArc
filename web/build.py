@@ -19,6 +19,8 @@ MODULES = {
     "ONLINE": "online.js", "SLIP": "slip.js", "RESILIENCEJS": "resilience.js",
     "RESILIENCE": "resilience.frag", "RESILIENCEVIEW": "resilience-view.js",
     "FRICTION": "friction.js", "FOOTGRIP": "foot-grip.js", "TRACTIONJS": "traction.js",
+    "ECONOMY": "economy.js", "ROUTE": "route.js",
+    "ROUTEVIEW": "route-view.js", "ROUTEPANEL": "route.frag",
     "CONTACTLAB": "contact-lab.js", "RESCUE": "rescue.js",
     "TRACTION": "traction.frag", "TRACTIONVIEW": "traction-view.js",
     "CONTACT": "contact.frag", "CONTACTVIEW": "contact-view.js",

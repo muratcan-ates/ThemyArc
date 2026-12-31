@@ -1,9 +1,13 @@
-# ThemyArc 0.13.0 • Doğrulama notları
+# ThemyArc 0.14.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Basış planı | [Yanal hareket](../tests/foothold-path.test.js) ve [tarama](../tests/route-scan.test.js) | Yanal konum ve hız, kalkış izni, iki örnek arasındaki kesişme, erişim ve yol kapanması |
+| ARC-4 • Engel ve enerji | [Adım seçimi](../tests/economy.test.js) ve [uçtan uca fizik](../tests/route.test.js) | Arıza ve zemin sınırları, açık yolda eski modelle eşlik, gerçekleşen iz ve sayaç farkı |
+| ARC-4 • Karşılaştırma | [Kayıt kontrolü](../tests/route-matrix.test.js) ve [tekrar komutları](BasisPlani.md) | 32 açık yol çifti, 12 engel geçişi ve iki kapalı geçit çifti |
+| ARC-4 • Parkur arayüzü | [Chromium](../tests/physics_browser.py) | Dokuz karar, iz haritası, açıklık, iki karşılaştırma, özel konum, CSV ve dar ekranlar |
 | ARC-4 • Ayak yükü | [Bağımsız tahmin](../tests/foot-grip.test.js) ve [temas modeli](../tests/contact.test.js) | Her ayakta ayrı sürtünme sınırı, tek ayakta geçiş, geçersiz girdiler ve düşüşten önce aynı hareket |
 | ARC-4 • Arazi ve motor | [Yörünge testi](../tests/terrain-motion.test.js) | Ön ve arka bacak arızası, farklı yükseklikler, izin anı, konum ve hız sürekliliği |
 | ARC-4 • Kurtarma | [Algılama ve komut](../tests/rescue.test.js) | Yük kesintisi, ikinci desteğin kaybı, salınım, zaman aşımı, yeniden yüklenme ve hız türevleri |
@@ -101,6 +105,11 @@ node tests/terrain-motion.test.js
 node tests/rescue.test.js
 node tests/contact.test.js
 node tests/contact-matrix.test.js
+node tests/foothold-path.test.js
+node tests/route-scan.test.js
+node tests/economy.test.js
+node tests/route.test.js
+node tests/route-matrix.test.js
 node tools/adaptive_compare.js surface > gecis.csv
 node tools/adaptive_compare.js directions > yonler-012.csv
 node tools/adaptive_compare.js slick > kaygan-012.csv

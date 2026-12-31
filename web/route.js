@@ -1,0 +1,133 @@
+// ARC-4 • Yerel zemin ve engel taraması. Dünya X/Z ve ayak izi mm, süre s.
+// Engel, üzerinden adım atılmasına izin verilmeyen düşey bir bölgedir.
+const TAroute=(()=>{
+  'use strict';
+  const model=typeof module!=='undefined'&&module.exports?require('./motion.js'):TAmodel;
+  const toe=9,margin=2,range=72;
+  const courses={
+    clear:[],
+    post:[{x:190,z:102,r:4}],
+    pair:[{x:170,z:-105,r:4},{x:190,z:102,r:4}],
+    wall:[{x:191,z:60,r:20},{x:191,z:96,r:20},{x:191,z:132,r:20}]
+  };
+  const sides=[0,-4,4,-8,8,-12,12,-16,16,-20,20,-24,24];
+  const clamp=u=>Math.max(0,Math.min(1,u));
+  // En yakın noktayı iki konum arasında da ara.
+  function gap(x,z,u,v,p){
+    const dx=u-x,dz=v-z,den=dx*dx+dz*dz;
+    const a=den===0?0:clamp(((p.x-x)*dx+(p.z-z)*dz)/den);
+    return Math.hypot(x+dx*a-p.x,z+dz*a-p.z)-toe-p.r;
+  }
+  function create(options,ground,initialStride,C){
+    const {route,obstacles,avoid=true,economy=false,localControl,online=true}=options;
+    if(typeof avoid!=='boolean'||typeof economy!=='boolean'||(route===undefined&&
+       (obstacles!==undefined||options.avoid!==undefined||options.economy!==undefined)))
+      throw new RangeError('Yol, kaçınma ve enerji seçimini kontrol et.');
+    if(route===undefined)return null;
+    if(!localControl||!online||typeof route!=='string'||(route!=='custom'&&!Object.hasOwn(courses,route))||
+       route!=='custom'&&obstacles!==undefined)
+      throw new RangeError('Parkur için ARC-4 bağımsız ölçüm ve her adımda seçim gerekli.');
+    const src=route==='custom'?obstacles:courses[route];
+    if(!Array.isArray(src)||src.length>24||route==='custom'&&!src.length||
+       !Array.from(src).every(p=>p&&[p.x,p.z,p.r].every(Number.isFinite)&&Math.abs(p.x)<=1000&&
+           Math.abs(p.z)<=500&&p.r>=1&&p.r<=50))
+      throw new RangeError('1–24 engel için X ±1000, Z ±500 mm ve 1–50 mm yarıçap gerekli.');
+    const posts=src.map(({x,z,r})=>({x,z,r}));
+    const starts=[],feet=[],sidesNow=Array(4).fill(0),last=Array(4).fill(initialStride),plans=[];
+    let hit=null,blocked=null,nearest=null,leg=null,distance=Infinity;
+    function startFrame(){distance=Infinity;leg=null}
+    function track(t,i,x,z){
+      const before=feet[i];
+      for(let j=0;j<posts.length;j++){
+        const d=gap(before?.x??x,before?.z??z,x,z,posts[j]);
+        if(d<distance){distance=d;leg=i}
+        if(!nearest||d<nearest.mm)nearest={mm:d,t,leg:i,post:j};
+        if(d<=0&&!hit)hit={t,leg:i,post:j};
+      }
+      feet[i]={x,z};
+    }
+    // Başlangıçta son ölçülen ayak konumunu kullan. Salınım iki farklı
+    // adımı bağlıyorsa uçlar arasındaki mesafe iki yarım adım kadardır.
+    function decide(t,i,stride,offset){
+      const oldSide=sidesNow[i];
+      if(!feet[i])throw new Error('İlk ayak izi ölçülmedi.');
+      const {x,z}=feet[i],prior=last[i],span=(prior+stride)*.5;
+      const inset=i%2===options.failedLeg%2?0:(i===(options.failedLeg^1)?offset.singleInset:undefined)??offset.inset??0;
+      // Aynı ayağın önceki kalkışından bu yana, komut dışında kalan
+      // yanal sürüklenmeyi ölç. Önceki yanal komutu iki kere sayma.
+      const origin=z-oldSide;
+      const drift=Math.abs(origin-(starts[i]??origin));
+      starts[i]=origin;
+      last[i]=stride;
+      // Sadece bu ayak çevresinde, erişilebilir şeritle kesişen engeller.
+      const scan=posts.filter(p=>p.x+p.r+toe>=x-margin&&p.x-p.r-toe<=x+range&&
+        Math.abs(p.z-z)<=60+p.r+toe);
+      // Duruştaki ileri kayma için hedefin ötesini de kontrol et.
+      const ahead=Math.min(range,span+Math.max(10,.5*span));
+      // İleri hareket sırasında gövdenin son ölçülen ötelemesini sabit
+      // al. Seçilen yanal harekette erişim sınırına 2 mm pay bırak.
+      function candidate(side,arc){
+        let min=Infinity,slope=0,relief=0,px=x,pz=z,reachable=true;
+        const samples=[];
+        for(let n=0;n<=16;n++){
+          const u=Math.min(1,n/12),h=u*u*(3-2*u);
+          const ax=x+span*h+(n>12?(n-12)/4*(ahead-span):0);
+          const az=z+(side-oldSide)*h+16*arc*u*u*(1-u)*(1-u);
+          const f=ground(ax*.001,az*.001);
+          slope=Math.max(slope,Math.hypot(f.dx,f.dz));
+          const height=1000*f.height;
+          if(n<=12&&(side||arc||oldSide)){
+            const targetX=offset.x-prior*.5+span*h;
+            const targetZ=offset.z+inset+az-z+oldSide;
+            const up=10+(offset.extraCrouch??0)+(options.adapt?height:0);
+            const q=model.pathXY(4,i,targetX,up,C,targetZ);
+            const d=Math.hypot(q.dx,C.height-up);
+            if(d>C.upper+C.lower-2||d<Math.abs(C.upper-C.lower)+2||up>=C.height)reachable=false;
+          }
+          if(n)relief=Math.max(relief,Math.abs(height-samples[0].height));
+          for(const p of scan)min=Math.min(min,gap(px,pz,ax,az,p));
+          samples.push({x:ax,z:az,height});
+          px=ax;pz=az;
+        }
+        const score=Math.abs(side)+.35*Math.abs(side-oldSide)+1.5*Math.abs(arc)+
+          4*slope+.2*relief;
+        return {side,arc,score,reachable,gap:min===Infinity?null:min,samples,slope,relief};
+      }
+      // Tek ölçümdeki artışı bütünüyle bir sonraki basışa taşıma.
+      // 4 mm'yi aşan kısmın %75'i kadar, en fazla hareket uzunluğunun
+      // 1/8'i kadar ek pay iste. Uzaklaşırken ilk açıklıkla sınırla.
+      const extra=Math.min(.75*Math.max(0,drift-2*margin),(span+Math.abs(oldSide))/8);
+      let reserve=margin+extra;
+      for(const p of scan)reserve=Math.max(margin,Math.min(reserve,gap(x,z,x,z,p)-.25));
+      const base=candidate(0,0);
+      let best=base,count=1;
+      if(avoid&&(!base.reachable||(base.gap!==null&&base.gap<reserve))){
+        best=null;
+        for(const arc of [0,-6,6,-10,10])for(const side of sides){
+          if(!arc&&!side||Math.abs(side-oldSide)>24)continue;
+          const c=candidate(side,arc);count++;
+          if(!c.reachable||(c.gap!==null&&c.gap<reserve))continue;
+          if(!best||c.score<best.score)best=c;
+        }
+      }
+      if(!best)blocked={t,leg:i};
+      const c=best??base;
+      const plan={t,leg:i,drift,reserve,side:c.side,arc:c.arc,count,seen:scan.length,
+        blocked:!best,baseGap:base.gap,gap:c.gap,samples:c.samples,slope:c.slope,relief:c.relief};
+      plans.push(plan);
+      return plan;
+    }
+    function summary(walkJ,walkDistance,stop){
+      const perM=!stop&&walkJ!=null&&walkDistance>1e-6?walkJ/walkDistance:null;
+      return {route,posts,avoid,economy,plans,nearest,hit,blocked,walkJ,perM};
+    }
+    function release(){
+      const p=plans.at(-1);
+      if(p&&!p.blocked)sidesNow[p.leg]=p.side;
+    }
+    return {startFrame,track,decide,summary,release,frame:()=>({leg,mm:distance===Infinity?null:distance}),
+      get hit(){return hit},get blocked(){return blocked},get nearestTime(){return nearest?.t}};
+  }
+  return {create,toe,range,margin};
+})();
+if(typeof module!=='undefined')module.exports=TAroute;

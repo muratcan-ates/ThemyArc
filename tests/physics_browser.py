@@ -78,6 +78,64 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def route_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#routeNow')
+    ready()
+    assert page.input_value('#ph-route') == 'pair'
+    assert page.is_checked('#ph-avoid') and page.is_checked('#ph-economy')
+    assert page.is_visible('#ph-route-view') and '9/9' in text('.fp-verdict')
+    assert 'J/m' in text('.fp-cost') and 'mm' in text('.fp-margin')
+    assert 'Enerji hedefi' in text('.fp-eco')
+    assert page.locator('.fp-steps button').count() == 9
+    assert page.locator('.fp-turn').count() >= 2
+    assert page.locator('.fp-map polyline').count() == 2
+    click('.fp-steps button:nth-child(4)')
+    assert '4. adım' in text('.fp-title') and 'Planlanan açıklık' in text('.fp-scan')
+    assert abs(float(page.input_value('#ph-time'))-7.02) < 1e-7
+    click('.fp-jump')
+    if not fallback:
+        widths()
+        rows = download()
+        assert all(r['course'] == 'pair' and r['avoid'] == r['economy'] == '1' for r in rows)
+        assert all(r['posts_mm'] == '170/-105/4|190/102/4' for r in rows)
+        assert all(float(r['actual_gap_mm']) > 0 and r['obstacle_hit'] == '0' for r in rows)
+        assert any(float(r['side_mm'] or 0) != 0 for r in rows)
+        assert float(rows[-1]['walk_j']) > 0 and float(rows[-1]['walk_j_per_m']) > 0
+        assert all(not r['walk_j_per_m'] for r in rows[:-1])
+        click('#ph-compare-economy')
+        ready()
+        assert not page.is_checked('#ph-economy') and 'J/m' in text('#ph-gain')
+        assert 'servo hatası' in text('#ph-gain')
+        assert '9/9' in text('.fp-verdict') and 'kapalı' in text('.fp-eco')
+        click('#ph-compare-avoid')
+        ready()
+        assert 'kesiş' in text('.fp-verdict') and 'kesiş' in text('#ph-gain')
+        assert text('.fp-cost') == '—'
+        rows = download()
+        assert rows[-1]['obstacle_hit'] == '1' and rows[-1]['walk_j_per_m'] == ''
+        page.select_option('#ph-route', 'wall')
+        page.check('#ph-avoid')
+        ready()
+        assert 'Açık yol bulunamadı' in text('.fp-verdict') and text('.fp-cost') == '—'
+        assert page.locator('.fp-stop').count() == 1
+        page.select_option('#ph-route', 'custom')
+        change('ph-postX', 190)
+        ready()
+        assert page.is_visible('#ph-route-custom') and '9/9' in text('.fp-verdict')
+        assert all(r['course'] == 'custom' and r['posts_mm'] == '190/102/4' for r in download())
+        # Başlangıçtaki ayağın üstüne engel yerleştirilirse karar listesi boş kalır.
+        change('ph-postX', 110)
+        change('ph-postZ', -118)
+        change('ph-postR', 25)
+        ready()
+        assert 'kesiş' in text('.fp-verdict') and not page.is_visible('.fp-graphic')
+        initial = download()
+        assert len(initial) == 1 and initial[0]['obstacle_hit'] == '1' and not initial[0]['walk_j']
+    click('#ph-model')
+    print('Parkur, yanal basış, enerji karşılaştırması ve engel denetimi geçti.', flush=True)
+
+
 def contact_case(page, ready, change, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#contactNow')
@@ -565,6 +623,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    route_case(page, ready, change, download, widths, fallback)
     contact_case(page, ready, change, download, widths, fallback)
     adaptive_case(page, ready, download, widths, fallback)
     traction_case(page, ready, download, widths, fallback)

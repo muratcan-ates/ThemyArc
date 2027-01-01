@@ -68,6 +68,7 @@ function createRouteView(api){
       b.setAttribute('aria-label',b.title);b.onclick=()=>inspect(p.t);
       return b;
     }));
+    TAstepList.configure(get('steps'));
     index=-1;
   }
   function draw(run,i,preview){
@@ -114,6 +115,7 @@ function createRouteView(api){
     svg.innerHTML=art;
     svg.setAttribute('aria-label',label+'. '+get('change').textContent+' '+get('scan').textContent);
     for(const [j,b] of [...get('steps').children].entries())b.setAttribute('aria-current',i===j?'step':'false');
+    TAstepList.reveal(get('steps'),i);
   }
   function update(run,f){
     const r=run?.summary.route;

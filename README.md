@@ -1,10 +1,22 @@
-# ThemyArc 0.15.0
+# ThemyArc 0.16.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 sıcak motor ve az şarjla ne kadar yürüyebilir?
+
+**ARC-4 tork ve menzil deneyi** ile başla. Sağ arka bacak devre dışıdır. Isı ve yük altında gerilim, her eklemin izin verilen torkunu etkiler. Bataryanın iç kaybı da tüketim hesabına girer.
+
+1. **80 °C ile başlat** seçeneğini aç. Motor ısındığında azalan torku ve yürüyüşü izle. Isıl sınırlamayı açıp kapatarak aynı koşulu tekrarla.
+2. **36 J ile doğrula** ile pil tükenene kadar yürü. Üçüncü çevrimde sabitlenen iki menzil tahmini ve simülasyonda ölçülen net mesafeyi incele.
+3. **30 çevrim** ile uzun deneyi başlat. Başlangıçtan bitişe motor, gövde ve batarya aynı durum üzerinden ilerler. Hesaplama kısa deneyden daha uzun sürer.
+
+Düz zemindeki 30 çevrimlik deneyde **90 adım ve yaklaşık 691 mm net ilerleme** ölçüldü. Yürüyüş boyunca en az iki ayak destek sağladı. Tümsek denemesinde kısa tek destek anları görüldü. Menzil hesabında geçerli tamamlanmış çevrimler ve önceki adımların enerji profili kullanılır.
+
+[Model, sonuçlar ve tekrar komutları](docs/Menzil.md) · [Uzun yürüyüşler](examples/endurance-walk.csv) · [Pil bitişi](examples/endurance-range.csv) · [Isı ve gerilim](examples/endurance-load.csv)
 
 ## ARC-4 ne zaman hızlanıyor, ne zaman dengeye geçiyor?
 

@@ -64,15 +64,17 @@ const TArough = (() => {
       throw new RangeError('Ayak uyarlaması ve gövde dengeleme açık veya kapalı olmalı.');
     const {failedLeg,faultAt=.25}=params;
     const fault=failedLeg!==undefined;
-    const {tripod=false,shift=true,cycles=1}=params;
-    if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>3)
-      throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–3 arasında olmalı.');
+    const {tripod=false,shift=true,cycles=1,endurance=false}=params;
+    const maxCycles=endurance?30:3;
+    if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>maxCycles)
+      throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–'+maxCycles+' arasında olmalı.');
     const arc4=fault&&n===4;
     const {drive=false,paced=false}=params;
     if(typeof drive!=='boolean'||typeof paced!=='boolean'||(drive&&!(arc4&&tripod)))
       throw new RangeError('Servo deneyi ARC-4 arıza planını gerektirir.');
     const battery=(node?require('./power.js'):TApower).create(params);
     if(battery&&!drive)throw new RangeError('Batarya hesabı için ARC-4 servo deneyi gerekli.');
+    if(endurance&&params.recover===false)throw new RangeError('Dayanım deneyi için üç ayaklı yürüyüş gerekli.');
     if(params.priority!==undefined&&(!battery||!params.route))
       throw new RangeError('Öncelik seçimi için batarya ve parkur gerekli.');
     if(params.tracking!==undefined&&(typeof params.tracking!=='boolean'||(params.tracking&&!params.adaptive)))
@@ -108,6 +110,8 @@ const TArough = (() => {
     const transitionPhase=fault?detectAt+recovery.transition:Infinity;
     const endPhase=fault?detectAt+(arc4?cycles+.5:1.5):1;
     const transitionEnd=transitionPhase*C.period, endTime=endPhase*C.period;
+    const limitModel=endurance?(node?require('./endurance.js'):TAendurance):null;
+    const run=limitModel?.create(battery,torque,transitionEnd,C.period,cycles);
     const lab=(node?require('./contact-lab.js'):TAcontactLab).create(params,transitionEnd,C.period);
     const rescue=lab.autoRescue?(node?require('./rescue.js'):TArescue).create(
       recovery.order,transitionEnd,C.period,recovery.swing):null;
@@ -124,7 +128,7 @@ const TArough = (() => {
       return 1000*sample(u*.001,v*.001).height;
     }):undefined;
     const traction=trial?tractionModel.create(params,recovery,transitionEnd,C.period,heights):null;
-    const roundoff=8*Number.EPSILON*C.period;
+    const roundoff=8*Number.EPSILON*(endurance?endTime:C.period);
     // Gecikme örnek aralığının katı olmayabilir. Her çevrim için tam
     // sınırdaki pozu kaydet ki çevrim mesafeleri net ilerlemeyi versin.
     let cycleEdge=drive&&moving&&cycles>1?transitionEnd+C.period:Infinity;
@@ -142,6 +146,7 @@ const TArough = (() => {
       y=Math.max(y,nominal+sample(p.foot[0]*.001,p.foot[2]*.001).height-p.foot[1]*.001);
     }
     let stop=null,slips=0,limits=0,saturations=0;
+    let voltageLow,currentHigh,weakest;
     let closestPost,low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak;
     let lost,postTilt,postForce,postTorque,postMin,postSlipTime=0,powerPeak,speedPeak,errorPeak;
     let freeTime=0,walkFreeTime=0,minLoads=n,walkTilt=0;
@@ -155,7 +160,7 @@ const TArough = (() => {
       intervalError=0;
       return {charge,temp,error,tilt:Math.hypot(pitch,roll)/model.D};
     };
-    let t=0,tick=0,next=0;
+    let t=0,tick=0,next=0,lastSaved=-Infinity;
     for (;;) {
       if(battery?.stop)stop=battery.stop;
       // Arıza yükü hemen keser. Algılanana kadar sağlam ayaklar eski planı uygular.
@@ -205,6 +210,7 @@ const TArough = (() => {
         if(motors)motors.apply(f,target,!detected||offset?.inset!==undefined);
         const {p,v}=target;
         f.target=target; f.normal=0;
+        if(run)f.caps=run.limits(t,i,target.disabled);
         if (target.disabled) {f.ground=0; continue;}
         const [rx,ry,rz]=world([p.foot[0]*.001,p.foot[1]*.001-nominal,p.foot[2]*.001]);
         if(route){
@@ -284,11 +290,11 @@ const TArough = (() => {
         const ax=normal*f.nx+ratio*f.tx, ay=normal*f.ny+ratio*f.ty, az=normal*f.nz+ratio*f.tz;
         const [lx,ly,lz]=local([ax,ay,az]);
         const load=torques(f.target.p,lx,ly,lz), asked=load.peak;
-        f.limited=asked>torque;
-        const scale=f.limited?torque/asked:1;
+        const scale=run?limitModel.scale(load,f.caps):asked>torque?torque/asked:1;
+        f.limited=scale<1;
         if(trial){f.slipSpeed=demand/walk.tangent;f.actualNormal=normal*scale;}
         if(motors)f.load={yaw:load.yaw*scale,hip:load.hip*scale,knee:load.knee*scale};
-        f.fx=ax*scale;f.fy=ay*scale;f.fz=az*scale;f.peak=Math.min(asked,torque);
+        f.fx=ax*scale;f.fy=ay*scale;f.fz=az*scale;f.peak=run?asked*scale:Math.min(asked,torque);
         fx+=f.fx;fy+=f.fy;fz+=f.fz;
         pitchMoment+=f.rx*f.fy-f.ry*f.fx;
         rollMoment+=cp*(f.ry*f.fz-f.rz*f.fy)+sp*(f.rz*f.fx-f.rx*f.fz);
@@ -303,14 +309,24 @@ const TArough = (() => {
         walkTilt=Math.max(walkTilt,tilt);
       }
       const drivePeak=motors&&motors.sample(feet);
+      if(run){
+        run.watch(t,contacts,kick);
+        battery.sample(t,feet);
+        if(battery.stop)stop=stop||battery.stop;
+      }
       if(sensors)for(const f of feet)if(f.motor)intervalError=Math.max(intervalError,f.motor.error);
       const stageChanged=traction?.observe(t,feet);
       if(route&&stageChanged&&traction.released)route.release();
       const lossChanged=drop&&lab.observe(t,feet,roundoff);
       const rescueChanged=rescue&&t>=transitionEnd&&rescue.observe(t,feet);
-      const regular=stop || lossChanged || rescueChanged || measuring || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
-        t===next || t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
-      if (regular || route?.nearestTime===t || drivePeak || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
+      // Uzun deneyde çözücü ve IMU aynı hızda çalışır. Basışın durağan
+      // bölümünde yalnızca ekrana kaydedilen kare sayısını azalt.
+      const dense=!run||t<=transitionEnd+3*C.period||((t-transitionEnd)%(C.period/3))<=recovery.swing+.01;
+      const regular=stop || lossChanged || rescueChanged || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
+        ((measuring||t===next)&&(dense||t-lastSaved>=.04-roundoff)) ||
+        t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
+      const electricalPeak=run&&(battery.minVoltageTime===t||battery.peakCurrentTime===t||run.minLimitTime===t);
+      if (regular || electricalPeak || route?.nearestTime===t || drivePeak || y<low.y || y>high.y || clearance<near.clearance || clearance>far.clearance ||
           Math.abs(pitch)>Math.abs(pitchPeak.pitch) || Math.abs(roll)>Math.abs(rollPeak.roll) ||
           tilt>tiltPeak.tilt || fy>forcePeak.fy || peak>torquePeak.peak || adjustment>adjustPeak.adjustment ||
           (after&&(tilt>postTilt.tilt || fy>postForce.fy || peak>postTorque.peak || contacts<postMin.contacts))) {
@@ -322,6 +338,13 @@ const TArough = (() => {
         const frame={t,phase,x,y,z,vx,vy,vz,pitch,roll,pitchRate,rollRate,
           pitchMoment,rollMoment,clearance,tilt,adjustment,saturated,fx,fy,fz,peak,contacts,limited,slip,legs};
         if(battery)frame.battery=battery.frame();
+        if(run&&!regular)frame.regular=false;
+        if(run){
+          for(let i=0;i<n;i++)if(!feet[i].target.disabled)legs[i].caps={...feet[i].caps};
+          if(battery.minVoltageTime===t)voltageLow=frame;
+          if(battery.peakCurrentTime===t)currentHigh=frame;
+          if(run.minLimitTime===t)weakest=frame;
+        }
         if(trial){
           frame.resilience=trial.frame();
           frame.traction=traction.frame();
@@ -371,7 +394,7 @@ const TArough = (() => {
           if(!errorPeak||frame.error>errorPeak.error)errorPeak=frame;
         }
         if(route?.nearestTime===t)closestPost=frame;
-        if (regular) frames.push(frame);
+        if (regular){frames.push(frame);lastSaved=t}
         if (!low||y<low.y) low=frame;
         if (!high||y>high.y) high=frame;
         if (!near||clearance<near.clearance) near=frame;
@@ -419,7 +442,7 @@ const TArough = (() => {
       rollRate+=dt*(rollMoment+(iy-iz)*sr*cr*pitchRate*pitchRate)/ix;
       pitch+=dt*pitchMomentum/ip; roll+=dt*rollRate;
     }
-    for (const f of [closestPost,low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak,
+    for (const f of [voltageLow,currentHigh,weakest,closestPost,low,high,near,far,pitchPeak,rollPeak,tiltPeak,forcePeak,torquePeak,adjustPeak,
         postTilt,postForce,postTorque,postMin,powerPeak,speedPeak,errorPeak])
       if (f&&!frames.includes(f)) frames.push(f);
     frames.sort((a,b)=>a.t-b.t);
@@ -443,6 +466,7 @@ const TArough = (() => {
       ...(motors?{...motors.summary(),detectTime,powerTime:powerPeak.t,errorTime:errorPeak.t,
         initialDuty:C.duty,initialTravel:C.travel,initialLift:C.lift}:{}),
       ...(battery?{battery:battery.summary()}:{}),
+      ...(run?run.finish(frames,strides,stop):{}),
       ...(loop?{imu:loop.summary()}:{}),
       ...(trial?{resilience:trial.summary(),traction:{...traction.summary(),mixed:lab.mixed,
         surfaceEvents:surfaceEvents.slice(0,surfaceIndex)}}:{}),

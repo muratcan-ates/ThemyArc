@@ -7,6 +7,9 @@
 .rv-steps{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .rv-steps button{border:1px solid #c6d8db;border-radius:8px;padding:5px 3px;background:white;font-size:13px}
 .rv-steps button:hover{border-color:var(--teal)}
+.ta-long-steps{max-height:208px;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px;align-content:start}
+.ta-long-steps button{overflow-wrap:anywhere;min-width:0}
+.ta-long-steps button:focus-visible{outline-offset:-3px}
 .rv-steps button[aria-current=step]{background:#e5f6f2;border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
 .rv-steps b{display:block;font-size:15px}
 .rv-steps span{display:block;background:#e2ebee;height:5px;border-radius:4px;margin:4px;overflow:hidden}

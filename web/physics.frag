@@ -158,6 +158,7 @@
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-trial-key" hidden>Mor ok darbe yönünü, çift halka kayan ayağı gösterir</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+@@ENDURANCEPANEL@@
 @@POWERPANEL@@
 @@ROUTEPANEL@@
 @@CONTACT@@
@@ -213,7 +214,17 @@
 <button type="button" data-power-case="warm">Sıcak motor</button>
 <button type="button" data-power-case="empty">Son 18 J</button>
 </div>
-<p class="t-small">10 Wh örnek batarya · Ortam 25 °C. Yalnızca motorların elektrik tüketimi hesaba katılır.</p>
+<p class="t-small">10 Wh örnek batarya · Ortam 25 °C. Sensörlerin ve bilgisayarın tüketimi hesaba katılmaz.</p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-endurance">Tork ve menzil deneyi</label>
+<div id="ph-endurance-settings" hidden>
+<label class="ph-labelling" for="ph-horizon">Geçişten sonraki yürüyüş</label>
+<select class="t-select" id="ph-horizon"><option value="3">3 çevrim</option><option value="6">6 çevrim</option><option value="12">12 çevrim</option><option value="15">15 çevrim</option><option value="30">30 çevrim</option></select>
+<label class="ph-balance-check"><input type="checkbox" id="ph-thermal">Motor ısındıkça torku sınırla</label>
+<label class="ph-balance-check"><input type="checkbox" id="ph-sag">Yük altında gerilimi hesapla</label>
+<label class="t-slider" for="ph-resistanceOhm"><span class="t-row">İç direnç <output id="ph-resistanceOhm-value" for="ph-resistanceOhm"></output></span>
+<input type="range" id="ph-resistanceOhm" min="0" max="1" step="0.05"></label>
+<p class="t-small" id="ph-cell-note"></p>
+</div>
 </div>
 <div id="ph-legacy-economy">
 <label class="ph-balance-check"><input type="checkbox" id="ph-economy">Adımı enerjiye göre seç</label>
@@ -300,8 +311,10 @@
 <label class="ph-balance-check"><input type="checkbox" id="ph-shift" checked>Ağırlık merkezini kaydır</label>
 <p class="t-small" id="ph-shift-note">Gövde, kalkacak ayağın yükünü diğer iki ayağa aktaracak şekilde hareket eder.</p>
 <button type="button" class="ph-link" id="ph-compare-shift">Kaydırma etkisini karşılaştır</button>
+<div id="ph-short-walk">
 <label class="ph-labelling" for="ph-cycles">Geçişten sonraki yürüyüş</label>
 <select class="t-select" id="ph-cycles"><option value="1">1 çevrim</option><option value="2">2 çevrim</option><option value="3">3 çevrim</option></select>
+</div>
 </div>
 </div>
 <div id="ph-grade" class="ph-extra" hidden><div id="ph-slope-controls"></div>

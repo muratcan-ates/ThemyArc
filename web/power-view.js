@@ -71,9 +71,9 @@ function createPowerView(api){
   }
   function setup(run,ref){
     const {summary:s,options:o}=run,b=s.battery;
-    text('heading',b.depleted?'Batarya tükendi':labels[o.priority]+' · '+(o.tracking?'Uyarlamalı fren':'Standart fren'));
+    text('heading',b.overload?'Aşırı güç talebi':b.depleted?'Batarya tükendi':labels[o.priority]+' · '+(o.tracking?'Uyarlamalı fren':'Standart fren'));
     text('charge',pct(b.charge));
-    text('used',num(1000*b.usedWh,'mWh',3)+' tüketildi');
+    text('used',num(1000*b.usedWh,'mWh',3)+(o.endurance?' · motorlar':' tüketildi'));
     text('heat',num(b.peakTemp,'°C'));
     text('joint',b.peakTime===0?'Başlangıç sıcaklığı':legName(4,b.peakLeg)+' · '+axis[b.peakAxis]);
     text('error',num(s.maxError/TAmodel.D,'°'));
@@ -101,6 +101,7 @@ function createPowerView(api){
       return button;
     });
     get('choices').replaceChildren(...items);
+    TAstepList.configure(get('choices'));
     chart(run);
     index=-1;
   }
@@ -122,6 +123,7 @@ function createPowerView(api){
       ', eğim '+num(p.tilt,'°')+', şarj '+pct(p.charge)+', sıcaklık '+num(p.temp,'°C')+'.');
     for(const [i,button] of [...get('choices').children].entries())
       button.setAttribute('aria-current',i===(k||1)-1?'step':'false');
+    TAstepList.reveal(get('choices'),(k||1)-1);
   }
   return {labels,read,sync,update};
 }

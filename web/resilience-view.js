@@ -1,4 +1,21 @@
 // Adım kararları ve olay özetleri koşuya aittir. Seçim ile canlı ölçüler kareyi izler.
+// Uzun yürüyüşte adımların hepsi seçilebilir kalır. Sayfa ve klavye
+// odağı sabitken yalnız ilgili listenin görünür aralığını güncelle.
+const TAstepList=Object.freeze({
+  configure(list){
+    list.classList.toggle('ta-long-steps',list.children.length>9);
+    list.style.setProperty('--count',Math.max(1,Math.min(9,list.children.length)));
+    list.scrollTop=0;
+  },
+  reveal(list,index){
+    const button=list.children[index];
+    if(!button||!list.classList.contains('ta-long-steps'))return;
+    const box=list.getBoundingClientRect(),item=button.getBoundingClientRect();
+    if(item.top<box.top+4)list.scrollTop+=item.top-box.top-4;
+    else if(item.bottom>box.top+list.clientHeight-4)
+      list.scrollTop+=item.bottom-box.top-list.clientHeight+4;
+  }
+});
 const TAresilienceView=(()=>{
   'use strict';
   const panel=document.getElementById('ph-resilience-view');
@@ -31,7 +48,6 @@ const TAresilienceView=(()=>{
       ' Her çevrimde üç adımla ilerleme doğrulanamadı.'));
     get('outcome').classList.toggle('rv-warn',!walked);
     steps.hidden=get('tip').hidden=!decisions.length;
-    steps.style.setProperty('--count',decisions.length);
     steps.replaceChildren(...decisions.map((d,i)=>{
       const button=document.createElement('button');
       button.type='button';
@@ -45,6 +61,7 @@ const TAresilienceView=(()=>{
       button.onclick=()=>seek(d.t);
       return button;
     }));
+    TAstepList.configure(steps);
     text('total',total(slip));
     text('duration',ms(slip.duration));
     get('total').title=slip.perFoot.map((s,i)=>legs[i]+' · '+total(s)).join('\n');
@@ -74,6 +91,7 @@ const TAresilienceView=(()=>{
       const d=decisions[i];
       if(d){
         steps.children[i].setAttribute('aria-current','step');
+        TAstepList.reveal(steps,i);
         // IMU eşiği bir darbe olmadan da aşılabilir.
         const signals=[d.slip?'kayma':'',d.disturbed?'IMU uyarısı':''].filter(Boolean);
         const plan=online?' · Arazi önerisi '+mm(d.terrainStride)+' → hedef '+mm(d.stride):' · Sabit hedef '+mm(d.stride);

@@ -78,6 +78,49 @@ def terrain_case(page, ready, change, download, widths, fallback):
     click('#ph-model')
 
 
+def endurance_case(page, ready, change, download, widths, fallback):
+    click, text = page.click, page.inner_text
+    click('#enduranceNow')
+    ready()
+    assert page.is_checked('#ph-endurance') and page.is_checked('#ph-thermal') and page.is_checked('#ph-sag')
+    assert page.input_value('#ph-horizon') == '6' and page.is_hidden('#ph-short-walk')
+    assert '6/6' in text('.ev-status') and '18 adım' in text('.ev-status')
+    assert text('.ev-actual') == '—' and page.locator('.ev-path').get_attribute('d').startswith('M')
+    click('.ev-at')
+    assert math.isclose(float(page.input_value('#ph-time')), 15.02, abs_tol=.003)
+    assert 'tahmini menzil' in text('.ev-now')
+    click('[data-run-case="verify"]')
+    ready()
+    assert 'Pil bitti' in text('.ev-status') and text('.ev-drawn') == '36 J'
+    assert '67,94 mm' == text('.ev-actual') and '67,63 mm' == text('.ev-phase')
+    click('.ev-finish')
+    assert '0 J' in text('.ev-now')
+    if not fallback:
+        widths()
+        rows = download()
+        assert all(math.isclose(float(r['electric_j'])+3600*float(r['loss_wh']),3600*float(r['draw_wh']),abs_tol=1e-7) for r in rows)
+        assert math.isclose(float(rows[-1]['draw_wh'])*3600,36,abs_tol=1e-8)
+        assert all(not r['forecast_m'] for r in rows if float(r['time_s'])<15.02-1e-9)
+        assert math.isclose(float(rows[-1]['actual_m']),.067939292,abs_tol=1e-7)
+        assert abs(float(rows[-1]['phase_error_pct'])) < 1
+        assert any(float(r['terminal_v'])<float(r['open_v']) for r in rows)
+        assert all(not r['leg_4_yaw_limit_nm'] for r in rows if r['leg_4_disabled']=='1')
+        click('[data-run-case="hot"]')
+        ready()
+        assert '0,641 N·m' in text('.ev-limit')
+        page.uncheck('#ph-thermal')
+        ready()
+        assert float(text('.ev-limit').split()[0].replace(',','.'))>1.15
+        page.uncheck('#ph-sag')
+        ready()
+        assert '12 V' == text('.ev-voltage') and page.is_disabled('#ph-resistanceOhm')
+        page.uncheck('#ph-endurance')
+        ready()
+        assert page.is_hidden('#ph-endurance-view') and page.is_visible('#ph-short-walk')
+    click('#ph-model')
+    print('Uzun yürüyüş, ısıl sınır, gerilim, menzil tahmini ve kayıt geçti.', flush=True)
+
+
 def power_case(page, ready, change, download, widths, fallback):
     click, text = page.click, page.inner_text
     click('#powerNow')
@@ -676,6 +719,7 @@ def test_page(browser, fallback=False):
             assert not overflow, (width, overflow)
         page.set_viewport_size({'width':1120, 'height':855})
 
+    endurance_case(page, ready, change, download, widths, fallback)
     power_case(page, ready, change, download, widths, fallback)
     route_case(page, ready, change, download, widths, fallback)
     contact_case(page, ready, change, download, widths, fallback)

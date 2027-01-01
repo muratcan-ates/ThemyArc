@@ -15,7 +15,7 @@ const TAresilience=(()=>{
     const planner=online?onlineModel.create(C,ground,maxStride,initialStride,failedLeg,policy?true:options.economy,{mass:options.mass,gravity:options.gravity}):null;
     const sensor=slip.create(),decisions=[];
     const impact={t:start+C.period*impactAt,axis,impulse,applied:false,detectedAt:null,recoveredAt:null,peakTilt:null};
-    const eps=8*Number.EPSILON*C.period;
+    const eps=8*Number.EPSILON*(options.endurance?start+C.period*cycles:C.period);
     let stride=initialStride,nextStep=start,alarm=-Infinity,reacting=false,quiet=null,signals=0;
     let mask=0,changed=false,previousEvents=0,stillSamples=0;
     // Yatay darbe, kütle merkezinin dünya Y ekseninde 20 mm üstünden

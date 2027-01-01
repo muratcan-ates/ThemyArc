@@ -60,7 +60,6 @@ const TAtractionView=(()=>{
     steps.hidden=!enabled||!list.length;
     text('info',!enabled?'Yalnızca ölçüm · Yatay hareket için yük kontrolü kapalı.':
       steps.hidden?'Deney ilk adımdan önce durdu.':'Yatay hareket için bekleme süresi · Karar anına gitmek için adım seç.');
-    steps.style.setProperty('--count',list.length);
     steps.replaceChildren(...list.map(({leg,t,at,blockedAt},i)=>{
       // Deney bekleme sırasında durduysa izin reddedilmiş sayılmaz.
       const decision=at??blockedAt;
@@ -76,6 +75,7 @@ const TAtractionView=(()=>{
       if(!button.disabled)button.onclick=()=>seek(decision);
       return button;
     }));
+    TAstepList.configure(steps);
   }
 
   function update(run,f,inspect){
@@ -96,7 +96,10 @@ const TAtractionView=(()=>{
     while(i>=0&&s.steps[i].t>f.t)i--;
     if(i!==selected){
       if(selected>=0)steps.children[selected].removeAttribute('aria-current');
-      if(i>=0)steps.children[i].setAttribute('aria-current','step');
+      if(i>=0){
+        steps.children[i].setAttribute('aria-current','step');
+        TAstepList.reveal(steps,i);
+      }
       selected=i;
     }
     const leg=legs[r.leg],share=leg&&Number.isFinite(r.share)?r.share:null;

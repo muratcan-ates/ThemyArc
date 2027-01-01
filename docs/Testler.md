@@ -1,9 +1,13 @@
-# ThemyArc 0.15.0 • Doğrulama notları
+# ThemyArc 0.16.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Gerilim ve ısıl tork | [Batarya modeli](../tests/voltage.test.js), [Temas ve tork](../tests/derating.test.js) | Gerilim-akım bağıntısı, iç kayıp, boş ve aşırı yüklenen batarya, her eklemde bağımsız tork, eski modelin korunması |
+| ARC-4 • Menzil ve çevrimler | [Tahmin](../tests/range.test.js), [Adım evresi](../tests/phase.test.js), [Fizik bağlantısı](../tests/range-integration.test.js) | Yalnız geçmiş ölçümler, enerji profili, kısmi son çevrim, pil tükenmesi ve destek kaybında geçersiz kıyas |
+| ARC-4 • Dayanım matrisi | [Kayıt kontrolü](../tests/endurance-matrix.test.js), [Tekrar komutları](Menzil.md) | 30 çevrimlik kesintisiz yürüyüş, çeşitli arazi ve şarj değerleri, ısı ve gerilim kontrolleri |
+| ARC-4 • Tork ve menzil paneli | [Çevrimdışı Chromium](../tests/physics_browser.py), [90 adım](../tests/endurance_browser.py) | Hızlı deneyler, gerilim grafiği, menzil doğrulama, CSV, dokuz ekran genişliği ve klavye |
 | ARC-4 • Diz frenlemesi | [Hedef ve gerçek açı](../tests/tracking.test.js) | Salınım ve basış ayrımı, ivme ve hız sınırları, iki engelde dokuz adım ve en az iki destek |
 | ARC-4 • Batarya ve sıcaklık | [Enerji dengesi](../tests/power.test.js) | On iki eklem, frenleme kaybı, soğuma, 8.192 alt adım ve enerji bitiş anı |
 | ARC-4 • Sürüş seçimi | [Eşikler](../tests/priority.test.js) ve [fizik bağlantısı](../tests/policy-integration.test.js) | Üç sabit seçim, iki sakin ölçüm, önceki hataya tepki, şarj eşiğinden önce aynı hareket |

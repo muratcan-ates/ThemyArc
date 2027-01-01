@@ -56,6 +56,7 @@ function createPhysicsLab(api){
     resilience:false,traction:false,adaptive:false,patch:'',surfaceLeg:'',
     localControl:false,autoRescue:true,independent:false,footMu:[.65,.25,.45,.55],dropLeg:0,dropMM:0,dropPct:45,
     route:'',avoid:true,economy:true,postX:190,postZ:102,postR:4,
+    endurance:false,thermal:true,sag:true,resistanceOhm:.25,horizon:6,
     power:false,priority:'auto',tracking:true,charge:80,startTemp:25,
     ...TAresilience.defaults,impactPct:100*TAresilience.defaults.impactAt};
   const fault={...faultDefaults};
@@ -85,6 +86,8 @@ function createPhysicsLab(api){
         if(fault.power)Object.assign(extra,{power:true,priority:fault.priority,tracking:fault.tracking,
           charge:fault.charge,startTemp:fault.startTemp});
         else extra.economy=fault.economy;
+        if(fault.power&&fault.endurance)Object.assign(extra,{endurance:true,cycles:fault.horizon,
+          thermal:fault.thermal,sag:fault.sag,resistanceOhm:fault.resistanceOhm});
         if(fault.route==='custom')extra.obstacles=[{x:fault.postX,z:fault.postZ,r:fault.postR}];
       }
     }
@@ -100,6 +103,7 @@ function createPhysicsLab(api){
     pause();selectCurve('adjustment');paint();
   }});
   const routeView=createRouteView({$,legName,num,fmt,inspect,changeFault});
+  const enduranceView=createEnduranceView({$,legName,num,fmt,inspect,changeFault});
   const powerView=createPowerView({$,legName,num,fmt,inspect,changeFault});
   const contactView=createContactView({$,txt,legName,num,fmt,inspect,changeFault});
   const faultPanel=createFaultView({container:$('fault-view'),seek:inspect,legName,num});
@@ -192,6 +196,7 @@ function createPhysicsLab(api){
     $('cycles').value=fault.cycles;
     routeView.sync(fault,trial);
     powerView.sync(fault);
+    enduranceView.sync(fault,inputFor().options.endurance);
     contactView.sync(fault,opts,(fault.faultAt+.5)*C.period+fault.delay/1000,C.period,trial);
     $('shift').disabled=$('compare-shift').hidden=!fault.recover;
     txt('shift-note',!fault.recover?'Ağırlık kaydırmayı denemek için adımları yeniden planla.':
@@ -300,6 +305,7 @@ function createPhysicsLab(api){
       contactView.update(null);
       routeView.update(null);
       powerView.update(null);
+      enduranceView.update(null);
       $('trial-key').hidden=true;
       if(mode!=='fault'||profile().n!==4)shiftPanel.setup(null);
       $('shift-result').hidden=true;
@@ -321,7 +327,7 @@ function createPhysicsLab(api){
       lock(false);showRun();return;
     }
     const ticket=job;
-    lock(true);message('Kuvvetler hesaplanıyor…');
+    lock(true);message(input.options.endurance?'Yürüyüş hesaplanıyor · '+input.options.cycles+' çevrim…':'Kuvvetler hesaplanıyor…');
     const failed=reason=>{
       if(ticket!==job)return;
       lock(true);
@@ -680,6 +686,7 @@ function createPhysicsLab(api){
     contactView.update(current,f);
     routeView.update(current,f);
     powerView.update(current,f,refs[mode]);
+    enduranceView.update(current,f);
     $('trial-key').hidden=!f.resilience;
     const flight=mode==='push'?f.stage==='flight':mode==='land'&&f.t<s.airtime;
     const impact=jumping()&&s.airtime&&f.t===(s.impactTime??s.airtime);
@@ -922,6 +929,7 @@ function createPhysicsLab(api){
     contactView.read(fault);
     routeView.read(fault);
     powerView.read(fault);
+    enduranceView.read(fault);
     fault.online=$('online').checked;
     if(!$('reflex').disabled)fault.reflex=$('reflex').checked;
     fault.axis=$('axis').value;
@@ -969,6 +977,9 @@ function createPhysicsLab(api){
       'decision_error_deg','decision_tilt_deg','decision_temp_c','decision_charge_pct',
       'capacity_wh','initial_charge_pct','initial_temp_c','charge_pct','used_wh',
       'hottest_c','hottest_leg','hottest_axis','battery_empty','hold_gap_mm');
+    if(o.endurance)cols.push('thermal_enabled','sag_enabled','resistance_ohm','open_v','terminal_v','current_a',
+      'voltage_factor','loss_wh','draw_wh','range_cycles','range_j_per_m','range_m','spread_j_per_m',
+      'forecast_m','phase_forecast_m','actual_m','error_pct','phase_error_pct','battery_overload');
     if(incline)cols.push('slope_deg','stabilize','pitch_deg','error_deg','omega_rad_s','moment_nm','clearance_m');
     if(push)cols.push('compression_mm','stage','kinetic_j','work_j','takeoff_s','takeoff_energy_j','takeoff_angle_deg',
       'impact_s','flight_range_m','torque_bound','friction_bound','reach_bound');
@@ -983,6 +994,7 @@ function createPhysicsLab(api){
       legCols.push('power_w','servo_limited','tracking_error_deg');
       for(const axis of axes)legCols.push(axis+'_goal_deg',axis+'_actual_deg',axis+'_deg_s',axis+'_external_nm');
     }
+    if(o.endurance)for(const axis of axes)legCols.push(axis+'_limit_nm');
     for(let i=1;i<=n;i++)for(const k of legCols)cols.push('leg_'+i+'_'+k);
     const posts=summary.route?.posts.map(p=>[p.x,p.z,p.r].join('/')).join('|');
     const lines=[cols.join(',')];
@@ -1040,6 +1052,13 @@ function createPhysicsLab(api){
           start.capacityWh,start.startCharge,start.startTemp,b.charge,b.usedWh,b.temp,b.leg+1,b.axis,+(b.charge===0),
           summary.route.plans[f.resilience.step-1]?.holdGap??'');
       }
+      if(o.endurance){
+        const b=f.battery,r=f.range,s=summary.range,final=f===frames.at(-1);
+        const p=f.t>=s.forecast?.t?s.forecast:null;
+        row.push(+o.thermal,+o.sag,o.resistanceOhm,b.openV,b.voltage,b.current,b.voltageFactor,b.lossWh,b.drawWh,
+          r.count,r.jPerM,r.remainingM,r.spread,p?.remainingM,p?.phaseM,final?s.actualM:'',
+          final?s.errorPct:'',final?s.phaseErrorPct:'',+(final&&summary.battery.overload));
+      }
       for(const [i,l] of f.legs.entries()){
         row.push(l.fx,l.fy,l.peak,+l.slip,+l.limited);
         if(rough)row.push(...TAroughCSV.leg(f,i,pose[i]));
@@ -1056,6 +1075,7 @@ function createPhysicsLab(api){
             else row.push('','','','');
           }
         }
+        if(o.endurance)for(const axis of axes)row.push(l.caps?.[axis]??'');
       }
       lines.push(row.join(','));
     }
@@ -1125,7 +1145,7 @@ function createPhysicsLab(api){
     refs.fault=null;
     choose('fault');visit('physics');
   };
-  function openDrive(sensing,resilience=false,traction=false,adaptive=false,localControl=false,route='',power=false){
+  function openDrive(sensing,resilience=false,traction=false,adaptive=false,localControl=false,route='',power=false,endurance=false){
     document.querySelector('[data-count="4"]').click();
     Object.assign(fault,faultDefaults,{drive:true,resilience,traction},sensing?{failedLeg:3,cycles:3,imu:true,autoStride:true}:{});
     refs.fault=null;
@@ -1134,7 +1154,8 @@ function createPhysicsLab(api){
     if(adaptive)Object.assign(fault,{adaptive,axis:'z',patch:'0.65'});
     if(localControl){
       opts.mu=.65;
-      Object.assign(fault,{localControl,route,power,independent:!route,dropMM:route?0:9,axis:'x',patch:''});
+      if(endurance)Object.assign(opts,{terrain:'flat',roughness:0});
+      Object.assign(fault,{localControl,route,power,endurance,independent:!route,dropMM:route?0:9,axis:'x',patch:''});
     }
     $('preset').value=sensing?'custom':'default';fromNitro=false;
     choose('fault');visit('physics');
@@ -1143,6 +1164,7 @@ function createPhysicsLab(api){
   document.getElementById('feedbackNow').onclick=()=>openDrive(true);
   document.getElementById('resilienceNow').onclick=()=>openDrive(true,true);
   document.getElementById('routeNow').onclick=()=>openDrive(true,true,true,true,true,'pair');
+  document.getElementById('enduranceNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true);
   document.getElementById('powerNow').onclick=()=>openDrive(true,true,true,true,true,'pair',true);
   document.getElementById('contactNow').onclick=()=>openDrive(true,true,true,true,true);
   document.getElementById('adaptiveNow').onclick=()=>openDrive(true,true,true,true);

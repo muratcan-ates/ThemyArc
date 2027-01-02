@@ -1,9 +1,12 @@
-# ThemyArc 0.19.0 • Doğrulama notları
+# ThemyArc 0.20.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Dengeli yerleşim | [Öngörülü aktarım](../tests/terrain-balance.test.js), [Bağımsız X/Z](../tests/terrain-foothold.test.js), [30 mm fizik](../tests/terrain-plan-integration.test.js) | Ölçülü aktarım, kalkış ve izin, ofset/hız sürekliliği, erişim, diğer ayağın bağımsızlığı, gerçek adımlar, enerji ve tork |
+| ARC-4 • Yerleşim matrisi | [Kayıt doğrulaması](../tests/terrain-plan-matrix.test.js), [Deneyler](AraziYerlesimi.md) | Eşlenik nominal/stres/yüksek zemin koşulları, önceki sürümün eşleşmesi, destek, net hareket ve tepe eğimi |
+| ARC-4 • Yerleşim paneli | [Çevrimdışı Chromium](../tests/terrain_plan_browser.py) | 30 mm deney, aynı zeminle v0.19 kıyası, X/Z hedefi, CSV, dar ekranlar ve yedek çizim |
 | ARC-4 • Yeniden planlama | [Destek geometrisi](../tests/replan-support.test.js), [Salınım planı](../tests/replan.test.js), [Fizik entegrasyonu](../tests/replan-integration.test.js), [Erken durma](../tests/replan-stop.test.js) | Komut sınırları, nedensel plan, 25 mm tümsekte 90 gerçek adım, kapalıyken v0.18 kareleriyle tam eşitlik, yavaş servo ve pil tükenmesi |
 | ARC-4 • Yeniden planlama matrisi | [Kayıt doğrulaması](../tests/replan-matrix.test.js), [Deneyler](YenidenPlanlama.md) | 24 eşlenik koşu, fiziksel adım sayımı, destek süresi, enerji, önceki sürüm eşitliği |
 | ARC-4 • Yeniden planlama paneli | [Çevrimdışı Chromium](../tests/replan_browser.py) | 25 mm tümsek, fiziksel olaylar, CSV, aynı koşulda v0.18 karşılaştırması, dar ekranlar ve yedek çizim |

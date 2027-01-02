@@ -62,9 +62,10 @@ function createRouteView(api){
       const b=document.createElement('button'),v=document.createElement('b');
       b.type='button';b.append(String(i+1),v);
       const turn=p.side||p.arc;
-      v.textContent=p.blocked?'Dur':turn?((turn<0?'Sol ':'Sağ ')+fmt(Math.abs(turn))):'Düz';
-      b.className=p.blocked?'fp-stop':turn?'fp-turn':'';
-      b.title=(i+1)+'. adım · '+legName(4,p.leg)+' · '+v.textContent+(turn?' mm':'')+' · '+num(p.t,'s',3);
+      const forward=run.options.terrainPlan?p.xOffsetMM??0:0;
+      v.textContent=p.blocked?'Dur':turn?((turn<0?'Sol ':'Sağ ')+fmt(Math.abs(turn))):forward?(forward<0?'Geri ':'İleri ')+fmt(Math.abs(forward)):'Düz';
+      b.className=p.blocked?'fp-stop':turn||forward?'fp-turn':'';
+      b.title=(i+1)+'. adım · '+legName(4,p.leg)+' · '+v.textContent+(turn||forward?' mm':'')+' · '+num(p.t,'s',3);
       b.setAttribute('aria-label',b.title);b.onclick=()=>inspect(p.t);
       return b;
     }));
@@ -78,7 +79,7 @@ function createRouteView(api){
     text('title',label);
     const shift=p.side?num(Math.abs(p.side),'mm')+(p.side>0?' sağa':' sola'):'Orta çizgi';
     text('change',p.blocked?'Bu adım için güvenli aday yok.':!r.avoid?'Kaçınma kapalı.':shift+
-      (p.arc?' · Ek yay '+num(p.arc,'mm'):'')+' · İleri '+num(d.stride,'mm'));
+      (p.arc?' · Ek yay '+num(p.arc,'mm'):'')+' · İleri '+num(d.stride,'mm')+(run.options.terrainPlan?' · X ofseti '+num(p.xOffsetMM??0,'mm'):''));
     text('scan',p.seen+' engel görüldü · '+p.count+' aday'+(p.baseGap!=null&&!p.blocked?
       ' · Planlanan açıklık '+num(p.baseGap,'mm',1)+' → '+num(p.gap,'mm',1):'')+
       (p.reserve>TAroute.margin?' · Önceki yanal sapma '+num(p.drift,'mm',1)+', istenen pay '+num(p.reserve,'mm',1):'')+

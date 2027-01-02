@@ -15,7 +15,7 @@ const TApredictive=(()=>{
     const sameRow=clip((Math.abs(dz)/length-.9)/.1,0,1);
     return {factor:clip((spreadMM-12)/3,0,1)*sameRow,spreadMM};
   }
-  const recoveryExtraMax=16;
+  const recoveryExtraMax=16,terrainExtraMax=8;
   const defaults=Object.freeze({predictiveGain:.5,predictiveMax:7,predictiveLookahead:.42,predictiveCushion:.16});
   function create(params,gait,start,period){
     const {predictiveGain:gain,predictiveMax:max,predictiveLookahead:lookahead,predictiveCushion:cushion}= {...defaults,...params};
@@ -25,6 +25,10 @@ const TApredictive=(()=>{
     const replan=params.replan===true;
     if(params.replan!==undefined&&typeof params.replan!=='boolean')
       throw new RangeError('Yeniden planlama seçeneği doğru veya yanlış olmalı.');
+    const terrainPlan=params.terrainPlan===true;
+    if((params.terrainPlan!==undefined&&typeof params.terrainPlan!=='boolean')||(terrainPlan&&!replan))
+      throw new RangeError('Arazi planı için yeniden planlama gerekli.');
+    const extraCap=terrainPlan?terrainExtraMax:recoveryExtraMax;
     const {order,swing}=gait, interval=period/3,weight=params.mass*params.gravity;
     const before=Math.min(lookahead,interval*.60),after=Math.min(swing+.22,interval*.35),omega=15,dtSample=.005;
     const axes=[{p:0,v:0,g:0},{p:0,v:0,g:0}];
@@ -34,6 +38,8 @@ const TApredictive=(()=>{
     let supportFactor=0,supportSpreadMM=null,supportCapMM=max,supportActive=false,
       supportExtraGoalMM=0,supportInterventions=0,supportActiveSec=0,maxSupportFactor=0,maxSupportExtraGoalMM=0;
     const supportSteps=new Set(),landingSupportSteps=new Set();
+    const terrainTransferLimitedSteps=new Set();
+    let terrainTransferReductionMM=0,terrainTransferEntry=0,terrainTransferMaxReductionMM=0;
     const landingExtraCushions=[0,0,0,0];
     let maxLandingExtraCushion=0;
     const riskSteps=new Set(),correctedSteps=new Set(),liftFactors=[1,1,1,1],softenedSteps=new Set();
@@ -71,6 +77,7 @@ const TApredictive=(()=>{
       previous={t,readings};sampledAt=t;
       predictedMinLoad=null;risk=correcting=false;geometryFactor=null;
       supportFactor=0;supportSpreadMM=null;supportCapMM=max;supportActive=false;supportExtraGoalMM=0;
+      terrainTransferReductionMM=0;terrainTransferEntry=0;
       if(nextLeg==null||relative < -before||relative > after||!anchors.every(i=>{
         const f=readings[i];return !f.disabled&&[f.x,f.z,f.load,f.gap].every(Number.isFinite);
       })){
@@ -132,23 +139,43 @@ const TApredictive=(()=>{
       if(risk)riskSteps.add(index);
       // Yalnız kalkış çevresinde etkin: destek doğrusu doğrultusunda
       // öngörü payını düzelt; gövdeyi ayak hareketinin tersi yönde taşı.
-      const envelope=smooth((relative+before)/Math.min(.18,before))*smooth((after-relative)/Math.min(.14,after));
+      const entry=smooth((relative+before)/Math.min(.18,before));
+      const envelope=entry*smooth((after-relative)/Math.min(.14,after));
       const blend=clip((.35*weight-predictedMinLoad)/(.22*weight),0,1);
       let x=(mx-px)*1000*gain*envelope*blend*diagonal,z=(mz-pz)*1000*gain*envelope*blend*diagonal;
       let scale=Math.min(1,max/(Math.hypot(x,z)||1));
       if(replan){
         const projection=supportProjection(a,b,readings[nextLeg]);
         supportFactor=projection.factor;supportSpreadMM=projection.spreadMM;
-        supportCapMM=max+supportFactor*recoveryExtraMax;
+        supportCapMM=max+supportFactor*extraCap;
         maxSupportFactor=Math.max(maxSupportFactor,supportFactor);
         // Aynı sıradaki desteklerde eski dikey yastıklamayı değiştirme.
         // Yalnız yatay hedef ve sınır genişler; fizik önceki mafsal
         // sınırlarını ve gerçek temas ölçümünü aynen uygular.
         if(supportFactor>0){
-          const oldX=x*scale,oldZ=z*scale,factor=Math.max(diagonal,supportFactor);
+          const oldX=x*scale,oldZ=z*scale;
+          // Yüksek aynı sıra desteğine gereğinden erken ve büyük aktarım
+          // gövdeyi ters yöne eğip inişte sekmeye yol açabilir.
+          // Aynı ölçülen geometriyi tut; yalnız ek hedefin girişini
+          // ikinci bir yumuşak pencereyle ağırlıklandır. Sabit sınırı
+          // 16 yerine 8 mm ek payla tut; normal çapraz terim korunur.
+          const factor=Math.max(diagonal,supportFactor*(terrainPlan?entry:1));
+          if(terrainPlan)terrainTransferEntry=entry;
           x=(mx-px)*1000*gain*envelope*blend*factor;
           z=(mz-pz)*1000*gain*envelope*blend*factor;
           scale=Math.min(1,supportCapMM/(Math.hypot(x,z)||1));
+          if(terrainPlan){
+            // Aynı gözlem ve aynı zaman penceresinde v0.19 komutunun
+            // normunu hesapla; bu yalnız telemetridir, ikinci bir
+            // fizik çözümünü veya gelecek temas ölçümünü gerektirmez.
+            const legacyFactor=Math.max(diagonal,supportFactor);
+            const priorNorm=Math.min(max+supportFactor*recoveryExtraMax,
+              Math.hypot((mx-px)*1000*gain*envelope*blend*legacyFactor,
+                         (mz-pz)*1000*gain*envelope*blend*legacyFactor));
+            terrainTransferReductionMM=Math.max(0,priorNorm-Math.hypot(x*scale,z*scale));
+            if(terrainTransferReductionMM>.05)terrainTransferLimitedSteps.add(index);
+            terrainTransferMaxReductionMM=Math.max(terrainTransferMaxReductionMM,terrainTransferReductionMM);
+          }
           supportExtraGoalMM=Math.hypot(x*scale-oldX,z*scale-oldZ);
           supportActive=supportExtraGoalMM>.05;
           maxSupportExtraGoalMM=Math.max(maxSupportExtraGoalMM,supportExtraGoalMM);
@@ -180,13 +207,15 @@ const TApredictive=(()=>{
         correctionX:x.p,correctionZ:z.p,goalX:axes[0].g,goalZ:axes[1].g,
         liftFactor:nextLeg==null?1:liftFactors[nextLeg],
         ...(replan?{supportFactor,supportSpreadMM,supportCapMM,supportActive,supportExtraGoalMM,
-          landingExtraCushion:nextLeg==null?0:landingExtraCushions[nextLeg]}:{} )};
+          landingExtraCushion:nextLeg==null?0:landingExtraCushions[nextLeg]}:{} ),
+        ...(terrainPlan?{terrainTransferReductionMM,terrainTransferEntry}:{})};
     }
     function summary(){
       return {interventions,riskSteps:riskSteps.size,correctedSteps:correctedSteps.size,maxShiftMM,minPredictedLoad,minPredictedTime,activeSec,
         peakCrouchMM:0,gain,maxShift:max,lookahead:before,softenedSteps:softenedSteps.size,minLiftFactor,cushion,
         ...(replan?{supportSteps:supportSteps.size,supportInterventions,supportActiveSec,maxSupportFactor,maxSupportExtraGoalMM,
-          maxRecoveryShift:max+recoveryExtraMax,landingSupportSteps:landingSupportSteps.size,maxLandingExtraCushion}:{} )};
+          maxRecoveryShift:max+extraCap,landingSupportSteps:landingSupportSteps.size,maxLandingExtraCushion}:{} ),
+        ...(terrainPlan?{terrainTransferLimitedSteps:terrainTransferLimitedSteps.size,terrainTransferMaxReductionMM}:{})};
     }
     return {observe,transfer,frame,summary};
   }

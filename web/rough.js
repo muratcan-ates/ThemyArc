@@ -114,7 +114,7 @@ const TArough = (() => {
       throw new RangeError('Ayak uyarlaması ve gövde dengeleme açık veya kapalı olmalı.');
     const {failedLeg,faultAt=.25}=params;
     const fault=failedLeg!==undefined;
-    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false}=params;
+    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false}=params;
     const maxCycles=endurance?30:3;
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>maxCycles)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–'+maxCycles+' arasında olmalı.');
@@ -148,6 +148,8 @@ const TArough = (() => {
       throw new RangeError('Uyarlamalı ayak açıklığı için öngörülü denge deneyi gerekli.');
     if(typeof replan!=='boolean'||(replan&&!clearance))
       throw new RangeError('Uyarlamalı yeniden planlama için ayak açıklığı deneyi gerekli.');
+    if(typeof terrainPlan!=='boolean'||(terrainPlan&&(!replan||!params.route)))
+      throw new RangeError('Araziye göre ayak yerleşimi için yeniden planlama ve parkur gerekli.');
     const tractionModel=resilience?(node?require('./traction.js'):TAtraction):null;
     if(params.traction)params.maxStride=tractionModel.strideLimit(params.maxStride);
     const original=C,sample=ground.create(terrain,roughness);

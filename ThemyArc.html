@@ -16,11 +16,11 @@
 @media(max-width:790px){.comp-grid{grid-template-columns:1fr;gap:10px}.compare{padding:14px}.comp-row{padding:12px}.comp-row .t-row{gap:5px}.t-actions{gap:6px}.t-actions button{padding:7px 10px}.compare>.t-row{gap:5px}.compare .t-actions{display:flex;justify-content:space-between}.t-slider .t-row{flex-wrap:wrap}}
 @media(max-width:420px){.t-head .t-actions{display:grid;width:100%;grid-template-columns:1fr 1fr}.t-actions button{min-height:40px}.cam{gap:3px}.controls{grid-template-columns:1fr}}
 </style></head><body>
-<header class="top"><div class="shell"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" stroke="#00796e" stroke-width="2.6" stroke-linejoin="round" fill="none"><path d="M3 28L18 7L33 28M18 5V32"/><path d="M4 28Q18 18 32 28" stroke="#b56224"/></svg>ThemyArc<span>0.19.0</span></div>
+<header class="top"><div class="shell"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true" stroke="#00796e" stroke-width="2.6" stroke-linejoin="round" fill="none"><path d="M3 28L18 7L33 28M18 5V32"/><path d="M4 28Q18 18 32 28" stroke="#b56224"/></svg>ThemyArc<span>0.20.0</span></div>
 <nav class="nav" aria-label="Çalışma alanı"><button data-tab="sim" aria-pressed="true">3B model</button><button data-tab="physics">Fizik</button><button data-tab="one">Tek bacak</button><button data-tab="video">Video ölçümü</button><button data-tab="boost">Nitro</button><button data-tab="notes">Araştırma</button></nav></div></header>
 <main class="shell"><noscript>Deneyler için JavaScript etkin olmalı.</noscript>
 <section id="sim">
-<div class="t-row t-head"><div><h1>Yürüyüş laboratuvarı</h1><p><button id="replanNow" class="ph-link">ARC-4 25 mm tümsek · yeniden planla →</button> <button id="clearanceNow" class="ph-link">ARC-4 yüksek tümsek · 90 adım →</button> <button id="predictiveNow" class="ph-link">ARC-4 öngörülü denge · 90 adım →</button> <button id="enduranceNow" class="ph-link">ARC-4 tork ve menzil deneyi →</button> <button id="powerNow" class="ph-link">ARC-4 akıllı sürüş ve batarya →</button> <button id="routeNow" class="ph-link">ARC-4 engel ve enerji deneyi →</button> <button id="contactNow" class="ph-link">ARC-4 ayak teması ve kurtarma →</button> <button id="adaptiveNow" class="ph-link">ARC-4 değişen zeminde yürüyüş →</button> <button id="tractionNow" class="ph-link">ARC-4 kaygan zeminde yürüyüş →</button> <button id="resilienceNow" class="ph-link">ARC-4 darbe ve kayma deneyi →</button> <button id="feedbackNow" class="ph-link">ARC-4 IMU ve otomatik adım →</button> <button id="driveNow" class="ph-link">ARC-4 servo ve enerji deneyi →</button> <button id="tripodNow" class="ph-link">ARC-4 ile üç ayaklı yürüyüş →</button> <button id="roughNow" class="ph-link">Engebeli zeminde dene →</button> <button id="faultNow" class="ph-link">Bacak arızasını dene →</button></p></div><div class="t-actions"><button id="resetAll" class="t-btn">Sıfırla</button><input id="profile" type="file" accept=".json,application/json" hidden><button class="t-btn" id="loadProfile">JSON aç</button><button class="t-btn" id="gaitFile">Unity için JSON</button><button class="t-btn" id="csvAll">CSV indir ↓</button></div></div>
+<div class="t-row t-head"><div><h1>Yürüyüş laboratuvarı</h1><p><button id="terrainPlanNow" class="ph-link">ARC-4 30 mm tümsek · dengeli yerleşim →</button> <button id="replanNow" class="ph-link">ARC-4 25 mm tümsek · yeniden planla →</button> <button id="clearanceNow" class="ph-link">ARC-4 yüksek tümsek · 90 adım →</button> <button id="predictiveNow" class="ph-link">ARC-4 öngörülü denge · 90 adım →</button> <button id="enduranceNow" class="ph-link">ARC-4 tork ve menzil deneyi →</button> <button id="powerNow" class="ph-link">ARC-4 akıllı sürüş ve batarya →</button> <button id="routeNow" class="ph-link">ARC-4 engel ve enerji deneyi →</button> <button id="contactNow" class="ph-link">ARC-4 ayak teması ve kurtarma →</button> <button id="adaptiveNow" class="ph-link">ARC-4 değişen zeminde yürüyüş →</button> <button id="tractionNow" class="ph-link">ARC-4 kaygan zeminde yürüyüş →</button> <button id="resilienceNow" class="ph-link">ARC-4 darbe ve kayma deneyi →</button> <button id="feedbackNow" class="ph-link">ARC-4 IMU ve otomatik adım →</button> <button id="driveNow" class="ph-link">ARC-4 servo ve enerji deneyi →</button> <button id="tripodNow" class="ph-link">ARC-4 ile üç ayaklı yürüyüş →</button> <button id="roughNow" class="ph-link">Engebeli zeminde dene →</button> <button id="faultNow" class="ph-link">Bacak arızasını dene →</button></p></div><div class="t-actions"><button id="resetAll" class="t-btn">Sıfırla</button><input id="profile" type="file" accept=".json,application/json" hidden><button class="t-btn" id="loadProfile">JSON aç</button><button class="t-btn" id="gaitFile">Unity için JSON</button><button class="t-btn" id="csvAll">CSV indir ↓</button></div></div>
 <div id="profileInfo" role="status" class="t-note"></div>
 <div class="dashboard"><div><div class="t-card studio"><div class="stage">
 <canvas aria-hidden="true" id="floor"></canvas><canvas id="robot" tabindex="0" aria-label="3B robotu ok tuşlarıyla veya sürükleyerek döndür. Artı ve eksi tuşlarıyla yakınlaştır."></canvas>
@@ -292,6 +292,18 @@
     <p class="cv-note cv-rp-reason"></p>
     <div class="cv-actions"><button type="button" id="ph-compare-replan" class="ph-link">v0.18 ile karşılaştır</button></div>
     <div class="cv-replan-result" hidden><strong>Aynı koşullar · yalnız yeniden planlama değişti</strong><p class="cv-rp-comparison"></p></div>
+    <section class="cv-terrain-plan" hidden aria-labelledby="ph-terrain-plan-title">
+      <div class="t-row"><h3 id="ph-terrain-plan-title" style="margin:8px 0 0;font-size:16px">Dengeli ayak yerleşimi</h3><span class="cv-tp-status"></span></div>
+      <div class="cv-data">
+        <div>En büyük gövde eğimi<strong class="cv-tp-tilt"></strong></div>
+        <div>Ortalama net ileri hız<strong class="cv-tp-speed"></strong></div>
+        <div>Seçili adım · X / Z hedefi<strong class="cv-tp-foothold"></strong></div>
+        <div>Ek aktarım sınırlanan adım<strong class="cv-tp-limited"></strong></div>
+      </div>
+      <p class="cv-note cv-tp-note"></p>
+      <div class="cv-actions"><button type="button" class="ph-link" id="ph-compare-terrain-plan">v0.19 ile karşılaştır</button></div>
+      <div class="cv-replan-result cv-tp-result" hidden><strong>Aynı koşullar · yalnız dengeli yerleşim değişti</strong><p class="cv-tp-comparison"></p></div>
+    </section>
   </section>
   <div class="cv-history" hidden><div class="t-row"><strong>Adım planları</strong><span class="cv-history-label"></span></div><div class="cv-events" role="group" aria-label="Adım planı zaman çizelgesi"></div><p class="cv-note">Bir adımı seçerek ölçülen en büyük zemin açıklığına en yakın kayıt karesine git.</p></div>
 </section>
@@ -852,6 +864,8 @@
 <p class="t-small" id="ph-clearance-note"></p>
 <label class="ph-balance-check"><input type="checkbox" id="ph-replan">Yüksek engelde destek aktarımı ve yeniden planlama</label>
 <p class="t-small" id="ph-replan-note"></p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-terrainPlan">Araziye göre dengeli ayak yerleşimi</label>
+<p class="t-small" id="ph-terrainPlan-note"></p>
 </div>
 </div>
 <div id="ph-legacy-economy">
@@ -2369,8 +2383,8 @@ const TAground = (() => {
   function create(terrain='ripples',roughness=12) {
     if (!['ripples','ridge','cross','flat'].includes(terrain))
       throw new RangeError('Geçersiz zemin türü.');
-    if (!Number.isFinite(roughness) || roughness<0 || roughness>25)
-      throw new RangeError('Engebe yüksekliği 0 ile 25 mm arasında olmalı.');
+    if (!Number.isFinite(roughness) || roughness<0 || roughness>30)
+      throw new RangeError('Engebe yüksekliği 0 ile 30 mm arasında olmalı.');
     const amplitude=roughness*.001;
     // Tümsek eksenine dik birim yön. Çapraz sırt sağdaki ayaklara daha erken ulaşır.
     const nx=terrain==='cross' ? .6 : 1, nz=terrain==='cross' ? .8 : 0;
@@ -2932,7 +2946,7 @@ const TApredictive=(()=>{
     const sameRow=clip((Math.abs(dz)/length-.9)/.1,0,1);
     return {factor:clip((spreadMM-12)/3,0,1)*sameRow,spreadMM};
   }
-  const recoveryExtraMax=16;
+  const recoveryExtraMax=16,terrainExtraMax=8;
   const defaults=Object.freeze({predictiveGain:.5,predictiveMax:7,predictiveLookahead:.42,predictiveCushion:.16});
   function create(params,gait,start,period){
     const {predictiveGain:gain,predictiveMax:max,predictiveLookahead:lookahead,predictiveCushion:cushion}= {...defaults,...params};
@@ -2942,6 +2956,10 @@ const TApredictive=(()=>{
     const replan=params.replan===true;
     if(params.replan!==undefined&&typeof params.replan!=='boolean')
       throw new RangeError('Yeniden planlama seçeneği doğru veya yanlış olmalı.');
+    const terrainPlan=params.terrainPlan===true;
+    if((params.terrainPlan!==undefined&&typeof params.terrainPlan!=='boolean')||(terrainPlan&&!replan))
+      throw new RangeError('Arazi planı için yeniden planlama gerekli.');
+    const extraCap=terrainPlan?terrainExtraMax:recoveryExtraMax;
     const {order,swing}=gait, interval=period/3,weight=params.mass*params.gravity;
     const before=Math.min(lookahead,interval*.60),after=Math.min(swing+.22,interval*.35),omega=15,dtSample=.005;
     const axes=[{p:0,v:0,g:0},{p:0,v:0,g:0}];
@@ -2951,6 +2969,8 @@ const TApredictive=(()=>{
     let supportFactor=0,supportSpreadMM=null,supportCapMM=max,supportActive=false,
       supportExtraGoalMM=0,supportInterventions=0,supportActiveSec=0,maxSupportFactor=0,maxSupportExtraGoalMM=0;
     const supportSteps=new Set(),landingSupportSteps=new Set();
+    const terrainTransferLimitedSteps=new Set();
+    let terrainTransferReductionMM=0,terrainTransferEntry=0,terrainTransferMaxReductionMM=0;
     const landingExtraCushions=[0,0,0,0];
     let maxLandingExtraCushion=0;
     const riskSteps=new Set(),correctedSteps=new Set(),liftFactors=[1,1,1,1],softenedSteps=new Set();
@@ -2988,6 +3008,7 @@ const TApredictive=(()=>{
       previous={t,readings};sampledAt=t;
       predictedMinLoad=null;risk=correcting=false;geometryFactor=null;
       supportFactor=0;supportSpreadMM=null;supportCapMM=max;supportActive=false;supportExtraGoalMM=0;
+      terrainTransferReductionMM=0;terrainTransferEntry=0;
       if(nextLeg==null||relative < -before||relative > after||!anchors.every(i=>{
         const f=readings[i];return !f.disabled&&[f.x,f.z,f.load,f.gap].every(Number.isFinite);
       })){
@@ -3049,23 +3070,43 @@ const TApredictive=(()=>{
       if(risk)riskSteps.add(index);
       // Yalnız kalkış çevresinde etkin: destek doğrusu doğrultusunda
       // öngörü payını düzelt; gövdeyi ayak hareketinin tersi yönde taşı.
-      const envelope=smooth((relative+before)/Math.min(.18,before))*smooth((after-relative)/Math.min(.14,after));
+      const entry=smooth((relative+before)/Math.min(.18,before));
+      const envelope=entry*smooth((after-relative)/Math.min(.14,after));
       const blend=clip((.35*weight-predictedMinLoad)/(.22*weight),0,1);
       let x=(mx-px)*1000*gain*envelope*blend*diagonal,z=(mz-pz)*1000*gain*envelope*blend*diagonal;
       let scale=Math.min(1,max/(Math.hypot(x,z)||1));
       if(replan){
         const projection=supportProjection(a,b,readings[nextLeg]);
         supportFactor=projection.factor;supportSpreadMM=projection.spreadMM;
-        supportCapMM=max+supportFactor*recoveryExtraMax;
+        supportCapMM=max+supportFactor*extraCap;
         maxSupportFactor=Math.max(maxSupportFactor,supportFactor);
         // Aynı sıradaki desteklerde eski dikey yastıklamayı değiştirme.
         // Yalnız yatay hedef ve sınır genişler; fizik önceki mafsal
         // sınırlarını ve gerçek temas ölçümünü aynen uygular.
         if(supportFactor>0){
-          const oldX=x*scale,oldZ=z*scale,factor=Math.max(diagonal,supportFactor);
+          const oldX=x*scale,oldZ=z*scale;
+          // Yüksek aynı sıra desteğine gereğinden erken ve büyük aktarım
+          // gövdeyi ters yöne eğip inişte sekmeye yol açabilir.
+          // Aynı ölçülen geometriyi tut; yalnız ek hedefin girişini
+          // ikinci bir yumuşak pencereyle ağırlıklandır. Sabit sınırı
+          // 16 yerine 8 mm ek payla tut; normal çapraz terim korunur.
+          const factor=Math.max(diagonal,supportFactor*(terrainPlan?entry:1));
+          if(terrainPlan)terrainTransferEntry=entry;
           x=(mx-px)*1000*gain*envelope*blend*factor;
           z=(mz-pz)*1000*gain*envelope*blend*factor;
           scale=Math.min(1,supportCapMM/(Math.hypot(x,z)||1));
+          if(terrainPlan){
+            // Aynı gözlem ve aynı zaman penceresinde v0.19 komutunun
+            // normunu hesapla; bu yalnız telemetridir, ikinci bir
+            // fizik çözümünü veya gelecek temas ölçümünü gerektirmez.
+            const legacyFactor=Math.max(diagonal,supportFactor);
+            const priorNorm=Math.min(max+supportFactor*recoveryExtraMax,
+              Math.hypot((mx-px)*1000*gain*envelope*blend*legacyFactor,
+                         (mz-pz)*1000*gain*envelope*blend*legacyFactor));
+            terrainTransferReductionMM=Math.max(0,priorNorm-Math.hypot(x*scale,z*scale));
+            if(terrainTransferReductionMM>.05)terrainTransferLimitedSteps.add(index);
+            terrainTransferMaxReductionMM=Math.max(terrainTransferMaxReductionMM,terrainTransferReductionMM);
+          }
           supportExtraGoalMM=Math.hypot(x*scale-oldX,z*scale-oldZ);
           supportActive=supportExtraGoalMM>.05;
           maxSupportExtraGoalMM=Math.max(maxSupportExtraGoalMM,supportExtraGoalMM);
@@ -3097,13 +3138,15 @@ const TApredictive=(()=>{
         correctionX:x.p,correctionZ:z.p,goalX:axes[0].g,goalZ:axes[1].g,
         liftFactor:nextLeg==null?1:liftFactors[nextLeg],
         ...(replan?{supportFactor,supportSpreadMM,supportCapMM,supportActive,supportExtraGoalMM,
-          landingExtraCushion:nextLeg==null?0:landingExtraCushions[nextLeg]}:{} )};
+          landingExtraCushion:nextLeg==null?0:landingExtraCushions[nextLeg]}:{} ),
+        ...(terrainPlan?{terrainTransferReductionMM,terrainTransferEntry}:{})};
     }
     function summary(){
       return {interventions,riskSteps:riskSteps.size,correctedSteps:correctedSteps.size,maxShiftMM,minPredictedLoad,minPredictedTime,activeSec,
         peakCrouchMM:0,gain,maxShift:max,lookahead:before,softenedSteps:softenedSteps.size,minLiftFactor,cushion,
         ...(replan?{supportSteps:supportSteps.size,supportInterventions,supportActiveSec,maxSupportFactor,maxSupportExtraGoalMM,
-          maxRecoveryShift:max+recoveryExtraMax,landingSupportSteps:landingSupportSteps.size,maxLandingExtraCushion}:{} )};
+          maxRecoveryShift:max+extraCap,landingSupportSteps:landingSupportSteps.size,maxLandingExtraCushion}:{} ),
+        ...(terrainPlan?{terrainTransferLimitedSteps:terrainTransferLimitedSteps.size,terrainTransferMaxReductionMM}:{})};
     }
     return {observe,transfer,frame,summary};
   }
@@ -3723,7 +3766,14 @@ const TAroute=(()=>{
            Math.abs(p.z)<=500&&p.r>=1&&p.r<=50))
       throw new RangeError('1–24 engel için X ±1000, Z ±500 mm ve 1–50 mm yarıçap gerekli.');
     const posts=src.map(({x,z,r})=>({x,z,r}));
-    const starts=[],feet=[],sidesNow=Array(4).fill(0),last=Array(4).fill(initialStride),plans=[];
+    const starts=[],feet=[],sidesNow=Array(4).fill(0),forwardNow=Array(4).fill(0),last=Array(4).fill(initialStride),plans=[];
+    const terrainPlan=options.terrainPlan===true;
+    // İlk sürümde arazi basış uyarlaması açık parkurda ve yüksek engebede.
+    // Engelli parkur eski doğrulanmış kaçınma politikasıyla aynen kalır.
+    // Yüksek dalgalı zemin keşfinde ofsetler destek kaybını artırdı.
+    // Yeni X/Z taramasını doğrulanan sırt geometrilerine sınırla.
+    const terrainActive=terrainPlan&&options.roughness>=23&&posts.length===0&&
+      ['ridge','cross'].includes(options.terrain);
     let hit=null,blocked=null,nearest=null,leg=null,distance=Infinity;
     function startFrame(){distance=Infinity;leg=null}
     function track(t,i,x,z){
@@ -3739,7 +3789,7 @@ const TAroute=(()=>{
     // Başlangıçta son ölçülen ayak konumunu kullan. Salınım iki farklı
     // adımı bağlıyorsa uçlar arasındaki mesafe iki yarım adım kadardır.
     function decide(t,i,stride,offset){
-      const oldSide=sidesNow[i];
+      const oldSide=sidesNow[i],oldForward=forwardNow[i];
       if(!feet[i])throw new Error('İlk ayak izi ölçülmedi.');
       const {x,z}=feet[i],prior=last[i],span=(prior+stride)*.5;
       const inset=i%2===options.failedLeg%2?0:(i===(options.failedLeg^1)?offset.singleInset:undefined)??offset.inset??0;
@@ -3756,18 +3806,18 @@ const TAroute=(()=>{
       const ahead=Math.min(range,span+Math.max(10,.5*span));
       // İleri hareket sırasında gövdenin son ölçülen ötelemesini sabit
       // al. Seçilen yanal harekette erişim sınırına 2 mm pay bırak.
-      function candidate(side,arc){
+      function candidate(side,arc,forward=0){
         let min=Infinity,slope=0,relief=0,px=x,pz=z,reachable=true;
         const samples=[];
         for(let n=0;n<=16;n++){
           const u=Math.min(1,n/12),h=u*u*(3-2*u);
-          const ax=x+span*h+(n>12?(n-12)/4*(ahead-span):0);
+          const ax=x+(span+forward-oldForward)*h+(n>12?(n-12)/4*(ahead-span):0);
           const az=z+(side-oldSide)*h+16*arc*u*u*(1-u)*(1-u);
           const f=ground(ax*.001,az*.001);
           slope=Math.max(slope,Math.hypot(f.dx,f.dz));
           const height=1000*f.height;
-          if(n<=12&&(side||arc||oldSide)){
-            const targetX=offset.x-prior*.5+span*h;
+          if(n<=12&&(side||arc||oldSide||forward||oldForward)){
+            const targetX=offset.x-prior*.5+span*h+oldForward+(forward-oldForward)*h;
             const targetZ=offset.z+inset+az-z+oldSide;
             const up=10+(offset.extraCrouch??0)+(options.adapt?height:0);
             const q=model.pathXY(4,i,targetX,up,C,targetZ);
@@ -3792,7 +3842,15 @@ const TAroute=(()=>{
         // Yaya girişteki takip hatası için 1 mm ek açıklığı tercih et.
         // Dar ama geçerli bir yol, tek seçenekse kullanılabilir.
         if(options.priority&&min<margin+1)score+=Math.abs(arc);
-        return {side,arc,score,reachable,holdGap,gap:min===Infinity?null:min,samples,slope,relief};
+        let terrainScore=null;
+        if(terrainActive){
+          const landing=samples[12],land=ground(landing.x*.001,landing.z*.001);
+          // Pozitif X eğimi, yürüyüşe karşı tepki; |Z eğimi| yanal
+          // kaymaya katkı. Mutlak ofset ve ardışık değişim cezası.
+          terrainScore=65*Math.max(0,land.dx)+45*Math.abs(land.dz)+
+            .10*(Math.abs(forward)+Math.abs(side))+.05*(Math.abs(forward-oldForward)+Math.abs(side-oldSide));
+        }
+        return {side,arc,forward,terrainScore,score,reachable,holdGap,gap:min===Infinity?null:min,samples,slope,relief};
       }
       // Tek ölçümdeki artışı bütünüyle bir sonraki basışa taşıma.
       // 4 mm'yi aşan kısmın %75'i kadar, en fazla hareket uzunluğunun
@@ -3800,12 +3858,23 @@ const TAroute=(()=>{
       const extra=Math.min(.75*Math.max(0,drift-2*margin),(span+Math.abs(oldSide))/8);
       let reserve=margin+extra;
       for(const p of scan)reserve=Math.max(margin,Math.min(reserve,gap(x,z,x,z,p)-.25));
-      const base=candidate(0,0);
-      let best=base,count=1;
+      const neutralX=Math.max(oldForward-6,Math.min(oldForward+6,0));
+      const neutralZ=Math.max(oldSide-6,Math.min(oldSide+6,0));
+      const base=terrainActive?candidate(neutralZ,0,neutralX):candidate(0,0);
+      let best=base,count=1,terrainCandidateCount=0;
       const valid=c=>c.reachable&&(c.gap===null||c.gap>=reserve)&&(c.holdGap===null||c.holdGap>=margin);
-      if(avoid&&!valid(base)){
+      if(terrainActive&&avoid&&(base.slope>=.16||oldForward||oldSide)){
+        for(const arc of [0])for(const dx of [-6,0,6])for(const dz of [-6,0,6]){
+          const forward=oldForward+dx,side=oldSide+dz;
+          if(Math.abs(forward)>18||Math.abs(side)>12||forward===neutralX&&side===neutralZ||span+forward-oldForward<=0)continue;
+          const c=candidate(side,arc,forward);count++;terrainCandidateCount++;
+          if(!valid(c))continue;
+          if(!valid(best)||c.terrainScore<best.terrainScore)best=c;
+        }
+      }
+      if(avoid&&!valid(best)){
         best=null;
-        for(const arc of [0,-6,6,-10,10])for(const side of sides){
+        if(!terrainActive)for(const arc of [0,-6,6,-10,10])for(const side of sides){
           if(!arc&&!side||Math.abs(side-oldSide)>24)continue;
           const c=candidate(side,arc);count++;
           if(!valid(c))continue;
@@ -3814,7 +3883,11 @@ const TAroute=(()=>{
       }
       if(!best)blocked={t,leg:i};
       const c=best??base;
-      const plan={t,leg:i,drift,reserve,side:c.side,arc:c.arc,count,seen:scan.length,
+      const plan={t,leg:i,drift,reserve,side:c.side,arc:c.arc,...(terrainPlan?{
+          xOffsetMM:c.forward,previousXOffsetMM:oldForward,previousSideMM:oldSide,
+          terrainScore:c.terrainScore,terrainCandidateCount,
+          terrainAdjusted:!!(terrainActive&&best&&(c.forward!==0||c.side!==0||oldForward!==0||oldSide!==0))
+        }:{}),count,seen:scan.length,
         blocked:!best,baseGap:base.gap,gap:c.gap,samples:c.samples,slope:c.slope,relief:c.relief};
       if(c.holdGap!==null)plan.holdGap=c.holdGap;
       plans.push(plan);
@@ -3826,7 +3899,7 @@ const TAroute=(()=>{
     }
     function release(){
       const p=plans.at(-1);
-      if(p&&!p.blocked)sidesNow[p.leg]=p.side;
+      if(p&&!p.blocked){sidesNow[p.leg]=p.side;forwardNow[p.leg]=p.xOffsetMM??0;}
     }
     return {startFrame,track,decide,summary,release,frame:()=>({leg,mm:distance===Infinity?null:distance}),
       get hit(){return hit},get blocked(){return blocked},get nearestTime(){return nearest?.t}};
@@ -4001,7 +4074,7 @@ const TAresilience=(()=>{
       stride=choice.stride;
       if(route){
         const p=route.decide(t,leg,stride,offset);
-        if(!p.blocked)recovery.retarget(leg,stride,p.side,p.arc);
+        if(!p.blocked)recovery.retarget(leg,stride,p.side,p.arc,p.xOffsetMM??0);
       }else if(online)recovery.retarget(leg,stride);
       decisions.push({t,leg,slip,disturbed,gripCut:online?gripCut:0,...choice});
       nextStep=decisions.length<cycles*3?start+C.period*(decisions.length/3):Infinity;
@@ -4597,13 +4670,14 @@ const TAtripod=(()=>{
       if(!command)return null;
       const history=targets?.[i], before=history?.[cycle]??stride, after=history?.[cycle+1]??before;
       const plans=lateral?.[i];
-      let side=0;
+      let side=0,forward=0;
       if(plans)for(let j=cycle-1;j>=0;j--){
         if(lifts[i][j]?.at==null||lifts[i][j]?.blockedAt!=null)continue;
-        side=plans[j]?.sideMM??0;
+        side=plans[j]?.sideMM??0;forward=plans[j]?.forwardMM??0;
         break;
       }
-      return {t:command.t,cycle,peak:command.peak??.5,spanMM:(before+after)*.5,beforeMM:before,afterMM:after,
+      const nextForward=plans?.[cycle]?(plans[cycle].forwardMM??0):forward;
+      return {t:command.t,cycle,peak:command.peak??.5,spanMM:(before+after)*.5+nextForward-forward,beforeMM:before,afterMM:after,
         sideMM:(plans?.[cycle]?.sideMM??side)-side,arcMM:plans?.[cycle]?.swingArcMM??0};
     }
     function clearancePlan(i,t,boostMM,end=.6){
@@ -4625,14 +4699,15 @@ const TAtripod=(()=>{
         throw new RangeError('Salınım tepesini en çok %12 öne al.');
       if(peak!==nominal)command.peak=peak;
     }
-    function retarget(i,mm,sideMM=0,swingArcMM=0){
+    function retarget(i,mm,sideMM=0,swingArcMM=0,forwardMM=0){
       if(!adapted||!order.includes(i)||!Number.isFinite(mm)||mm<0||mm>36)
         throw new RangeError('Yeni adım için servoya uyarlanmış sağlam bir ayak ve 0–36 mm hedef gerekli.');
       if(!Number.isFinite(sideMM)||Math.abs(sideMM)>30||!Number.isFinite(swingArcMM)||Math.abs(swingArcMM)>30)
         throw new RangeError('Yanal hedef ve salınım yayı −30 ile 30 mm arasında olmalı.');
+      if(!Number.isFinite(forwardMM)||Math.abs(forwardMM)>18)throw new RangeError('İleri basış ofseti en çok 18 mm.');
       if(!targets)targets=Array.from({length:4},()=>[stride]);
-      if(!lateral&&(sideMM||swingArcMM))lateral=Array.from({length:4},()=>[]);
-      if(lateral)lateral[i][targets[i].length-1]={sideMM,swingArcMM};
+      if(!lateral&&(sideMM||swingArcMM||forwardMM))lateral=Array.from({length:4},()=>[]);
+      if(lateral)lateral[i][targets[i].length-1]={sideMM,swingArcMM,...(forwardMM?{forwardMM}:{})};
       targets[i].push(mm);
     }
     function offset(t){
@@ -4660,7 +4735,7 @@ const TAtripod=(()=>{
         return {q,v:disabled?{x:0,y:0,z:0}:walk.footVelocity(q,C),disabled};
       }
       const t=(phase-faultAt)*P,j=order.indexOf(i),w=shared||offset(t);
-      let x,y,vx,vy,p,down,side=0,sideRate=0,detour=false;
+      let x,y,vx,vy,p,down,side=0,sideRate=0,forward=0,forwardRate=0,detour=false;
       if(phase<faultAt+transition-(targets||traction?1e-12:0)){
         const a=init[i],g=clip(t/move);
         const end=stride*(j/3-.5+swing/(2*P));
@@ -4708,7 +4783,7 @@ const TAtripod=(()=>{
           for(let j=Math.min(cycle,plans.length)-1;j>=0;j--){
             const lift=lifts[i][j];
             if(lift&&(lift.at==null||lift.blockedAt!=null))continue;
-            side=plans[j]?.sideMM??0;
+            side=plans[j]?.sideMM??0;forward=plans[j]?.forwardMM??0;
             break;
           }
           const plan=plans[cycle];
@@ -4721,6 +4796,8 @@ const TAtripod=(()=>{
             const delta=plan.sideMM-side,arc=16*plan.swingArcMM*h*(1-h);
             side+=delta*curved+arc*h*(1-h);
             sideRate=delta*turn+2*arc*(1-2*h)/span;
+            const dx=(plan.forwardMM??0)-forward;
+            forward+=dx*curved;forwardRate=dx*turn;
           }
         }
         const history=targets?.[i];
@@ -4767,6 +4844,8 @@ const TAtripod=(()=>{
         down=r>=swing;
         p=down?(r-swing)/P:duty+r/P;
       }
+      if(forward)x+=forward;
+      if(forwardRate)vx+=forwardRate;
       if(w.extraCrouch!==undefined){
         y+=w.extraCrouch;
         vy+=w.extraCrouchRate;
@@ -5069,7 +5148,7 @@ const TArough = (() => {
       throw new RangeError('Ayak uyarlaması ve gövde dengeleme açık veya kapalı olmalı.');
     const {failedLeg,faultAt=.25}=params;
     const fault=failedLeg!==undefined;
-    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false}=params;
+    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false}=params;
     const maxCycles=endurance?30:3;
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>maxCycles)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–'+maxCycles+' arasında olmalı.');
@@ -5103,6 +5182,8 @@ const TArough = (() => {
       throw new RangeError('Uyarlamalı ayak açıklığı için öngörülü denge deneyi gerekli.');
     if(typeof replan!=='boolean'||(replan&&!clearance))
       throw new RangeError('Uyarlamalı yeniden planlama için ayak açıklığı deneyi gerekli.');
+    if(typeof terrainPlan!=='boolean'||(terrainPlan&&(!replan||!params.route)))
+      throw new RangeError('Araziye göre ayak yerleşimi için yeniden planlama ve parkur gerekli.');
     const tractionModel=resilience?(node?require('./traction.js'):TAtraction):null;
     if(params.traction)params.maxStride=tractionModel.strideLimit(params.maxStride);
     const original=C,sample=ground.create(terrain,roughness);
@@ -7180,9 +7261,10 @@ function createRouteView(api){
       const b=document.createElement('button'),v=document.createElement('b');
       b.type='button';b.append(String(i+1),v);
       const turn=p.side||p.arc;
-      v.textContent=p.blocked?'Dur':turn?((turn<0?'Sol ':'Sağ ')+fmt(Math.abs(turn))):'Düz';
-      b.className=p.blocked?'fp-stop':turn?'fp-turn':'';
-      b.title=(i+1)+'. adım · '+legName(4,p.leg)+' · '+v.textContent+(turn?' mm':'')+' · '+num(p.t,'s',3);
+      const forward=run.options.terrainPlan?p.xOffsetMM??0:0;
+      v.textContent=p.blocked?'Dur':turn?((turn<0?'Sol ':'Sağ ')+fmt(Math.abs(turn))):forward?(forward<0?'Geri ':'İleri ')+fmt(Math.abs(forward)):'Düz';
+      b.className=p.blocked?'fp-stop':turn||forward?'fp-turn':'';
+      b.title=(i+1)+'. adım · '+legName(4,p.leg)+' · '+v.textContent+(turn||forward?' mm':'')+' · '+num(p.t,'s',3);
       b.setAttribute('aria-label',b.title);b.onclick=()=>inspect(p.t);
       return b;
     }));
@@ -7196,7 +7278,7 @@ function createRouteView(api){
     text('title',label);
     const shift=p.side?num(Math.abs(p.side),'mm')+(p.side>0?' sağa':' sola'):'Orta çizgi';
     text('change',p.blocked?'Bu adım için güvenli aday yok.':!r.avoid?'Kaçınma kapalı.':shift+
-      (p.arc?' · Ek yay '+num(p.arc,'mm'):'')+' · İleri '+num(d.stride,'mm'));
+      (p.arc?' · Ek yay '+num(p.arc,'mm'):'')+' · İleri '+num(d.stride,'mm')+(run.options.terrainPlan?' · X ofseti '+num(p.xOffsetMM??0,'mm'):''));
     text('scan',p.seen+' engel görüldü · '+p.count+' aday'+(p.baseGap!=null&&!p.blocked?
       ' · Planlanan açıklık '+num(p.baseGap,'mm',1)+' → '+num(p.gap,'mm',1):'')+
       (p.reserve>TAroute.margin?' · Önceki yanal sapma '+num(p.drift,'mm',1)+', istenen pay '+num(p.reserve,'mm',1):'')+
@@ -7625,9 +7707,11 @@ function createClearanceView(api){
   let current=null,reference=null,selected=-1,events=[];
   $('clearance').onchange=changeFault;
   $('replan').onchange=changeFault;
+  $('terrainPlan').onchange=changeFault;
   function read(f){
     f.clearance=$('clearance').checked&&f.predictive&&f.shift;
     f.replan=$('replan').checked&&f.clearance;
+    f.terrainPlan=$('terrainPlan').checked&&f.replan;
   }
   function sync(f,eligible){
     if(!eligible)f.clearance=false;
@@ -7636,6 +7720,10 @@ function createClearanceView(api){
     if(!eligible||!f.clearance)f.replan=false;
     $('replan').checked=eligible&&f.clearance&&f.replan;
     $('replan').disabled=!eligible||!f.clearance;
+    if(!eligible||!f.replan)f.terrainPlan=false;
+    $('terrainPlan').checked=eligible&&f.replan&&f.terrainPlan;
+    $('terrainPlan').disabled=!eligible||!f.replan;
+    $('terrainPlan-note').textContent=$('terrainPlan').disabled?'Önce yüksek engelde yeniden planlamayı aç.':'Yük aktarımı sınırını ve her ayağın araziye göre hedefini denetler.';
     $('replan-note').textContent=$('replan').disabled?'Önce araziye uyarlanan salınımı aç.':'Tehlikeli destek geometrisinde gövde yük aktarımını ve salınım hedefini uyarlar.';
     $('clearance-note').textContent=eligible?
       'Gerçek ayak açıklığı ve arazi profilinden kalkış/iniş hedefini uyarlar.':
@@ -7645,10 +7733,17 @@ function createClearanceView(api){
     const result=get('result');
     result.hidden=run.options.replan||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,clearance:!run.options.clearance}});
     const rp=get('replan-result');
-    rp.hidden=!run.options.clearance||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,replan:!run.options.replan}});
+    rp.hidden=!!run.options.terrainPlan||!run.options.clearance||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,replan:!run.options.replan}});
     if(!rp.hidden){
       const [off,on]=run.options.replan?[ref.summary,run.summary]:[run.summary,ref.summary];
       text('rp-comparison','v0.18: '+line(off)+'. Yeniden planlama: '+line(on)+'.');
+    }
+    const tp=get('tp-result');
+    tp.hidden=!run.options.replan||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,terrainPlan:!run.options.terrainPlan}});
+    if(!tp.hidden){
+      const [off,on]=run.options.terrainPlan?[ref.summary,run.summary]:[run.summary,ref.summary];
+      const tilt=s=>finite(s.walkTilt==null?null:s.walkTilt*180/Math.PI,'°',3);
+      text('tp-comparison','v0.19: '+line(off)+' · '+tilt(off)+' tepe eğimi. v0.20: '+line(on)+' · '+tilt(on)+' tepe eğimi.');
     }
     if(result.hidden)return;
     const [off,on]=run.options.clearance?[ref.summary,run.summary]:[run.summary,ref.summary];
@@ -7669,7 +7764,16 @@ function createClearanceView(api){
     $('compare-clearance').disabled=!o.predictive||!!o.replan;
     $('compare-clearance').title=o.replan?'Önce yeniden planlamayı kapat.':'';
     get('replan').hidden=!o.clearance;
-    $('compare-replan').disabled=!o.clearance;
+    $('compare-replan').disabled=!o.clearance||!!o.terrainPlan;
+    $('compare-replan').title=o.terrainPlan?'Önce dengeli yerleşimi kapat.':'';
+    get('terrain-plan').hidden=!o.replan;
+    $('compare-terrain-plan').disabled=!o.replan;
+    $('compare-terrain-plan').textContent=o.terrainPlan?'v0.19 ile karşılaştır':'Dengeli yerleşimle karşılaştır';
+    text('tp-status',o.terrainPlan?'Etkin':'Kapalı');
+    text('tp-tilt',finite(s.walkTilt==null?null:s.walkTilt*180/Math.PI,'°',3));
+    const elapsed=run.frames.at(-1)?.t-s.transitionEnd;
+    text('tp-speed',elapsed>0&&s.walkDistance!=null?finite(1000*s.walkDistance/elapsed,'mm/s',3):'—');
+    text('tp-limited',o.terrainPlan?(s.predictive?.terrainTransferLimitedSteps??0):'—');
     $('compare-replan').textContent=o.replan?'v0.18 ile karşılaştır':'Yeniden planlamayla karşılaştır';
     text('rp-status',o.replan?'Etkin':'Kapalı');
     text('rp-shift',finite(s.predictive?.maxShiftMM,'mm',3));
@@ -7691,6 +7795,8 @@ function createClearanceView(api){
     });
     get('events').replaceChildren(...rows);
   }
+  const oPlan=run=>!!run.options.terrainPlan;
+  const placement=run=>oPlan(run)&&run.options.route==='clear'&&run.options.avoid&&run.options.roughness>=23&&['ridge','cross'].includes(run.options.terrain);
   function update(run,f,ref){
     if(!run?.options.predictive){panel.hidden=true;current=null;reference=null;return}
     if(current!==run){current=run;reference=null;panel.hidden=false;setup(run)}
@@ -7718,6 +7824,10 @@ function createClearanceView(api){
     const rpReasons={nominal:'Nominal hedef korundu',support:'Destek yükü yetersiz',forecast:'Yüksek kot farkı ve açıklık tahmini',
       measured:'Önceki gerçek ayak açıklığı',retry:'Önceki aynı ayak açıklığı yetersiz',terrain:'Yüksek engel ve açıklık tahmini',reach:'İleri hedef kısaltıldı',unavailable:'Ölçüm kullanılamıyor'};
     const pp=f.predictive;
+    const fp=run.summary.route?.plans?.[i];
+    text('tp-foothold',placement(run)&&fp?finite(fp.xOffsetMM??0,'mm')+' / '+finite(fp.side??0,'mm'):'—');
+    text('tp-note',placement(run)&&fp?legName(4,fp.leg)+' · '+(fp.terrainCandidateCount??0)+' arazi adayı'+(fp.blocked?' · Yol kapalı':''):
+      oPlan(run)&&!placement(run)?'X/Z arazi taraması yalnız açık, en az 23 mm enine veya çapraz sırt parkurunda etkin; mevcut basış planı korunuyor.':'');
     text('rp-reason',(r?(i+1)+'. adım · '+legName(4,r.leg)+' · '+(rpReasons[r.reason]??r.reason??'Plan korundu'):'')+
       (run.options.replan&&pp?.supportFactor>0?' · Ek destek kapısı %'+fmt(100*pp.supportFactor,0)+' · komut sınırı '+finite(pp.supportCapMM,'mm') : '') +
       (run.options.replan&&pp?.landingExtraCushion>0?' · Ek iniş yastıklaması %'+fmt(100*pp.landingExtraCushion,1):''));
@@ -7754,7 +7864,7 @@ function createPhysicsLab(api){
     ['energy','Kalkış enerjisi',.05,8,.01,'J','energy-'],
     ['angle','Kalkış açısı',5,85,1,'°','energy-'],
     ['slope','Zemin eğimi',-12,12,.5,'°','slope-'],
-    ['roughness','Engebe genliği',0,25,1,'mm','roughness-'],
+    ['roughness','Engebe genliği',0,30,1,'mm','roughness-'],
     ['compression','İlk sıkışma',5,60,1,'mm','compression-']
   ];
   const curves={
@@ -7783,7 +7893,7 @@ function createPhysicsLab(api){
     resilience:false,traction:false,adaptive:false,patch:'',surfaceLeg:'',
     localControl:false,autoRescue:true,independent:false,footMu:[.65,.25,.45,.55],dropLeg:0,dropMM:0,dropPct:45,
     route:'',avoid:true,economy:true,postX:190,postZ:102,postR:4,
-    endurance:false,predictive:false,clearance:false,replan:false,thermal:true,sag:true,resistanceOhm:.25,horizon:6,
+    endurance:false,predictive:false,clearance:false,replan:false,terrainPlan:false,thermal:true,sag:true,resistanceOhm:.25,horizon:6,
     power:false,priority:'auto',tracking:true,charge:80,startTemp:25,
     ...TAresilience.defaults,impactPct:100*TAresilience.defaults.impactAt};
   const fault={...faultDefaults};
@@ -7819,6 +7929,7 @@ function createPhysicsLab(api){
         if(extra.endurance){
           extra.clearance=!!(extra.predictive&&(overrides.clearance??fault.clearance));
           extra.replan=!!(extra.clearance&&(overrides.replan??fault.replan));
+          extra.terrainPlan=!!(extra.replan&&(overrides.terrainPlan??fault.terrainPlan));
         }
         if(fault.route==='custom')extra.obstacles=[{x:fault.postX,z:fault.postZ,r:fault.postR}];
       }
@@ -8032,6 +8143,7 @@ function createPhysicsLab(api){
     $('clearance-view').setAttribute('aria-busy',String(locked));
     $('compare-clearance').disabled=locked;
     $('compare-replan').disabled=locked;
+    $('compare-terrain-plan').disabled=locked;
     $('compare-predictive').disabled=locked;
     $('compare-tracking').disabled=locked;
     $('detect').disabled=$('power-peak').disabled=$('compare-paced').disabled=locked;
@@ -8691,7 +8803,7 @@ function createPhysicsLab(api){
   $('imu').onchange=$('autoStride').onchange=changeFault;
   for(const key of ['resilience','online','reflex','axis','traction','adaptive','patch'])$(key).onchange=changeFault;
   $('slippery').onclick=()=>{opts.mu=opts.mu===.25?defaults.mu:.25;changeFault()};
-  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced'],['compare-stride','autoStride'],['compare-online','online'],['compare-reflex','reflex'],['compare-traction','traction'],['compare-adaptive','adaptive'],['compare-local','localControl'],['compare-rescue','autoRescue'],['compare-avoid','avoid'],['compare-economy','economy'],['compare-tracking','tracking'],['compare-predictive','predictive'],['compare-clearance','clearance'],['compare-replan','replan']])$(button).onclick=()=>{
+  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced'],['compare-stride','autoStride'],['compare-online','online'],['compare-reflex','reflex'],['compare-traction','traction'],['compare-adaptive','adaptive'],['compare-local','localControl'],['compare-rescue','autoRescue'],['compare-avoid','avoid'],['compare-economy','economy'],['compare-tracking','tracking'],['compare-predictive','predictive'],['compare-clearance','clearance'],['compare-replan','replan'],['compare-terrain-plan','terrainPlan']])$(button).onclick=()=>{
     refs[mode]=current;
     selectCurve(defaultCurve());
     $(toggle).click();
@@ -8732,6 +8844,8 @@ function createPhysicsLab(api){
     if(o.predictive)cols.push('clearance_enabled','audit_step','audit_leg','audit_release_s','audit_clear_s','audit_reland_s',
       'audit_peak_gap_mm','audit_peak_time_s','audit_confirmed');
     if(o.clearance)cols.push('replan_enabled');
+    if(o.replan)cols.push('terrain_plan_enabled');
+    if(o.terrainPlan)cols.push('terrain_x_offset_mm','terrain_z_offset_mm','terrain_previous_x_offset_mm','terrain_previous_z_offset_mm','terrain_candidate_count','terrain_score','terrain_adjusted','terrain_transfer_reduction_mm','terrain_transfer_entry');
     if(o.replan)cols.push('replan_step','replan_leg','replan_base_peak_phase','replan_peak_phase','replan_base_stride_mm','replan_stride_mm',
       'replan_spread_mm','replan_predicted_gap_mm','replan_previous_gap_mm','replan_observed_gap_mm','replan_terrain_cut_mm','replan_reason','replan_support_factor','replan_anchor_spread_mm',
       'replan_support_cap_mm','replan_extra_goal_mm','replan_support_active','replan_landing_extra_cushion');
@@ -8829,6 +8943,12 @@ function createPhysicsLab(api){
           a?+(!!a.confirmed&&at(a.releasedAt)!==''&&at(a.clearAt)!==''&&at(a.landAt)!==''):'');
       }
       if(o.clearance)row.push(+!!o.replan);
+      if(o.replan)row.push(+!!o.terrainPlan);
+      if(o.terrainPlan){
+        const p=summary.route?.plans[f.resilience?.step-1];
+        row.push(p?.xOffsetMM??'',p?.side??'',p?.previousXOffsetMM??'',p?.previousSideMM??'',p?.terrainCandidateCount??'',p?.terrainScore??'',p?.terrainAdjusted==null?'':+p.terrainAdjusted,
+          f.predictive?.terrainTransferReductionMM??'',f.predictive?.terrainTransferEntry??'');
+      }
       if(o.replan){
         const r=f.replanControl;
         row.push(r?.step==null?'':r.step+1,r?.leg==null?'':r.leg+1,
@@ -8934,7 +9054,7 @@ function createPhysicsLab(api){
     refs.fault=null;
     choose('fault');visit('physics');
   };
-  function openDrive(sensing,resilience=false,traction=false,adaptive=false,localControl=false,route='',power=false,endurance=false,predictive=false,clearance=false,replan=false){
+  function openDrive(sensing,resilience=false,traction=false,adaptive=false,localControl=false,route='',power=false,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false){
     document.querySelector('[data-count="4"]').click();
     Object.assign(fault,faultDefaults,{drive:true,resilience,traction},sensing?{failedLeg:3,cycles:3,imu:true,autoStride:true}:{});
     refs.fault=null;
@@ -8944,10 +9064,10 @@ function createPhysicsLab(api){
     if(localControl){
       opts.mu=.65;
       if(endurance&&!predictive)Object.assign(opts,{terrain:'flat',roughness:0});
-      Object.assign(fault,{localControl,route,power,endurance,predictive,clearance,replan,independent:!route,dropMM:route?0:9,axis:'x',patch:''});
+      Object.assign(fault,{localControl,route,power,endurance,predictive,clearance,replan,terrainPlan,independent:!route,dropMM:route?0:9,axis:'x',patch:''});
     }
     if(predictive)fault.horizon=30;
-    if(clearance)opts.roughness=replan?25:18;
+    if(clearance)opts.roughness=terrainPlan?30:replan?25:18;
     $('preset').value=sensing?'custom':'default';fromNitro=false;
     choose('fault');visit('physics');
   }
@@ -8955,6 +9075,7 @@ function createPhysicsLab(api){
   document.getElementById('feedbackNow').onclick=()=>openDrive(true);
   document.getElementById('resilienceNow').onclick=()=>openDrive(true,true);
   document.getElementById('routeNow').onclick=()=>openDrive(true,true,true,true,true,'pair');
+  document.getElementById('terrainPlanNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true,true,true,true);
   document.getElementById('replanNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true,true,true);
   document.getElementById('clearanceNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true,true);
   document.getElementById('predictiveNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true);

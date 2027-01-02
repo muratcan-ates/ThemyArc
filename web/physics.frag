@@ -232,6 +232,8 @@
 <p class="t-small" id="ph-clearance-note"></p>
 <label class="ph-balance-check"><input type="checkbox" id="ph-replan">Yüksek engelde destek aktarımı ve yeniden planlama</label>
 <p class="t-small" id="ph-replan-note"></p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-terrainPlan">Araziye göre dengeli ayak yerleşimi</label>
+<p class="t-small" id="ph-terrainPlan-note"></p>
 </div>
 </div>
 <div id="ph-legacy-economy">

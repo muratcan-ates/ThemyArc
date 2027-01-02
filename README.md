@@ -1,10 +1,18 @@
-# ThemyArc 0.19.0
+# ThemyArc 0.20.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 30 mm tümsekte dengeli ayak yerleşimi
+
+**ARC-4 30 mm tümsek · dengeli yerleşim** ile 30 çevrimlik üç ayaklı deneyi aç. Yeni denetleyici yüksek kot farkında daha ölçülü gövde aktarımı yapar ve açık yüksek enine/çapraz sırt parkurunda her ayağın X/Z hedefini ölçülen eğime göre ayrı seçer. Fiziksel destek izni, motor sınırları ve gerçek adım doğrulaması korunur. Panelden v0.19 denetleyicisini aynı genişletilmiş zemin aralığında tekrar deneyebilirsin.
+
+30 mm tümsekte **90/90 gerçek adım, 0 ms destek kaybı**; tepe gövde eğimi 4,024° → 2,707°, net yürüyüş 150,302 → 164,357 mm. 25 mm tümsekte sıfır destek kaybı korunurken net hareket %10,1 artıyor. Yüksek dalgalı zemin için yeni X/Z taraması etkin değil; saha güvenilirliği ayrıca sınanmalıdır.
+
+[Teknik model, eşlenik deney sonuçları ve sınırlar](docs/AraziYerlesimi.md) · [Nominal arazi CSV](examples/terrain-plan-terrain.csv) · [Stres CSV](examples/terrain-plan-stress.csv) · [Yüksek arazi CSV](examples/terrain-plan-exploratory.csv)
 
 ## ARC-4 25 mm tümsekte öngörülü yeniden planlama
 

@@ -59,6 +59,18 @@
     <p class="cv-note cv-rp-reason"></p>
     <div class="cv-actions"><button type="button" id="ph-compare-replan" class="ph-link">v0.18 ile karşılaştır</button></div>
     <div class="cv-replan-result" hidden><strong>Aynı koşullar · yalnız yeniden planlama değişti</strong><p class="cv-rp-comparison"></p></div>
+    <section class="cv-terrain-plan" hidden aria-labelledby="ph-terrain-plan-title">
+      <div class="t-row"><h3 id="ph-terrain-plan-title" style="margin:8px 0 0;font-size:16px">Dengeli ayak yerleşimi</h3><span class="cv-tp-status"></span></div>
+      <div class="cv-data">
+        <div>En büyük gövde eğimi<strong class="cv-tp-tilt"></strong></div>
+        <div>Ortalama net ileri hız<strong class="cv-tp-speed"></strong></div>
+        <div>Seçili adım · X / Z hedefi<strong class="cv-tp-foothold"></strong></div>
+        <div>Ek aktarım sınırlanan adım<strong class="cv-tp-limited"></strong></div>
+      </div>
+      <p class="cv-note cv-tp-note"></p>
+      <div class="cv-actions"><button type="button" class="ph-link" id="ph-compare-terrain-plan">v0.19 ile karşılaştır</button></div>
+      <div class="cv-replan-result cv-tp-result" hidden><strong>Aynı koşullar · yalnız dengeli yerleşim değişti</strong><p class="cv-tp-comparison"></p></div>
+    </section>
   </section>
   <div class="cv-history" hidden><div class="t-row"><strong>Adım planları</strong><span class="cv-history-label"></span></div><div class="cv-events" role="group" aria-label="Adım planı zaman çizelgesi"></div><p class="cv-note">Bir adımı seçerek ölçülen en büyük zemin açıklığına en yakın kayıt karesine git.</p></div>
 </section>

@@ -11,7 +11,7 @@ let samples=0,rotations=0;
 const eps=1e-6;
 
 for (const name of ['ripples','ridge','cross','flat']) {
-  const base=create(name), high=create(name,25), zero=create(name,0);
+  const base=create(name), high=create(name,25), max30=create(name,30), zero=create(name,0);
   let min=Infinity,max=-Infinity;
   for (let i=-40;i<=40;i++) for (let j=-30;j<=30;j++) {
     const x=i*.013, z=j*.017;
@@ -22,7 +22,9 @@ for (const name of ['ripples','ridge','cross','flat']) {
     min=Math.min(min,height);
     max=Math.max(max,height);
     // Sabit noktada genlik ve türevler aynı oranda değişmeli.
-    const b=base(x,z);
+    const b=base(x,z), m=max30(x,z);
+    same([m.height,m.dx,m.dz].map(v=>v*25/30),[height,dx,dz]);
+    assert(Math.abs(m.height)<=.030+1e-15);
     same([height,dx,dz].map(v=>v*12/25),[b.height,b.dx,b.dz]);
     const sx=(high(x+eps,z).height-high(x-eps,z).height)/(2*eps);
     const sz=(high(x,z+eps).height-high(x,z-eps).height)/(2*eps);
@@ -75,7 +77,7 @@ for (let i=-12;i<=12;i++) for (let j=-12;j<=12;j++) {
   rotations++;
 }
 for (const name of ['unknown',null,1]) assert.throws(()=>create(name),RangeError);
-for (const amplitude of [-.001,25.001,NaN,'12',Infinity]) assert.throws(()=>create('flat',amplitude),RangeError);
+for (const amplitude of [-.001,30.001,NaN,'12',Infinity]) assert.throws(()=>create('flat',amplitude),RangeError);
 for (const bad of [[Infinity,0],[0,NaN],['1',0],[1,null]]) {
   assert.throws(()=>ripples(...bad),RangeError);
   assert.throws(()=>rotation(...bad),RangeError);

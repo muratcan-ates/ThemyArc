@@ -33,7 +33,14 @@ const TAroute=(()=>{
            Math.abs(p.z)<=500&&p.r>=1&&p.r<=50))
       throw new RangeError('1–24 engel için X ±1000, Z ±500 mm ve 1–50 mm yarıçap gerekli.');
     const posts=src.map(({x,z,r})=>({x,z,r}));
-    const starts=[],feet=[],sidesNow=Array(4).fill(0),last=Array(4).fill(initialStride),plans=[];
+    const starts=[],feet=[],sidesNow=Array(4).fill(0),forwardNow=Array(4).fill(0),last=Array(4).fill(initialStride),plans=[];
+    const terrainPlan=options.terrainPlan===true;
+    // İlk sürümde arazi basış uyarlaması açık parkurda ve yüksek engebede.
+    // Engelli parkur eski doğrulanmış kaçınma politikasıyla aynen kalır.
+    // Yüksek dalgalı zemin keşfinde ofsetler destek kaybını artırdı.
+    // Yeni X/Z taramasını doğrulanan sırt geometrilerine sınırla.
+    const terrainActive=terrainPlan&&options.roughness>=23&&posts.length===0&&
+      ['ridge','cross'].includes(options.terrain);
     let hit=null,blocked=null,nearest=null,leg=null,distance=Infinity;
     function startFrame(){distance=Infinity;leg=null}
     function track(t,i,x,z){
@@ -49,7 +56,7 @@ const TAroute=(()=>{
     // Başlangıçta son ölçülen ayak konumunu kullan. Salınım iki farklı
     // adımı bağlıyorsa uçlar arasındaki mesafe iki yarım adım kadardır.
     function decide(t,i,stride,offset){
-      const oldSide=sidesNow[i];
+      const oldSide=sidesNow[i],oldForward=forwardNow[i];
       if(!feet[i])throw new Error('İlk ayak izi ölçülmedi.');
       const {x,z}=feet[i],prior=last[i],span=(prior+stride)*.5;
       const inset=i%2===options.failedLeg%2?0:(i===(options.failedLeg^1)?offset.singleInset:undefined)??offset.inset??0;
@@ -66,18 +73,18 @@ const TAroute=(()=>{
       const ahead=Math.min(range,span+Math.max(10,.5*span));
       // İleri hareket sırasında gövdenin son ölçülen ötelemesini sabit
       // al. Seçilen yanal harekette erişim sınırına 2 mm pay bırak.
-      function candidate(side,arc){
+      function candidate(side,arc,forward=0){
         let min=Infinity,slope=0,relief=0,px=x,pz=z,reachable=true;
         const samples=[];
         for(let n=0;n<=16;n++){
           const u=Math.min(1,n/12),h=u*u*(3-2*u);
-          const ax=x+span*h+(n>12?(n-12)/4*(ahead-span):0);
+          const ax=x+(span+forward-oldForward)*h+(n>12?(n-12)/4*(ahead-span):0);
           const az=z+(side-oldSide)*h+16*arc*u*u*(1-u)*(1-u);
           const f=ground(ax*.001,az*.001);
           slope=Math.max(slope,Math.hypot(f.dx,f.dz));
           const height=1000*f.height;
-          if(n<=12&&(side||arc||oldSide)){
-            const targetX=offset.x-prior*.5+span*h;
+          if(n<=12&&(side||arc||oldSide||forward||oldForward)){
+            const targetX=offset.x-prior*.5+span*h+oldForward+(forward-oldForward)*h;
             const targetZ=offset.z+inset+az-z+oldSide;
             const up=10+(offset.extraCrouch??0)+(options.adapt?height:0);
             const q=model.pathXY(4,i,targetX,up,C,targetZ);
@@ -102,7 +109,15 @@ const TAroute=(()=>{
         // Yaya girişteki takip hatası için 1 mm ek açıklığı tercih et.
         // Dar ama geçerli bir yol, tek seçenekse kullanılabilir.
         if(options.priority&&min<margin+1)score+=Math.abs(arc);
-        return {side,arc,score,reachable,holdGap,gap:min===Infinity?null:min,samples,slope,relief};
+        let terrainScore=null;
+        if(terrainActive){
+          const landing=samples[12],land=ground(landing.x*.001,landing.z*.001);
+          // Pozitif X eğimi, yürüyüşe karşı tepki; |Z eğimi| yanal
+          // kaymaya katkı. Mutlak ofset ve ardışık değişim cezası.
+          terrainScore=65*Math.max(0,land.dx)+45*Math.abs(land.dz)+
+            .10*(Math.abs(forward)+Math.abs(side))+.05*(Math.abs(forward-oldForward)+Math.abs(side-oldSide));
+        }
+        return {side,arc,forward,terrainScore,score,reachable,holdGap,gap:min===Infinity?null:min,samples,slope,relief};
       }
       // Tek ölçümdeki artışı bütünüyle bir sonraki basışa taşıma.
       // 4 mm'yi aşan kısmın %75'i kadar, en fazla hareket uzunluğunun
@@ -110,12 +125,23 @@ const TAroute=(()=>{
       const extra=Math.min(.75*Math.max(0,drift-2*margin),(span+Math.abs(oldSide))/8);
       let reserve=margin+extra;
       for(const p of scan)reserve=Math.max(margin,Math.min(reserve,gap(x,z,x,z,p)-.25));
-      const base=candidate(0,0);
-      let best=base,count=1;
+      const neutralX=Math.max(oldForward-6,Math.min(oldForward+6,0));
+      const neutralZ=Math.max(oldSide-6,Math.min(oldSide+6,0));
+      const base=terrainActive?candidate(neutralZ,0,neutralX):candidate(0,0);
+      let best=base,count=1,terrainCandidateCount=0;
       const valid=c=>c.reachable&&(c.gap===null||c.gap>=reserve)&&(c.holdGap===null||c.holdGap>=margin);
-      if(avoid&&!valid(base)){
+      if(terrainActive&&avoid&&(base.slope>=.16||oldForward||oldSide)){
+        for(const arc of [0])for(const dx of [-6,0,6])for(const dz of [-6,0,6]){
+          const forward=oldForward+dx,side=oldSide+dz;
+          if(Math.abs(forward)>18||Math.abs(side)>12||forward===neutralX&&side===neutralZ||span+forward-oldForward<=0)continue;
+          const c=candidate(side,arc,forward);count++;terrainCandidateCount++;
+          if(!valid(c))continue;
+          if(!valid(best)||c.terrainScore<best.terrainScore)best=c;
+        }
+      }
+      if(avoid&&!valid(best)){
         best=null;
-        for(const arc of [0,-6,6,-10,10])for(const side of sides){
+        if(!terrainActive)for(const arc of [0,-6,6,-10,10])for(const side of sides){
           if(!arc&&!side||Math.abs(side-oldSide)>24)continue;
           const c=candidate(side,arc);count++;
           if(!valid(c))continue;
@@ -124,7 +150,11 @@ const TAroute=(()=>{
       }
       if(!best)blocked={t,leg:i};
       const c=best??base;
-      const plan={t,leg:i,drift,reserve,side:c.side,arc:c.arc,count,seen:scan.length,
+      const plan={t,leg:i,drift,reserve,side:c.side,arc:c.arc,...(terrainPlan?{
+          xOffsetMM:c.forward,previousXOffsetMM:oldForward,previousSideMM:oldSide,
+          terrainScore:c.terrainScore,terrainCandidateCount,
+          terrainAdjusted:!!(terrainActive&&best&&(c.forward!==0||c.side!==0||oldForward!==0||oldSide!==0))
+        }:{}),count,seen:scan.length,
         blocked:!best,baseGap:base.gap,gap:c.gap,samples:c.samples,slope:c.slope,relief:c.relief};
       if(c.holdGap!==null)plan.holdGap=c.holdGap;
       plans.push(plan);
@@ -136,7 +166,7 @@ const TAroute=(()=>{
     }
     function release(){
       const p=plans.at(-1);
-      if(p&&!p.blocked)sidesNow[p.leg]=p.side;
+      if(p&&!p.blocked){sidesNow[p.leg]=p.side;forwardNow[p.leg]=p.xOffsetMM??0;}
     }
     return {startFrame,track,decide,summary,release,frame:()=>({leg,mm:distance===Infinity?null:distance}),
       get hit(){return hit},get blocked(){return blocked},get nearestTime(){return nearest?.t}};

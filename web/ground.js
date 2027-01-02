@@ -8,8 +8,8 @@ const TAground = (() => {
   function create(terrain='ripples',roughness=12) {
     if (!['ripples','ridge','cross','flat'].includes(terrain))
       throw new RangeError('Geçersiz zemin türü.');
-    if (!Number.isFinite(roughness) || roughness<0 || roughness>25)
-      throw new RangeError('Engebe yüksekliği 0 ile 25 mm arasında olmalı.');
+    if (!Number.isFinite(roughness) || roughness<0 || roughness>30)
+      throw new RangeError('Engebe yüksekliği 0 ile 30 mm arasında olmalı.');
     const amplitude=roughness*.001;
     // Tümsek eksenine dik birim yön. Çapraz sırt sağdaki ayaklara daha erken ulaşır.
     const nx=terrain==='cross' ? .6 : 1, nz=terrain==='cross' ? .8 : 0;

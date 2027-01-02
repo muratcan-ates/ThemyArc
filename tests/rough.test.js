@@ -156,7 +156,7 @@ assert.match(verify(8,base,{torque:.05}).summary.stop,/Destek/);
 assert.match(verify(8,{...base,height:215}).summary.stop,/erişim/);
 verify(4,{...base,period:.35},{mu:0,terrain:'cross'});
 verify(8,{...base,period:.3},{mass:.5,damping:50,stiffness:4000,mu:1.2,roughness:25});
-for (const bad of [{terrain:'dirt'},{roughness:-1},{roughness:26},{roughness:NaN},{adapt:1},{stabilize:null}])
+for (const bad of [{terrain:'dirt'},{roughness:-1},{roughness:31},{roughness:NaN},{adapt:1},{stabilize:null}])
   assert.throws(()=>simulate(8,base,bad),RangeError);
 assert.throws(()=>simulate(3,base),RangeError);
 console.log(runs+' engebeli zemin koşusu, '+samples+' kare, bağımsız ayaklar, üç eksenli yükler ve gövde dengesi geçti.');

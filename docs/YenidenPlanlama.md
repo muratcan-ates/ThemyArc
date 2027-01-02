@@ -1,5 +1,7 @@
 # ThemyArc 0.19.0 — Yüksek engelde öngörülü yeniden planlama
 
+> Bu belge v0.19 deneylerini tarihsel olarak korur. Ölçülü yük aktarımı ve bağımsız ayak hedefleri için [v0.20 arazi yerleşimi](AraziYerlesimi.md) belgesine bak.
+
 ## Sorun
 
 v0.18'de 18 mm enine tümsekte 90 gerçek adım ve sıfır destek kaybı elde edilmişti. 22 ve 25 mm tümseklerde ise ikinci çevrimin beşinci planlı adımında (sol arka ayak, sağ arka arızalı model) gerçek açıklık 1 mm eşiğini geçemedi. 25 mm'de uyarlama açıkken ayağın tepe açıklığı 0,310 mm, toplam iki ayaktan az destek süresi 16,030 ms idi. Bu kez sorun görsel örnekleme değil, fiziksel olarak yetersiz ayrılma ve gövdenin destek doğrusu çevresindeki hareketiydi.

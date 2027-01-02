@@ -238,6 +238,8 @@
 <p class="t-small" id="ph-stabilityPlan-note"></p>
 <label class="ph-balance-check"><input type="checkbox" id="ph-mobilityPlan">Ölçülen ilerlemeye göre hareket uyarlaması</label>
 <p class="t-small" id="ph-mobilityPlan-note"></p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-traversePlan">Tümsek geçişi ve ağırlık aktarımı</label>
+<p class="t-small" id="ph-traversePlan-note"></p>
 </div>
 </div>
 <div id="ph-legacy-economy">

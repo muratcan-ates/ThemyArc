@@ -1,9 +1,13 @@
-# ThemyArc 0.22.0 • Doğrulama notları
+# ThemyArc 0.23.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Tümsek çıkışı | [Geometri/temas denetimi](../tests/traverse-audit.test.js), [Hedef sınırı](../tests/traverse-foothold.test.js), [Ağırlık aktarımı](../tests/traverse-transfer.test.js) | Gauss iniş sınırı, gerçek yüklü X, tam çevrim kalıcılığı, geri çekilme ve eksik ölçüm, ±30 mm/6 mm basış ve +6 mm ek aktarım, eski mod uyumu |
+| ARC-4 • v0.23 eşlenik geçiş | [Tekrar üretim aracı](../tools/traverse_plan_compare.js), [Model ve sonuçlar](TumsekGecisi.md) | 25/30 mm tümsekte dört arka arıza çifti; hepsinde 90 gerçek adım, 0 ms destek kaybı, üç tam geçiş, bir çıkışa 2,444 mm kala bitiş |
+| ARC-4 • v0.23 uzun regresyon | [Matris denetimi](../tests/traverse-plan-matrix.test.js) | 19 güncel açık koşu, 4 güncel kapalı; 17 başarılı koşuda 1.530 gerçek adım ve 0 ms kayıp, 13 hedef dışı başarı önceki ölçümlerle aynı, iki ön arıza sınırı aynı |
+| ARC-4 • v0.23 tarayıcı | [Çevrimdışı Chromium testi](../tests/traverse_plan_browser.py) | 30 mm sağ arka arıza, açık/kapalı 90/90 ve 0 ms, 3/3 ile 2/3 çıkış farkı, olay zamanına atlama, ham CSV ve 320/390/820/1320 px |
 | ARC-4 • Ölçülen ilerleme | [Fizik denetimi](../tests/progress-audit.test.js), [Yerleşim sınırı](../tests/mobility-foothold.test.js) | Gerçek dünya X/Z, histerezis, pil kesilmesi, kısmi çevrim, eski mod eşitliği, −30 mm/6 mm sınırları |
 | ARC-4 • v0.22 karşılaştırması | [Uzun matris](../tests/mobility-plan-matrix.test.js), [Chromium](../tests/mobility_plan_browser.py), [Sonuçlar](Ilerleme.md) | 17 önceki başarılı koşu + 2 dürüst ön arıza sınırı, dört mesafe/enerji kıyası, duraklama olayına atlama ve CSV |
 | ARC-4 • İniş/kalkış | [Yastıklama](../tests/stability-cushion.test.js), [Tümsek arızası](../tests/stability-ridge-fault.test.js), [Destek olayı](../tests/support-loss-audit.test.js) | Sınırlı geometri, gerçek kalkış/iniş, kapalı mod uyumu, kesinti zamanları, motor/enerji |
@@ -96,6 +100,14 @@ Komutlar depo kökünden çalıştırılır. Tarayıcıda yalnızca bitmiş HTML
 
 ~~~sh
 python3 web/build.py --check
+node tests/traverse-audit.test.js
+node tests/traverse-foothold.test.js
+node tests/traverse-transfer.test.js
+node tests/traverse-plan-matrix.test.js --full
+python3 tests/traverse_plan_browser.py
+node tools/traverse_plan_compare.js exploratory ridge-25 both
+node tools/traverse_plan_compare.js exploratory ridge-30 both
+node tools/traverse_plan_compare.js fault all both
 node tests/motion.test.js
 node tests/profiles.test.js
 node tests/launch.test.js
@@ -278,6 +290,18 @@ ARC-4 deneyinde servo seçeneği açıkken her kareye şu alanlar eklenir.
 - `leg_1_` gibi bacak öneklerinden sonra güç, sınır ve hata alanları gelir. Her `yaw`, `hip` ve `knee` ekseni için hedef ve gerçekleşen açı derece, hız derece/s, dış moment N·m cinsindendir. Örneğin `leg_1_knee_actual_deg` ilk dizin gerçekleşen açısıdır. Arızalı bacakta güç sıfır, açı ve hız alanları boştur.
 
 [Servo deneyi ve toplu sonuçları](Servo.md)
+
+### Tümsek geçişi sütunları (v0.23)
+
+Ölçülen ilerleme planı etkinken `traverse_plan_enabled` eski ve yeni denetleyiciyi ayırır; denetim her iki modda fizik alt adımlarındaki gerçek yüklerden yapılır. `traverse_status` için `waiting`, `approach`, `crest`, `holding`, `traversed`, `inapplicable`, `unavailable` değerleri sırasıyla başlangıç ölçümü bekleme, yaklaşma, tepe, çıkışta kanıt biriktirme, doğrulanmış çıkış, uygun olmayan geometri veya eksik ölçüm anlamına gelir. `traverse_safe_full` yalnız son kayıtta 1 olduğunda, yürüyüşün sonuna kadar geometrik geçiş, bütün fiziksel adımlar ve sıfır destek kaybı birlikte geçerlidir.
+
+- `traverse_body_x_mm` dünya X konumu; `traverse_crest_x_mm` ve `traverse_exit_x_mm` hesaplanan Gauss tepe/iniş sınırlarıdır. Çıkış sınırı genliğin %5'ine düşen iniş noktasıdır (249,811379 mm). `traverse_remaining_rear_mm` son yüklü arka ayağın tepeye eksik mesafesi; `traverse_remaining_feet_exit_mm` en gerideki sağlam ayağın son yük konumunun çıkışa eksiği. Bilinmeyen ölçüm boş kalır.
+- `traverse_all_rear_crest_reached` bütün sağlam arka ayakların gerçek yükle tepeye en az bir kez erişmesini gösterir. `traverse_all_crest_s` bütün sağlam ayakların son yüklü konumu ve gövdenin tepeyi birlikte aştığı ilk zaman; `traverse_confirmed_exit_s` geçerli tam çıkışın kanıtlandığı zaman; `traverse_hold_s` bu çıkış koşulunda kesintisiz geçen süredir. Tam kanıt için en az bir yürüyüş çevrimi ve her sağlam ayağın o aralıkta yeniden yüklenmesi zorunludur.
+- `traverse_foot_last_x_mm`, `traverse_foot_max_x_mm`, `traverse_events` son satırda gerçek yüklü ayak konumlarını ve olayları taşır. Ayaklar 1'den başlayan indeksleriyle etiketlenir; azami X konumu son yüklü X konumuyla aynı olmak zorunda değildir.
+- `traverse_state`, `traverse_adjusted`, `traverse_lower_mm`, `traverse_upper_mm` basış komutunun durumu, genişletilmiş ofset seçimi ve izinli aralığıdır. `traverse_com_goal_mm`, `traverse_com_correction_mm`, `traverse_com_rate_mm_s` ek ağırlık kaydırma hedefi, yumuşatılmış komut ve komutun hızı; fiziksel gövde konumu değildir.
+- Eşlenik toplu kayıtların `status=complete` değeri adım/destek ve pozitif net hareket ölçütüdür, tam parkur geçişi değildir. `traverse_safe_full` ayrı koşuldur.
+
+[Geometri, eşlenik sonuçlar ve sınırlamalar](TumsekGecisi.md)
 
 ### Eğim ve itiş sütunları
 

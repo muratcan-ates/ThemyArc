@@ -35,14 +35,21 @@ const TAroute=(()=>{
     const posts=src.map(({x,z,r})=>({x,z,r}));
     const starts=[],feet=[],sidesNow=Array(4).fill(0),forwardNow=Array(4).fill(0),last=Array(4).fill(initialStride),plans=[];
     const terrainPlan=options.terrainPlan===true;
+    const traversePlan=options.traversePlan===true;
     const mobilityPlan=options.mobilityPlan===true;
     if((options.mobilityPlan!==undefined&&typeof options.mobilityPlan!=='boolean')||
        (mobilityPlan&&(!terrainPlan||options.stabilityPlan!==true)))
       throw new RangeError('İlerleme uyarlaması için arazi ve destek planı gerekli.');
+    if((options.traversePlan!==undefined&&typeof options.traversePlan!=='boolean')||(traversePlan&&!mobilityPlan))
+      throw new RangeError('Tümsek geçişi için ilerleme uyarlaması gerekli.');
     // Tek kalan arka ayak yokuşa tırmanırken iki ön ayak destek
     // oluşturabilir. Yüksek tümsek dışındaki geometrilerde aynı kural yok.
     const mobilityActive=mobilityPlan&&avoid&&options.terrain==='ridge'&&options.roughness>=23&&posts.length===0&&options.failedLeg>=2;
     const progressStarts=[],widened=Array(4).fill(false);
+    // Duraklamadan sonra arka ayağı yokuşta ilerletmek için ön ayak
+    // hedeflerini geriye, arka ayağınkini ileriye al. Bu yalnız komut
+    // geometrisidir; gövdeyi/temasları doğrudan değiştirmez.
+    let traverse=false;
 
     // İlk sürümde arazi basış uyarlaması açık parkurda ve yüksek engebede.
     // Engelli parkur eski doğrulanmış kaçınma politikasıyla aynen kalır.
@@ -86,7 +93,15 @@ const TAroute=(()=>{
       const measured=progressMM!==null&&progressMM>=-2;
       const stalled=ready&&measured&&progressMM<6&&slopeNow>.12;
       const wider=ready&&(stalled||widened[i]&&measured&&progressMM<12&&slopeNow>.06);
-      const lowerLimit=wider?-30:Math.min(-18,oldForward+6);
+      if(traversePlan&&mobilityActive&&i>=2){
+        if(stalled)traverse=true;
+        // Eksik faz ölçümü, ileri hareketin toparlanması, belirgin geri
+        // kayma veya düzleşen eğim: hedefler eski sınıra doğru döner.
+        if(!ready||progressMM===null||progressMM>14||progressMM<-4||slopeNow<.06)traverse=false;
+      }
+      const active=traversePlan&&mobilityActive&&traverse;
+      const lowerLimit=active&&i<2?-30:(wider?-30:Math.min(-18,oldForward+6));
+      const upperLimit=active&&i>=2?30:Math.max(18,oldForward-6);
       // Eski geniş komut varsa, geçiş her karar için en çok 6 mm daralır.
 
       last[i]=stride;
@@ -140,6 +155,10 @@ const TAroute=(()=>{
           // kaymaya katkı. Mutlak ofset ve ardışık değişim cezası.
           terrainScore=65*Math.max(0,land.dx)+45*Math.abs(land.dz)+
             .10*(Math.abs(forward)+Math.abs(side))+.05*(Math.abs(forward-oldForward)+Math.abs(side-oldSide));
+          // Duraklayan yükselişte mevcut eğim maliyeti tek başına
+          // arka ayağı tepenin berisinde tutabilir. Önde negatif,
+          // arkada pozitif ofsete sınırlı yürüyüş hedefi ekle.
+          if(active)terrainScore+=(i>=2?-2:2)*forward;
         }
         return {side,arc,forward,terrainScore,score,reachable,holdGap,gap:min===Infinity?null:min,samples,slope,relief};
       }
@@ -154,10 +173,10 @@ const TAroute=(()=>{
       const base=terrainActive?candidate(neutralZ,0,neutralX):candidate(0,0);
       let best=base,count=1,terrainCandidateCount=0;
       const valid=c=>c.reachable&&(c.gap===null||c.gap>=reserve)&&(c.holdGap===null||c.holdGap>=margin);
-      if(terrainActive&&avoid&&(base.slope>=.16||oldForward||oldSide)){
+      if(terrainActive&&avoid&&(base.slope>=.16||oldForward||oldSide||active)){
         for(const arc of [0])for(const dx of [-6,0,6])for(const dz of [-6,0,6]){
           const forward=oldForward+dx,side=oldSide+dz;
-          if(forward<lowerLimit||forward>18||Math.abs(side)>12||forward===neutralX&&side===neutralZ||span+forward-oldForward<=0)continue;
+          if(forward<lowerLimit||forward>upperLimit||Math.abs(side)>12||forward===neutralX&&side===neutralZ||span+forward-oldForward<=0)continue;
           const c=candidate(side,arc,forward);count++;terrainCandidateCount++;
           if(!valid(c))continue;
           if(!valid(best)||c.terrainScore<best.terrainScore)best=c;
@@ -182,7 +201,11 @@ const TAroute=(()=>{
         blocked:!best,baseGap:base.gap,gap:c.gap,samples:c.samples,slope:c.slope,relief:c.relief};
       if(mobilityPlan)Object.assign(plan,{mobilityEligible:ready,mobilityAdvanceMM:progressMM,
         mobilityStalled:stalled,mobilityWide:wider,mobilityXLimitMM:-lowerLimit,
-        mobilityAdjusted:!!(best&&c.forward<-18)});
+        mobilityAdjusted:!!(best&&i>=2&&c.forward<-18)});
+      if(traversePlan)Object.assign(plan,{traverseEligible:mobilityActive,
+        traverseActive:active,traverseState:active?'advance':(mobilityActive&&(i<2&&oldForward<-18||i>=2&&oldForward>18))?'restore':'normal',
+        traverseAdjusted:!!(best&&(i<2&&c.forward<-18||i>=2&&c.forward>18)),
+        traverseLowerMM:lowerLimit,traverseUpperMM:upperLimit});
       if(c.holdGap!==null)plan.holdGap=c.holdGap;
       plans.push(plan);
       return plan;
@@ -191,7 +214,11 @@ const TAroute=(()=>{
       const perM=!stop&&walkJ!=null&&walkDistance>1e-6?walkJ/walkDistance:null;
       return {route,posts,avoid,economy,plans,nearest,hit,blocked,walkJ,perM,
         ...(mobilityPlan?{mobility:{stallDecisions:plans.filter(p=>p.mobilityStalled).length,
-          wideSteps:plans.filter(p=>p.mobilityAdjusted).length,maxRearOffsetMM:Math.max(0,...plans.filter(p=>p.leg>=2).map(p=>Math.abs(p.xOffsetMM??0)))}}:{})};
+          wideSteps:plans.filter(p=>p.mobilityAdjusted).length,maxRearOffsetMM:Math.max(0,...plans.filter(p=>p.leg>=2).map(p=>Math.abs(p.xOffsetMM??0)))}}:{}),
+        ...(traversePlan?{traverse:{activeDecisions:plans.filter(p=>p.traverseActive).length,
+          adjustedPlans:plans.filter(p=>p.traverseAdjusted).length,restoreDecisions:plans.filter(p=>p.traverseState==='restore').length,
+          maxFrontRetractionMM:Math.max(0,...plans.filter(p=>p.leg<2).map(p=>-(p.xOffsetMM??0))),
+          maxRearProtractionMM:Math.max(0,...plans.filter(p=>p.leg>=2).map(p=>p.xOffsetMM??0))}}:{})};
     }
     function release(){
       const p=plans.at(-1);

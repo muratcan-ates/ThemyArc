@@ -1,10 +1,20 @@
-# ThemyArc 0.22.0
+# ThemyArc 0.23.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 30 mm tümsekte doğrulanmış geçiş
+
+**ARC-4 30 mm tümsek · geçiş deneyi** ile 30 çevrimi başlat. Duraklamada ön basış hedefleri geriye, sağlam arka ayak ileriye uyarlanır; en çok 6 mm ek öngörülü ağırlık merkezi kaydırması uygulanır. Yalnız gövde ilerlemesini değil, gerçek yük taşıyan sağlam ayakların tümsek tepesini ve iniş sınırını geçişini de izle. Panelden v0.22 denetleyicisiyle aynı koşulu karşılaştır.
+
+25/30 mm tümsek ve sağ/sol arka arıza ile dört deneyde **90/90 gerçek adım ve 0 ms destek kaybı**; hepsinde sağlam arka ayak 120 mm tepeyi aşmıştır. Tam geçişi kanıtlamak için gövde ve üç sağlam ayağın 249,811 mm iniş sınırının ötesinde kalması, her ayağın en az bir gerçek yük taşıyan teması ve kesintisiz bir tam çevrim gerekir. **Dört deneyin üçünde tam geçiş doğrulandı**; sol arka arıza, 25 mm tümsek koşulunda arka ayak çıkışa 2,444 mm kala bitirir. Ön arıza ve yüksek dalgalı zemin sınırlamaları sürer. Simülasyon gerçek donanım kanıtı değildir.
+
+Güncel açık kontrolcüyle 17 önceki başarılı uzun senaryoda toplam 1.530/1.530 fiziksel adım ve sıfır destek kaybı doğrulandı. 13 hedef dışı başarılı senaryonun eski fizik ölçümleri değişmedi; iki bilinen ön arıza başarısızlığı da değişmedi.
+
+[Teknik model, ölçümler ve yeniden üretim](docs/TumsekGecisi.md)
 
 ## ARC-4 30 mm tümsekte ölçülen ilerleme
 

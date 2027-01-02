@@ -31,6 +31,16 @@ const TApredictive=(()=>{
     const stabilityPlan=params.stabilityPlan===true;
     if((params.stabilityPlan!==undefined&&typeof params.stabilityPlan!=='boolean')||(stabilityPlan&&!terrainPlan))
       throw new RangeError('Dengeli iniş için arazi planı gerekli.');
+    const traversePlan=params.traversePlan===true;
+    if((params.traversePlan!==undefined&&typeof params.traversePlan!=='boolean')||
+        (traversePlan&&(!params.mobilityPlan||!stabilityPlan)))
+      throw new RangeError('Tümsek geçişi için ölçülen ilerleme ve denge planı gerekli.');
+    // Yalnız açık yüksek sırtta tek arka destek için, gerçek dünya
+    // X ilerlemesine göre 6 mm'lik ek ileri ağırlık aktarımı.
+    const traverseActive=traversePlan&&params.mobilityPlan===true&&params.terrain==='ridge'&&
+      params.roughness>=23&&[2,3].includes(params.failedLeg)&&params.route==='clear'&&params.avoid!==false;
+    const rear=params.failedLeg^1;
+    const traverseCapMM=6,traverseOmega=4,ridgeCrestX=.12;
     // Dalgalı zeminin ölçülen çukuru üzerinde, sınanmış yüksek
     // engebe aralığında ek sönümleme uygula. Sırt ve düşük dalga
     // koşullarının denetleyici komutları değişmez.
@@ -42,6 +52,19 @@ const TApredictive=(()=>{
     let sampledAt=-Infinity,referenceAt=0,nextLeg=null,anchors=[],secondsToSwing=null,predictedMinLoad=null,
       risk=false,correcting=false,geometryFactor=null,stepIndex=-1,interventions=0,minPredictedLoad=null,minPredictedTime=null,maxShiftMM=0,activeSec=0;
     let previous=null,lastAt=null;
+    // Ayrı kritik sönümlü komut, eski hızlı destek kaydırmasını
+    // değiştirmez. Hedef 0..6 mm; konum ve hız örnek aralarında süreklidir.
+    let boostGoal=0,boostX=0,boostV=0,boostLast=0,boostCycle=-1,
+      boostPriorX=null,boostProgressMM=null,boostOn=false,boostPeak=0,
+      boostRatePeak=0,boostActiveSec=0,boostCombinedPeak=0,boostFirstAt=null;
+    function boost(t){
+      const dt=Math.max(0,t-boostLast),e=Math.exp(-traverseOmega*dt),
+        err=boostX-boostGoal,b=boostV+traverseOmega*err;
+      return {p:boostGoal+(err+b*dt)*e,v:(boostV-traverseOmega*b*dt)*e};
+    }
+    function setBoost(t,x){
+      const b=boost(t);boostX=b.p;boostV=b.v;boostGoal=x;boostLast=t;
+    }
     let supportFactor=0,supportSpreadMM=null,supportCapMM=max,supportActive=false,
       supportExtraGoalMM=0,supportInterventions=0,supportActiveSec=0,maxSupportFactor=0,maxSupportExtraGoalMM=0;
     const supportSteps=new Set(),landingSupportSteps=new Set();
@@ -70,8 +93,33 @@ const TApredictive=(()=>{
       if(Math.hypot(out[0].p,out[1].p)>.05)activeSec+=dt;
       if(replan&&supportActive)supportActiveSec+=dt;
       maxShiftMM=Math.max(maxShiftMM,Math.hypot(out[0].p,out[1].p));
+      if(traverseActive){
+        const b=boost(t);
+        boostPeak=Math.max(boostPeak,Math.abs(b.p));
+        boostRatePeak=Math.max(boostRatePeak,Math.abs(b.v));
+        boostCombinedPeak=Math.max(boostCombinedPeak,Math.hypot(out[0].p+b.p,out[1].p));
+        if(b.p>.05)boostActiveSec+=dt;
+      }
       lastAt=t;
       if(t-sampledAt<dtSample-1e-9)return;
+      if(traverseActive&&t>=start){
+        const cycle=Math.floor((t-start+1e-9)/period);
+        if(cycle!==boostCycle){
+          // 200 Hz örneklemde ardışık çevrimlerden aynı faza en yakın
+          // dünya X ölçümünü kullan; ofset değişimi tek başına ilerleme değil.
+          boostProgressMM=Number.isFinite(body.x)&&Number.isFinite(boostPriorX)&&cycle===boostCycle+1?
+            (body.x-boostPriorX)*1000:null;
+          boostPriorX=Number.isFinite(body.x)?body.x:null;boostCycle=cycle;
+          if(boostProgressMM!==null&&boostProgressMM<6&&boostProgressMM>=-2)boostOn=true;
+        }
+        const f=feet[rear],wx=body.x+f?.rx;
+        // Duraklamadan sonra ileri aktarımı hazır tut. Sağlıklı arka
+        // ayağın ölçülen X konumu haritanın tepesine ulaşınca hedefi
+        // sıfırla; fiziksel temas/geçiş doğrulaması ayrı yapılır.
+        const desired=boostOn&&Number.isFinite(wx)&&!f?.target?.disabled&&wx<ridgeCrestX?traverseCapMM:0;
+        if(desired>0&&boostFirstAt===null)boostFirstAt=t;
+        setBoost(t,desired);
+      }
       let j=Math.floor((t-start)/interval);
       if(j<0)j=0;
       if(t>start+j*interval+after)j++;
@@ -226,18 +274,21 @@ const TApredictive=(()=>{
       // Ayakların gövdeye göre kaydırılması, temas korunurken gövdeyi
       // ters yönde götürür. Gerçek konum/kuvvet yalnız fizik çözücüsünden gelir.
       w.x-=x.p;w.z-=z.p;w.vx-=x.v;w.vz-=z.v;
+      if(traverseActive){const b=boost(t);w.x-=b.p;w.vx-=b.v;}
       w.predictiveLift=liftFactors;
       return w;
     }
     function frame(){
-      const [x,z]=output(lastAt??0);
+      const [x,z]=output(lastAt??0),b=boost(lastAt??0);
       return {nextLeg,anchors:anchors.slice(),secondsToSwing,predictedMinLoad,risk,correcting,geometryFactor,
         correctionX:x.p,correctionZ:z.p,goalX:axes[0].g,goalZ:axes[1].g,
         liftFactor:nextLeg==null?1:liftFactors[nextLeg],
         ...(replan?{supportFactor,supportSpreadMM,supportCapMM,supportActive,supportExtraGoalMM,
           landingExtraCushion:nextLeg==null?0:landingExtraCushions[nextLeg]}:{} ),
         ...(terrainPlan?{terrainTransferReductionMM,terrainTransferEntry}:{}),
-        ...(stabilityPlan?{stabilityCushion:nextLeg==null?0:stabilityCushions[nextLeg]}:{})};
+        ...(stabilityPlan?{stabilityCushion:nextLeg==null?0:stabilityCushions[nextLeg]}:{}),
+        ...(traversePlan?{traverseEligible:traverseActive,traverseLatched:boostOn,traverseProgressMM:boostProgressMM,
+          traverseGoalX:boostGoal,traverseCorrectionX:b.p,traverseCorrectionVX:b.v}:{} )};
     }
     function summary(){
       return {interventions,riskSteps:riskSteps.size,correctedSteps:correctedSteps.size,maxShiftMM,minPredictedLoad,minPredictedTime,activeSec,
@@ -245,7 +296,10 @@ const TApredictive=(()=>{
         ...(replan?{supportSteps:supportSteps.size,supportInterventions,supportActiveSec,maxSupportFactor,maxSupportExtraGoalMM,
           maxRecoveryShift:max+extraCap,landingSupportSteps:landingSupportSteps.size,maxLandingExtraCushion}:{} ),
         ...(terrainPlan?{terrainTransferLimitedSteps:terrainTransferLimitedSteps.size,terrainTransferMaxReductionMM}:{}),
-        ...(stabilityPlan?{stabilityCushionedSteps:stabilityCushionedSteps.size,maxStabilityCushion}:{})};
+        ...(stabilityPlan?{stabilityCushionedSteps:stabilityCushionedSteps.size,maxStabilityCushion}:{}),
+        ...(traversePlan?{traverseEligible:traverseActive,traverseCapMM,traverseFirstAt:boostFirstAt,
+          maxTraverseShiftMM:boostPeak,maxTraverseRateMMs:boostRatePeak,traverseActiveSec:boostActiveSec,
+          maxTraverseCombinedShiftMM:boostCombinedPeak}:{} )};
     }
     return {observe,transfer,frame,summary};
   }

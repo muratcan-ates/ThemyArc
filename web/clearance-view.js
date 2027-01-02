@@ -16,18 +16,38 @@ function createClearanceView(api){
   const line=s=>count(s)+' adım · '+loss(s)+' destek kaybı · '+distance(s)+
     ' · doğrulanan adımlarda en küçük tepe açıklığı '+finite(minGap(s),'mm',3)+
     ' · '+finite(s.battery?.drawWh*3600,'J')+(s.stop?' · Erken durdu':'');
+  const trStatus=v=>({waiting:'Ölçüm bekleniyor',unavailable:'Ölçüm yok',inapplicable:'Uygulanamaz',approach:'Tepeye yaklaşıyor',crest:'Tepe kanıtı var',holding:'Çıkış doğrulanıyor',traversed:'Geçiş doğrulandı'}[v]??'Geçiş doğrulanmadı');
+  function drawTraverse(q){
+    const host=get('tr-footrows');host.replaceChildren();
+    if(!q?.applicable)return;
+    const feet=q.feet??[],positions=feet.flatMap(f=>[f.lastLoadedXMM,f.maxLoadedXMM]).filter(Number.isFinite);
+    const low=Math.min(0,...positions),high=Math.max(q.exitXMM??0,...positions)+10;
+    const pct=v=>100*Math.max(0,Math.min(1,(v-low)/Math.max(1,high-low)))+'%';
+    for(const foot of feet){
+      const row=document.createElement('div'),label=document.createElement('div'),name=document.createElement('b'),values=document.createElement('span'),track=document.createElement('div');
+      row.className='cv-tr-footrow';label.className='cv-tr-footlabel';track.className='cv-tr-track';track.setAttribute('aria-hidden','true');
+      name.textContent=legName(4,foot.leg);values.textContent='Son '+finite(foot.lastLoadedXMM,'mm',1)+' · En ileri '+finite(foot.maxLoadedXMM,'mm',1);
+      label.append(name,values);row.append(label,track);
+      const marker=(v,cls)=>{if(!Number.isFinite(v))return;const node=document.createElement('i');node.className=cls;node.style.left=pct(v);track.append(node)};
+      marker(q.crestXMM,'cv-tr-marker');marker(q.exitXMM,'cv-tr-marker exit');
+      marker(foot.maxLoadedXMM,'cv-tr-dot farthest');marker(foot.lastLoadedXMM,'cv-tr-dot');
+      host.append(row);
+    }
+  }
   let current=null,reference=null,selected=-1,events=[];
   $('clearance').onchange=changeFault;
   $('replan').onchange=changeFault;
   $('terrainPlan').onchange=changeFault;
   $('stabilityPlan').onchange=changeFault;
   $('mobilityPlan').onchange=changeFault;
+  $('traversePlan').onchange=changeFault;
   function read(f){
     f.clearance=$('clearance').checked&&f.predictive&&f.shift;
     f.replan=$('replan').checked&&f.clearance;
     f.terrainPlan=$('terrainPlan').checked&&f.replan;
     f.stabilityPlan=$('stabilityPlan').checked&&f.terrainPlan;
     f.mobilityPlan=$('mobilityPlan').checked&&f.stabilityPlan;
+    f.traversePlan=$('traversePlan').checked&&f.mobilityPlan;
   }
   function sync(f,eligible){
     if(!eligible)f.clearance=false;
@@ -45,6 +65,10 @@ function createClearanceView(api){
     if(!eligible||!f.stabilityPlan)f.mobilityPlan=false;
     $('mobilityPlan').checked=eligible&&f.stabilityPlan&&f.mobilityPlan;
     $('mobilityPlan').disabled=!eligible||!f.stabilityPlan;
+    if(!eligible||!f.mobilityPlan)f.traversePlan=false;
+    $('traversePlan').checked=eligible&&f.mobilityPlan&&f.traversePlan;
+    $('traversePlan').disabled=!eligible||!f.mobilityPlan;
+    $('traversePlan-note').textContent=$('traversePlan').disabled?'Önce hareket uyarlamasını aç.':'Yüklü ayak konumu ve gerçek ilerlemeye göre ağırlık aktarımını ve ayak hedefini uyarlar.';
     $('mobilityPlan-note').textContent=$('mobilityPlan').disabled?'Önce iniş/kalkış dengelemesini aç.':'Yüksek tümsekte gerçek gövde ilerlemesini izler ve sınırlı hareket hedeflerini değerlendirir.';
     $('stabilityPlan-note').textContent=$('stabilityPlan').disabled?'Önce dengeli arazi yerleşimini aç.':'Yüksek dalgada iniş darbesini azaltır; yüksek tümsekte riskli ayağın kaldırma tepesini erkene alır.';
     $('terrainPlan-note').textContent=$('terrainPlan').disabled?'Önce yüksek engelde yeniden planlamayı aç.':'Yük aktarımı sınırını ve her ayağın araziye göre hedefini denetler.';
@@ -77,11 +101,18 @@ function createClearanceView(api){
       text('sp-comparison','v0.20: '+line(off)+' · '+tilt(off)+' tepe eğimi. v0.21: '+line(on)+' · '+tilt(on)+' tepe eğimi.');
     }
     const mp=get('mp-result');
-    mp.hidden=!run.options.stabilityPlan||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,mobilityPlan:!run.options.mobilityPlan}});
+    mp.hidden=!!run.options.traversePlan||!run.options.stabilityPlan||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,mobilityPlan:!run.options.mobilityPlan}});
     if(!mp.hidden){
       const [off,on]=run.options.mobilityPlan?[ref.summary,run.summary]:[run.summary,ref.summary];
       const progress=s=>finite(s.progressAudit?.lastThreeMeanMM,'mm',3)+' son çevrim ortalaması';
       text('mp-comparison','v0.21: '+line(off)+' · '+progress(off)+'. v0.22: '+line(on)+' · '+progress(on)+'. Fiziksel adım tamamlanması parkurun aşıldığını göstermez.');
+    }
+    const tr=get('tr-result');
+    tr.hidden=!run.options.mobilityPlan||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,traversePlan:!run.options.traversePlan}});
+    if(!tr.hidden){
+      const [off,on]=run.options.traversePlan?[ref.summary,run.summary]:[run.summary,ref.summary];
+      const proof=s=>s.traverseAudit?.applicable?'arka ayağın tepeye kalan mesafesi '+finite(s.traverseAudit.remainingRearMM,'mm',1)+' · '+trStatus(s.traverseAudit.status):'Geçiş ölçümü uygulanamaz';
+      text('tr-comparison','v0.22: '+line(off)+' · '+proof(off)+'. v0.23: '+line(on)+' · '+proof(on)+'.');
     }
     if(result.hidden)return;
     const [off,on]=run.options.clearance?[ref.summary,run.summary]:[run.summary,ref.summary];
@@ -121,7 +152,8 @@ function createClearanceView(api){
     const firstLoss=audit?.events?.[0],lossJump=get('sp-jump');
     lossJump.hidden=!firstLoss;lossJump.onclick=()=>inspect(firstLoss.start);
     get('mobility-plan').hidden=!o.stabilityPlan;
-    $('compare-mobility-plan').disabled=!o.stabilityPlan;
+    $('compare-mobility-plan').disabled=!o.stabilityPlan||!!o.traversePlan;
+    $('compare-mobility-plan').title=o.traversePlan?'Önce geçiş planını kapat.':'';
     $('compare-mobility-plan').textContent=o.mobilityPlan?'v0.21 ile karşılaştır':'Hareket uyarlamasıyla karşılaştır';
     const pa=s.progressAudit;
     text('mp-status',o.mobilityPlan?'Uyarlama etkin':'Yalnız ölçüm');
@@ -145,6 +177,24 @@ function createClearanceView(api){
     get('mp-history').replaceChildren(...cycleRows);
     get('mp-details').hidden=!cycleRows.length;
     text('mp-note','Gerçek dünya X konumu ölçülür. Yalnız açık, yüksek tümsekte tek sağlam arka ayak için uygun yokuş/ilerleme geometrisinde X hedefi genişletilebilir. Adım hedefi tümseğin aşıldığını göstermez.');
+    get('traverse-plan').hidden=!o.mobilityPlan;
+    $('compare-traverse-plan').disabled=!o.mobilityPlan;
+    $('compare-traverse-plan').textContent=o.traversePlan?'v0.22 ile karşılaştır':'Geçiş planıyla karşılaştır';
+    const ta=s.traverseAudit;
+    text('tr-status',o.traversePlan?'Geçiş planı etkin':'Yalnız ölçüm');
+    text('tr-crest',ta?.applicable?(ta.allRearCrestReached?'Yüklü temas doğrulandı':finite(ta.remainingRearMM,'mm',1)+' kaldı'):'—');
+    const exitCount=ta?.feet?.filter(p=>Number.isFinite(p.lastLoadedXMM)&&p.lastLoadedXMM>=ta.exitXMM).length??0;
+    text('tr-exit',ta?.applicable?exitCount+'/'+ta.feet.length+' ayak':'—');
+    text('tr-body',ta?.applicable?finite(ta.bodyLastXMM,'mm',1)+' · çıkışa '+finite(ta.remainingBodyMM,'mm',1):'—');
+    text('tr-result-status',ta?.safeFullTraversal?target+' adım / destek / geçiş doğrulandı':ta?.status==='traversed'?'Geçiş var · güvenli tam koşu değil':ta?trStatus(ta.status):'—');
+    text('tr-plans',o.traversePlan?s.route?.traverse?.adjustedPlans??0:'—');
+    text('tr-shift',o.traversePlan?finite(s.predictive?.maxTraverseShiftMM,'mm',2):'—');
+    text('tr-note',ta?.applicable?'Tepe '+finite(ta.crestXMM,'mm',1)+' (kahverengi) · %5 iniş sınırı '+finite(ta.exitXMM,'mm',1)+' (yeşil). İçi boş işaret en ileri, dolu işaret son yüklü ayak konumu.':'Bu arazi veya başlangıç konumu için tek tümsek geçiş ölçümü uygulanamaz.');
+    drawTraverse(ta);
+    const bestRear=ta?.feet?.filter(f=>f.leg>=2&&Number.isFinite(f.maxLoadedAt)).sort((a,b)=>a.maxLoadedXMM-b.maxLoadedXMM)[0];
+    const jumpAt=ta?.confirmedExitAt??ta?.firstAllCrestAt??bestRear?.maxLoadedAt;
+    const trJump=get('tr-jump');trJump.hidden=!Number.isFinite(jumpAt);trJump.textContent=ta?.confirmedExitAt!=null?'Çıkış kanıtına git':ta?.firstAllCrestAt!=null?'Tepe kanıtına git':'Arka ayak ölçümüne git';
+    trJump.onclick=()=>inspect(jumpAt);
     $('compare-terrain-plan').textContent=o.terrainPlan?'v0.19 ile karşılaştır':'Dengeli yerleşimle karşılaştır';
     text('tp-status',o.terrainPlan?'Etkin':'Kapalı');
     text('tp-tilt',finite(s.walkTilt==null?null:s.walkTilt*180/Math.PI,'°',3));
@@ -202,7 +252,10 @@ function createClearanceView(api){
       measured:'Önceki gerçek ayak açıklığı',retry:'Önceki aynı ayak açıklığı yetersiz',terrain:'Yüksek engel ve açıklık tahmini',reach:'İleri hedef kısaltıldı',unavailable:'Ölçüm kullanılamıyor'};
     const progress=f.progressAudit,progressStatus={waiting:'Başlangıç',moving:'İlerliyor',slow:'Yavaş',stalled:'Duraklama',recovering:'Toparlanma',partial:'Kısmi çevrim',unverified:'Adım kanıtı eksik',unavailable:'Ölçüm yok'};
     text('mp-live',progress?(progress.cycle?'Son ölçülen çevrim '+progress.cycle+' · '+finite(progress.lastCycleAdvanceMM,'mm',3)+' · ':'')+(progressStatus[progress.status]??'Ölçüm bekleniyor'):'');
+    const trf=f.traverseAudit;
+    text('tr-live',trf?.bodyXMM!=null?'Seçili an · '+trStatus(trf.status)+' · gövde X '+finite(trf.bodyXMM,'mm',1)+' · çıkış bekleme '+finite(trf.holdSec,'s',2):'');
     const pp=f.predictive;
+    if(run.options.traversePlan&&Number.isFinite(pp?.traverseCorrectionX))text('tr-live',get('tr-live').textContent+' · Ek ağırlık hedefi '+finite(pp.traverseCorrectionX,'mm',2));
     const lossEvent=run.summary.supportLossAudit?.events.find(e=>f.t>=e.start&&f.t<e.end);
     text('sp-note',lossEvent?(lossEvent.step+'. adım · en az '+lossEvent.minContacts+' temas · '+finite(1000*lossEvent.duration,'ms',3)):
       run.options.stabilityPlan?'Seçili karede ek yumuşatma: %'+fmt(100*(pp?.stabilityCushion??0),1)+(r?.reason==='stability'?' · Ek erken tepe: '+fmt(100*r.peakAdvance,1)+' yüzde puan':''):'Destek kesintileri gerçek fizik alt adımlarından ölçülür.');

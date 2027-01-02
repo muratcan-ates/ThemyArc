@@ -56,7 +56,7 @@ function createPhysicsLab(api){
     resilience:false,traction:false,adaptive:false,patch:'',surfaceLeg:'',
     localControl:false,autoRescue:true,independent:false,footMu:[.65,.25,.45,.55],dropLeg:0,dropMM:0,dropPct:45,
     route:'',avoid:true,economy:true,postX:190,postZ:102,postR:4,
-    endurance:false,predictive:false,clearance:false,replan:false,terrainPlan:false,stabilityPlan:false,mobilityPlan:false,thermal:true,sag:true,resistanceOhm:.25,horizon:6,
+    endurance:false,predictive:false,clearance:false,replan:false,terrainPlan:false,stabilityPlan:false,mobilityPlan:false,traversePlan:false,thermal:true,sag:true,resistanceOhm:.25,horizon:6,
     power:false,priority:'auto',tracking:true,charge:80,startTemp:25,
     ...TAresilience.defaults,impactPct:100*TAresilience.defaults.impactAt};
   const fault={...faultDefaults};
@@ -95,6 +95,7 @@ function createPhysicsLab(api){
           extra.terrainPlan=!!(extra.replan&&(overrides.terrainPlan??fault.terrainPlan));
           extra.stabilityPlan=!!(extra.terrainPlan&&(overrides.stabilityPlan??fault.stabilityPlan));
           extra.mobilityPlan=!!(extra.stabilityPlan&&(overrides.mobilityPlan??fault.mobilityPlan));
+          extra.traversePlan=!!(extra.mobilityPlan&&(overrides.traversePlan??fault.traversePlan));
         }
         if(fault.route==='custom')extra.obstacles=[{x:fault.postX,z:fault.postZ,r:fault.postR}];
       }
@@ -311,6 +312,7 @@ function createPhysicsLab(api){
     $('compare-terrain-plan').disabled=locked;
     $('compare-stability-plan').disabled=locked;
     $('compare-mobility-plan').disabled=locked;
+    $('compare-traverse-plan').disabled=locked;
     $('compare-predictive').disabled=locked;
     $('compare-tracking').disabled=locked;
     $('detect').disabled=$('power-peak').disabled=$('compare-paced').disabled=locked;
@@ -970,7 +972,7 @@ function createPhysicsLab(api){
   $('imu').onchange=$('autoStride').onchange=changeFault;
   for(const key of ['resilience','online','reflex','axis','traction','adaptive','patch'])$(key).onchange=changeFault;
   $('slippery').onclick=()=>{opts.mu=opts.mu===.25?defaults.mu:.25;changeFault()};
-  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced'],['compare-stride','autoStride'],['compare-online','online'],['compare-reflex','reflex'],['compare-traction','traction'],['compare-adaptive','adaptive'],['compare-local','localControl'],['compare-rescue','autoRescue'],['compare-avoid','avoid'],['compare-economy','economy'],['compare-tracking','tracking'],['compare-predictive','predictive'],['compare-clearance','clearance'],['compare-replan','replan'],['compare-terrain-plan','terrainPlan'],['compare-stability-plan','stabilityPlan'],['compare-mobility-plan','mobilityPlan']])$(button).onclick=()=>{
+  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced'],['compare-stride','autoStride'],['compare-online','online'],['compare-reflex','reflex'],['compare-traction','traction'],['compare-adaptive','adaptive'],['compare-local','localControl'],['compare-rescue','autoRescue'],['compare-avoid','avoid'],['compare-economy','economy'],['compare-tracking','tracking'],['compare-predictive','predictive'],['compare-clearance','clearance'],['compare-replan','replan'],['compare-terrain-plan','terrainPlan'],['compare-stability-plan','stabilityPlan'],['compare-mobility-plan','mobilityPlan'],['compare-traverse-plan','traversePlan']])$(button).onclick=()=>{
     refs[mode]=current;
     selectCurve(defaultCurve());
     $(toggle).click();
@@ -1015,6 +1017,7 @@ function createPhysicsLab(api){
     if(o.terrainPlan)cols.push('stability_plan_enabled','support_loss_event','support_loss_start_s','support_loss_end_s','support_loss_duration_ms','support_loss_free_ms','support_loss_min_contacts','support_loss_start_mask','support_loss_min_mask');
     if(o.stabilityPlan)cols.push('stability_cushion','stability_retimed',
       'mobility_plan_enabled','progress_cycle','progress_completed_cycles','progress_status','progress_event','progress_stalled','progress_stall_age','progress_last_cycle_mm','progress_last_three_mean_mm','progress_net_final_mm','ridge_crest_x_mm','rear_min_last_x_mm','rear_min_max_x_mm','mobility_adjusted','mobility_advance_mm','mobility_x_limit_mm');
+    if(o.mobilityPlan)cols.push('traverse_plan_enabled','traverse_status','traverse_body_x_mm','traverse_crest_x_mm','traverse_exit_x_mm','traverse_remaining_rear_mm','traverse_remaining_feet_exit_mm','traverse_hold_s','traverse_all_rear_crest_reached','traverse_all_crest_s','traverse_confirmed_exit_s','traverse_safe_full','traverse_foot_last_x_mm','traverse_foot_max_x_mm','traverse_events','traverse_state','traverse_adjusted','traverse_lower_mm','traverse_upper_mm','traverse_com_goal_mm','traverse_com_correction_mm','traverse_com_rate_mm_s');
     if(o.terrainPlan)cols.push('terrain_x_offset_mm','terrain_z_offset_mm','terrain_previous_x_offset_mm','terrain_previous_z_offset_mm','terrain_candidate_count','terrain_score','terrain_adjusted','terrain_transfer_reduction_mm','terrain_transfer_entry');
     if(o.replan)cols.push('replan_step','replan_leg','replan_base_peak_phase','replan_peak_phase','replan_base_stride_mm','replan_stride_mm',
       'replan_spread_mm','replan_predicted_gap_mm','replan_previous_gap_mm','replan_observed_gap_mm','replan_terrain_cut_mm','replan_reason','replan_support_factor','replan_anchor_spread_mm',
@@ -1128,6 +1131,16 @@ function createPhysicsLab(api){
           final?minRear('lastContactXMM'):'',final?minRear('maxContactXMM'):'',
           route?.mobilityAdjusted==null?'':+route.mobilityAdjusted,route?.mobilityAdvanceMM??'',route?.mobilityXLimitMM??'');
       }
+      if(o.mobilityPlan){
+        const v=summary.traverseAudit,a=f.traverseAudit,p=summary.route?.plans[f.resilience?.step-1],last=f===frames.at(-1);
+        const footValues=k=>v?.applicable?v.feet.map(r=>(r.leg+1)+':'+(r[k]??'')).join('|'):'';
+        row.push(+!!o.traversePlan,a?.status??'',a?.bodyXMM??'',v?.crestXMM??'',v?.exitXMM??'',
+          a?.remainingRearMM??'',a?.remainingFeetExitMM??'',a?.holdSec??'',
+          a?.allRearCrestReached==null?'':+a.allRearCrestReached,a?.firstAllCrestAt??'',a?.confirmedExitAt??'',
+          last&&v?+!!v.safeFullTraversal:'',last?footValues('lastLoadedXMM'):'',last?footValues('maxLoadedXMM'):'',
+          last?v?.events?.map(e=>e.type+':'+e.t).join('|')??'':'',p?.traverseState??'',
+          p?.traverseAdjusted==null?'':+p.traverseAdjusted,p?.traverseLowerMM??'',p?.traverseUpperMM??'',f.predictive?.traverseGoalX??'',f.predictive?.traverseCorrectionX??'',f.predictive?.traverseCorrectionVX??'');
+      }
       if(o.terrainPlan){
         const p=summary.route?.plans[f.resilience?.step-1];
         row.push(p?.xOffsetMM??'',p?.side??'',p?.previousXOffsetMM??'',p?.previousSideMM??'',p?.terrainCandidateCount??'',p?.terrainScore??'',p?.terrainAdjusted==null?'':+p.terrainAdjusted,
@@ -1238,7 +1251,7 @@ function createPhysicsLab(api){
     refs.fault=null;
     choose('fault');visit('physics');
   };
-  function openDrive(sensing,resilience=false,traction=false,adaptive=false,localControl=false,route='',power=false,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false,stabilityPlan=false,mobilityPlan=false){
+  function openDrive(sensing,resilience=false,traction=false,adaptive=false,localControl=false,route='',power=false,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false,stabilityPlan=false,mobilityPlan=false,traversePlan=false){
     document.querySelector('[data-count="4"]').click();
     Object.assign(fault,faultDefaults,{drive:true,resilience,traction},sensing?{failedLeg:3,cycles:3,imu:true,autoStride:true}:{});
     refs.fault=null;
@@ -1248,7 +1261,7 @@ function createPhysicsLab(api){
     if(localControl){
       opts.mu=.65;
       if(endurance&&!predictive)Object.assign(opts,{terrain:'flat',roughness:0});
-      Object.assign(fault,{localControl,route,power,endurance,predictive,clearance,replan,terrainPlan,stabilityPlan,mobilityPlan,independent:!route,dropMM:route?0:9,axis:'x',patch:''});
+      Object.assign(fault,{localControl,route,power,endurance,predictive,clearance,replan,terrainPlan,stabilityPlan,mobilityPlan,traversePlan,independent:!route,dropMM:route?0:9,axis:'x',patch:''});
     }
     if(predictive)fault.horizon=30;
     if(clearance)opts.roughness=stabilityPlan?25:terrainPlan?30:replan?25:18;
@@ -1261,6 +1274,7 @@ function createPhysicsLab(api){
   document.getElementById('feedbackNow').onclick=()=>openDrive(true);
   document.getElementById('resilienceNow').onclick=()=>openDrive(true,true);
   document.getElementById('routeNow').onclick=()=>openDrive(true,true,true,true,true,'pair');
+  document.getElementById('traversePlanNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true,true,true,true,true,true,true);
   document.getElementById('mobilityPlanNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true,true,true,true,true,true);
   document.getElementById('stabilityPlanNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true,true,true,true,true);
   document.getElementById('terrainPlanNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true,true,true,true);

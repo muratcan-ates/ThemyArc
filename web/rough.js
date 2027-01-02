@@ -264,6 +264,111 @@ const TArough = (() => {
     return {observe,boundary,seal,frame,finish};
   }
 
+  // Gauss sırtının tepesini ve açıkça tanımlı iniş sınırını gerçek yük
+  // taşıyan ayaklarla doğrula. Bu yalnız ölçümdür, komut/kuvvet üretilmez.
+  function createTraverseAudit({terrain,roughness,start,period,maxStepSec,order,enabled=false,roundoff=0}){
+    if(!Number.isFinite(start)||!Number.isFinite(period)||period<=0||
+       !Number.isFinite(maxStepSec)||maxStepSec<=0||
+       !Array.isArray(order)||order.length!==3||new Set(order).size!==3||
+       order.some(leg=>!Number.isInteger(leg)||leg<0||leg>3))
+      throw new RangeError('Sırt geçişi için geçerli fizik zamanları ve üç sağlam ayak gerekli.');
+    let applicable=terrain==='ridge'&&roughness>0;
+    let reason=terrain!=='ridge'?'not-ridge':!(roughness>0)?'zero-height':null;
+    const bounds=applicable?ground.ridgeBounds():null;
+    const crestXMM=bounds?.crestXMM??null,exitXMM=bounds?.exitXMM??null;
+    const feet=applicable?order.map(leg=>({leg,lastLoadedXMM:null,maxLoadedXMM:null,lastLoadedAt:null,maxLoadedAt:null,
+      firstCrestAt:null,firstExitAt:null})):[];
+    const rear=feet.filter(f=>f.leg>=2),fresh=Array(feet.length).fill(false);
+    const allMask=(1<<feet.length)-1,events=[];
+    const tol=Math.max(roundoff,period*1e-10);
+    let status=applicable?'waiting':'inapplicable',started=false,sealed=false,lastT=null,holdSec=0;
+    let bodyStartXMM=null,bodyLastXMM=null,bodyMaxXMM=null,allRearCrestReached=null;
+    let firstAllCrestAt=null,firstExitCandidateAt=null,exitCandidateSince=null,confirmedExitAt=null,firstConfirmedExitAt=null;
+    let loadedMask=0,completedHorizon=false,endedAt=null;
+    const enough=(indices,x)=>indices.every(i=>fresh[i]&&feet[i].lastLoadedXMM!==null&&feet[i].lastLoadedXMM>=x);
+    const indices=feet.map((_,i)=>i);
+    function reset(t,why){
+      if(exitCandidateSince!==null)events.push({type:'exitReset',t,reason:why});
+      exitCandidateSince=confirmedExitAt=null;holdSec=0;loadedMask=0;
+    }
+    function remember(t,x,observedFeet){
+      let mask=0,loaded=0;
+      for(let i=0;i<feet.length;i++){
+        const r=feet[i],f=observedFeet[r.leg];
+        if(!(f.actualNormal>0))continue;
+        const wx=(x+f.rx)*1000;
+        r.lastLoadedXMM=wx;r.lastLoadedAt=t;fresh[i]=true;loaded++;
+        if(r.maxLoadedXMM===null||wx>r.maxLoadedXMM){r.maxLoadedXMM=wx;r.maxLoadedAt=t;}
+        if(wx>=crestXMM&&r.firstCrestAt===null)r.firstCrestAt=t;
+        if(wx>=exitXMM){r.firstExitAt??=t;mask|=1<<i;}
+      }
+      allRearCrestReached=rear.every(f=>f.firstCrestAt!==null);
+      return {mask,loaded};
+    }
+    function observe(t,x,observedFeet){
+      if(!applicable||sealed||!Number.isFinite(t)||t<start-tol)return;
+      if(lastT!==null&&t<=lastT)return; // aynı veya ters zaman yeni kanıt değildir
+      if(!started){
+        if(t>start+tol){status='unavailable';reason='missing-start';applicable=false;return;}
+        if(!Number.isFinite(x)){status='unavailable';reason='invalid-start';applicable=false;return;}
+        started=true;bodyStartXMM=bodyLastXMM=bodyMaxXMM=x*1000;
+        if(bodyStartXMM>=crestXMM){applicable=false;status='inapplicable';reason='start-beyond-crest';return;}
+      }
+      const valid=Number.isFinite(x)&&Array.isArray(observedFeet)&&feet.every(r=>{
+        const f=observedFeet[r.leg];return Number.isFinite(f?.actualNormal)&&f.actualNormal>=0&&
+          (!(f.actualNormal>0)||Number.isFinite(f.rx));
+      });
+      if((lastT!==null&&t-lastT>maxStepSec+tol)||!valid){
+        reset(t,!valid?'invalid-observation':'observation-gap');fresh.fill(false);
+      }
+      lastT=t;
+      if(!valid){status='unavailable';reason='invalid-observation';return;}
+      reason=null;bodyLastXMM=x*1000;bodyMaxXMM=Math.max(bodyMaxXMM,bodyLastXMM);
+      const {mask,loaded}=remember(t,x,observedFeet);
+      const atCrest=bodyLastXMM>=crestXMM&&enough(indices,crestXMM);
+      if(atCrest&&firstAllCrestAt===null){firstAllCrestAt=t;events.push({type:'crest',t});}
+      const beyond=bodyLastXMM>=exitXMM&&enough(indices,exitXMM)&&loaded>=2;
+      if(!beyond){
+        reset(t,loaded<2?'support-loss':bodyLastXMM<exitXMM?'body-retreat':'contact-retreat');
+        status=atCrest?'crest':'approach';return;
+      }
+      if(exitCandidateSince===null){
+        exitCandidateSince=t;firstExitCandidateAt??=t;
+        events.push({type:'exitCandidate',t});
+      }
+      loadedMask|=mask;holdSec=t-exitCandidateSince;
+      if(holdSec+tol>=period&&loadedMask===allMask){
+        if(confirmedExitAt===null){
+          confirmedExitAt=t;firstConfirmedExitAt??=t;
+          events.push({type:'exitConfirmed',t});
+        }
+        status='traversed';
+      }else status='holding';
+    }
+    function deficit(records,threshold){
+      if(!applicable||!records.length||records.some(f=>f.lastLoadedXMM===null))return null;
+      return Math.max(0,threshold-Math.min(...records.map(f=>f.lastLoadedXMM)));
+    }
+    function frame(){
+      return {status,bodyXMM:bodyLastXMM,remainingBodyMM:applicable&&bodyLastXMM!==null?Math.max(0,exitXMM-bodyLastXMM):null,
+        remainingRearMM:deficit(rear,crestXMM),remainingFeetExitMM:deficit(feet,exitXMM),holdSec,allRearCrestReached,
+        firstAllCrestAt,confirmedExitAt,firstConfirmedExitAt,exitCandidateSince};
+    }
+    function seal(t,complete){
+      if(sealed)return;
+      sealed=true;endedAt=t;completedHorizon=!!complete;
+      if(applicable&&!started){status='unavailable';reason='before-walk';}
+    }
+    function finish({allSteps=false,safeSupport=false}={}){
+      return {enabled,applicable,reason,...frame(),crestXMM,exitXMM,entryXMM:bounds?.entryXMM??null,
+        descentFraction:bounds?.descentFraction??null,holdRequiredSec:applicable?period:null,bodyStartXMM,
+        bodyLastXMM,bodyMaxXMM,firstExitCandidateAt,completedHorizon,endedAt,
+        allSteps,safeSupport,safeFullTraversal:status==='traversed'&&completedHorizon&&allSteps&&safeSupport,
+        feet:feet.map(f=>({...f})),events:events.map(e=>({...e}))};
+    }
+    return {observe,frame,seal,finish};
+  }
+
   function simulate(n,C,options={}) {
     const params={...defaults,...options};
     walk.check(n,C,params);
@@ -272,7 +377,7 @@ const TArough = (() => {
       throw new RangeError('Ayak uyarlaması ve gövde dengeleme açık veya kapalı olmalı.');
     const {failedLeg,faultAt=.25}=params;
     const fault=failedLeg!==undefined;
-    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false,stabilityPlan=false,mobilityPlan=false}=params;
+    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false,stabilityPlan=false,mobilityPlan=false,traversePlan=false}=params;
     const maxCycles=endurance?30:3;
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>maxCycles)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–'+maxCycles+' arasında olmalı.');
@@ -312,6 +417,8 @@ const TArough = (() => {
       throw new RangeError('İniş/kalkış dengelemesi için dengeli arazi yerleşimi gerekli.');
     if(typeof mobilityPlan!=='boolean'||(mobilityPlan&&!stabilityPlan))
       throw new RangeError('Ölçülen ilerleme deneyi için iniş/kalkış dengelemesi gerekli.');
+    if(typeof traversePlan!=='boolean'||(traversePlan&&!mobilityPlan))
+      throw new RangeError('Sırt geçişi için ölçülen ilerleme deneyi gerekli.');
     const supportAudit=terrainPlan&&params.stabilityPlan!==undefined?createSupportAudit():null;
     const tractionModel=resilience?(node?require('./traction.js'):TAtraction):null;
     if(params.traction)params.maxStride=tractionModel.strideLimit(params.maxStride);
@@ -357,7 +464,7 @@ const TArough = (() => {
     const verifier=predictor?verifySteps(recovery,transitionEnd,C.period,cycles,roundoff):null;
     const progressAudit=stabilityPlan&&params.mobilityPlan!==undefined?createProgressAudit({
       start:transitionEnd,period:C.period,cycles,roundoff,order:recovery.order,enabled:mobilityPlan,
-      ridgeCrestXMM:terrain==='ridge'&&roughness>0?120:null}):null;
+      ridgeCrestXMM:terrain==='ridge'&&roughness>0?ground.ridgeBounds().crestXMM:null}):null;
     // Gecikme örnek aralığının katı olmayabilir. Her çevrim için tam
     // sınırdaki pozu kaydet ki çevrim mesafeleri net ilerlemeyi versin.
     let cycleEdge=drive&&moving&&cycles>1?transitionEnd+C.period:Infinity;
@@ -367,6 +474,8 @@ const TArough = (() => {
     const ix=mass*(width**2+.04**2)/12, iy=mass*(length**2+width**2)/12, iz=mass*(length**2+.04**2)/12;
     const dtMax=Math.min(.0005,C.period*Math.min(C.duty,1-C.duty)/32);
     const postDt=fault?Math.min(dtMax,C.period*Math.min(recovery.duty,1-recovery.duty)/32):dtMax;
+    const traverseAudit=mobilityPlan&&params.traversePlan!==undefined?createTraverseAudit({terrain,roughness,
+      start:transitionEnd,period:C.period,maxStepSec:Math.max(dtMax,postDt),order:recovery.order,enabled:traversePlan,roundoff}):null;
     const resistance=Math.max(walk.tangent,1.9*damping);
     let x=0,y=-Infinity,z=0,vx=0,vy=0,vz=0,pitch=0,roll=0,rollRate=0,pitchMomentum=0;
     // İki koşulda da ilk anda yaylar yüksüz. En yüksek hedef zemine değsin.
@@ -580,6 +689,10 @@ const TArough = (() => {
           progressAudit.boundary(t,x,z,verifier.history());
         if(stop||t===endTime)progressAudit.seal(t,x,z,verifier.history());
       }
+      if(traverseAudit){
+        traverseAudit.observe(t,x,feet);
+        if(stop||t===endTime)traverseAudit.seal(t,!stop&&t===endTime);
+      }
       const verifiedClearance=clearanceControl&&stepEvent;
       const lossChanged=drop&&lab.observe(t,feet,roundoff);
       const rescueChanged=rescue&&t>=transitionEnd&&rescue.observe(t,feet);
@@ -606,6 +719,7 @@ const TArough = (() => {
         if(clearanceControl)frame.clearanceControl=clearanceControl.frame();
         if(replanControl)frame.replanControl=replanControl.frame();
         if(progressAudit)frame.progressAudit=progressAudit.frame();
+        if(traverseAudit)frame.traverseAudit=traverseAudit.frame();
         if(run&&!regular)frame.regular=false;
         if(run){
           for(let i=0;i<n;i++)if(!feet[i].target.disabled)legs[i].caps={...feet[i].caps};
@@ -766,6 +880,8 @@ const TArough = (() => {
       ...(stepAudit?{stepAudit}:{}),
       ...(supportAudit?{supportLossAudit:supportAudit.finish()}:{}),
       ...(progressAudit?{progressAudit:progressAudit.finish()}:{}),
+      ...(traverseAudit?{traverseAudit:traverseAudit.finish({allSteps:confirmedSteps===cycles*3,
+        safeSupport:joined!=null&&minLoads>=2&&underTwo===0&&walkFreeTime===0})}:{}),
       ...(clearanceControl?{clearanceControl:clearanceSummary}:{}),
       ...(replanControl?{replanControl:replanSummary}:{}),
       ...(loop?{imu:loop.summary()}:{}),
@@ -784,6 +900,6 @@ const TArough = (() => {
         postTorque:postTorque?.peak??null,postMinContacts:postMin?.contacts??null,
         postPeakForce:postForce?.fy??null,postSlipTime:lost?postSlipTime:null}:{})}};
   }
-  return {simulate,pose,defaults,createSupportAudit,createProgressAudit};
+  return {simulate,pose,defaults,createSupportAudit,createProgressAudit,createTraverseAudit};
 })();
 if (typeof module!=='undefined') module.exports=TArough;

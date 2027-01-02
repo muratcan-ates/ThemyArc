@@ -25,6 +25,13 @@
 :is(.cv-events,.cv-mp-history) button[aria-current=step]{outline:2px solid #173c4d;outline-offset:-2px}
 :is(.cv-events,.cv-mp-history) small{display:block;font-size:11px}
 @container(max-width:560px){.cv-grid{grid-template-columns:1fr;gap:5px}.cv-grid>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:6px 10px}.cv-grid b{font-size:17px}.cv-grid span{flex-basis:100%}:is(.cv-events,.cv-mp-history){grid-template-columns:repeat(4,minmax(0,1fr))}.cv-data strong{font-size:15px}}
+.cv-tr-footrow{display:grid;gap:5px;padding:8px 0;border-bottom:1px solid #c0d8d4;font-size:13px}
+.cv-tr-footlabel{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 10px}
+.cv-tr-track{position:relative;height:13px;border-radius:6px;background:#d4e9e4;overflow:hidden}
+.cv-tr-marker{position:absolute;top:0;bottom:0;width:2px;background:#77521d}
+.cv-tr-marker.exit{background:#00695c}
+.cv-tr-dot{position:absolute;top:2px;bottom:2px;width:9px;border-radius:50%;transform:translateX(-50%);background:#213e59}
+.cv-tr-dot.farthest{border:2px solid #213e59;background:#fff;box-sizing:border-box}
 </style>
 <section class="t-card" id="ph-clearance-view" hidden aria-labelledby="ph-clearance-title">
   <div class="t-row"><h2 id="ph-clearance-title">Engebede adım planlama</h2><span class="cv-status"></span></div>
@@ -103,6 +110,25 @@
           </div>
           <div class="cv-replan-result cv-mp-result" hidden><strong>Aynı koşullar · yalnız hareket uyarlaması değişti</strong><p class="cv-mp-comparison"></p></div>
           <details class="cv-mp-details"><summary>Çevrimlere göre gerçek gövde ilerlemesi</summary><div class="cv-mp-history" role="group" aria-label="İlerleme çevrimleri"></div></details>
+          <section class="cv-replan cv-traverse-plan" hidden aria-labelledby="ph-traverse-plan-title">
+            <div class="t-row"><h3 id="ph-traverse-plan-title" style="margin:0;font-size:16px">Tümsek geçişi kanıtı</h3><span class="cv-tr-status"></span></div>
+            <div class="cv-data">
+              <div>Arka ayak tepe kanıtı<strong class="cv-tr-crest"></strong></div>
+              <div>Sağlam ayakların çıkış kanıtı<strong class="cv-tr-exit"></strong></div>
+              <div>Gövde dünya X<strong class="cv-tr-body"></strong></div>
+              <div>Geçiş durumu<strong class="cv-tr-result-status"></strong></div>
+              <div>Uyarlanan basış planları<strong class="cv-tr-plans"></strong></div>
+              <div>Ek ağırlık aktarımı<strong class="cv-tr-shift"></strong></div>
+            </div>
+            <p class="cv-note cv-tr-note"></p>
+            <div class="cv-tr-footrows" aria-label="Sağlam ayak dünyadaki son yüklü konumu"></div>
+            <p class="cv-note cv-tr-live"></p>
+            <div class="cv-actions">
+              <button type="button" class="ph-link" id="ph-compare-traverse-plan">v0.22 ile karşılaştır</button>
+              <button type="button" class="ph-link cv-tr-jump" hidden>Geçiş kanıtına git</button>
+            </div>
+            <div class="cv-replan-result cv-tr-result" hidden><strong>Aynı koşullar · yalnız geçiş planı değişti</strong><p class="cv-tr-comparison"></p></div>
+          </section>
         </section>
       </section>
     </section>

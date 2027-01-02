@@ -2,6 +2,13 @@
 const TAground = (() => {
   'use strict';
   const tau=2*Math.PI;
+  const ridgeProfile=Object.freeze({center:.12,width:.075});
+  // Gauss sırtı asimptotiktir. İniş ölçütü tepenin %5 yüksekliğidir.
+  function ridgeBounds(fraction=.05){
+    if(!Number.isFinite(fraction)||fraction<=0||fraction>=1)throw new RangeError('Geçerli sırt yükseklik oranı gerekli.');
+    const {center,width}=ridgeProfile,edge=width*Math.sqrt(-Math.log(fraction));
+    return {crestXMM:center*1000,entryXMM:(center-edge)*1000,exitXMM:(center+edge)*1000,descentFraction:fraction};
+  }
   const ax=tau/.34, az=tau/.60, bx=tau/.55, bz=-tau/.38;
 
   // Genlik arayüzde mm. Girdi konumları ve yükseklik metre, kısmi türevler m/m.
@@ -13,7 +20,7 @@ const TAground = (() => {
     const amplitude=roughness*.001;
     // Tümsek eksenine dik birim yön. Çapraz sırt sağdaki ayaklara daha erken ulaşır.
     const nx=terrain==='cross' ? .6 : 1, nz=terrain==='cross' ? .8 : 0;
-    const width=.075, center=.12;
+    const {width,center}=ridgeProfile;
     return function sample(x,z) {
       if (!Number.isFinite(x) || !Number.isFinite(z))
         throw new RangeError('Zemin konumu sonlu olmalı.');
@@ -48,6 +55,6 @@ const TAground = (() => {
     }
     return {world,local};
   }
-  return {create,rotation};
+  return {create,rotation,ridgeBounds};
 })();
 if (typeof module!=='undefined') module.exports=TAground;

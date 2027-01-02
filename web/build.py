@@ -22,6 +22,7 @@ MODULES = {
     "ECONOMY": "economy.js", "ROUTE": "route.js",
     "PREDICTIVE": "predictive.js", "PREDICTIVEVIEW": "predictive-view.js", "PREDICTIVEPANEL": "predictive.frag",
     "CLEARANCE": "clearance.js", "CLEARANCEVIEW": "clearance-view.js", "CLEARANCEPANEL": "clearance.frag",
+    "REPLAN": "replan.js",
     "RANGE": "range.js", "ENDURANCE": "endurance.js",
     "ENDURANCEPANEL": "endurance.frag", "ENDURANCEVIEW": "endurance-view.js",
     "POWER": "power.js", "PRIORITY": "priority.js",

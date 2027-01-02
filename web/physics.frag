@@ -230,6 +230,8 @@
 <p class="t-small" id="ph-predictive-note"></p>
 <label class="ph-balance-check"><input type="checkbox" id="ph-clearance">Araziye uyarlanan salınım ve adım planlama</label>
 <p class="t-small" id="ph-clearance-note"></p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-replan">Yüksek engelde destek aktarımı ve yeniden planlama</label>
+<p class="t-small" id="ph-replan-note"></p>
 </div>
 </div>
 <div id="ph-legacy-economy">

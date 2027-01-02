@@ -15,6 +15,10 @@
 .cv-actions{display:flex;gap:8px 14px;flex-wrap:wrap;margin:10px 0}
 .cv-result{border-left:3px solid #07816f;background:#f2f8f7;padding:9px 11px;margin:10px 0}
 .cv-result p,.cv-note{font-size:13px;margin:5px 0;line-height:1.5}
+.cv-replan{border:1px solid #bad6d0;background:#f1f8f6;border-radius:10px;padding:12px;margin:12px 0}
+.cv-replan .cv-data div{border-color:#c0d8d4;background:#fff}
+.cv-replan .cv-data strong{color:#16475a}
+.cv-replan-result{margin-top:10px;font-size:13px;padding:9px;background:white;border-left:3px solid #07816f}
 .cv-events{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0;max-height:240px;overflow-y:auto}
 .cv-events button{font:inherit;font-size:12px;border:1px solid #b9d4d2;border-radius:7px;color:#07594e;background:#e6f4ef;padding:5px 2px;min-width:0}
 .cv-events button.warn{background:#fff0df;color:#8b4418;border-color:#d5a477}
@@ -44,5 +48,17 @@
     <button type="button" class="ph-link cv-jump" hidden>İlk uyarlanan adıma git</button>
   </div>
   <div class="cv-result" hidden><strong>Aynı koşullar, yalnız adım planlama ayarı değişti</strong><p class="cv-comparison"></p></div>
+  <section class="cv-replan" hidden aria-labelledby="ph-replan-title">
+    <div class="t-row"><h3 id="ph-replan-title" style="margin:0;font-size:16px">Yüksek engelde yeniden planlama</h3><span class="cv-rp-status"></span></div>
+    <div class="cv-data">
+      <div>Toplam öngörülü kaydırma<strong class="cv-rp-shift"></strong></div>
+      <div>Salınım / destek / iniş uyarlaması<strong class="cv-rp-count"></strong></div>
+      <div>Seçili adım · yatay hedef<strong class="cv-rp-stride"></strong></div>
+      <div>Seçili adım · kaldırma tepesi<strong class="cv-rp-peak"></strong></div>
+    </div>
+    <p class="cv-note cv-rp-reason"></p>
+    <div class="cv-actions"><button type="button" id="ph-compare-replan" class="ph-link">v0.18 ile karşılaştır</button></div>
+    <div class="cv-replan-result" hidden><strong>Aynı koşullar · yalnız yeniden planlama değişti</strong><p class="cv-rp-comparison"></p></div>
+  </section>
   <div class="cv-history" hidden><div class="t-row"><strong>Adım planları</strong><span class="cv-history-label"></span></div><div class="cv-events" role="group" aria-label="Adım planı zaman çizelgesi"></div><p class="cv-note">Bir adımı seçerek ölçülen en büyük zemin açıklığına en yakın kayıt karesine git.</p></div>
 </section>

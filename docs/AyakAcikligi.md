@@ -1,5 +1,7 @@
 # ThemyArc 0.18.0 — Araziye uyarlanan ayak açıklığı
 
+> Bu belge v0.18 deneylerini tarihsel olarak korur. 22 ve 25 mm tümseklerde kalan fiziksel kalkış sorununa yönelik v0.19 çözümü için [Yeniden planlama](YenidenPlanlama.md) belgesine bak.
+
 ## Sorunun tanısı
 
 v0.17, 18 mm enine tümsekte sağ arka bacağı devre dışı olan ARC-4 ile 30 çevrimde 89 adım raporlamıştı. Fizik alt adımlarını ayrı inceleyince ikinci çevrimin ikinci salınımında (beşinci adım, sol arka ayak, plan başlangıcı 8,353333 s) gerçek kalkış izni ve yeniden temas bulundu. Ayak en çok **1,040144 mm** ayrılmıştı; 1 mm eşiğini yaklaşık 4,4 ms boyunca geçti. 5 ms aralıklı görsel kayıt bunu kaçırmıştı.

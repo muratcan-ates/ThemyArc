@@ -1,9 +1,12 @@
-# ThemyArc 0.18.0 • Doğrulama notları
+# ThemyArc 0.19.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Yeniden planlama | [Destek geometrisi](../tests/replan-support.test.js), [Salınım planı](../tests/replan.test.js), [Fizik entegrasyonu](../tests/replan-integration.test.js), [Erken durma](../tests/replan-stop.test.js) | Komut sınırları, nedensel plan, 25 mm tümsekte 90 gerçek adım, kapalıyken v0.18 kareleriyle tam eşitlik, yavaş servo ve pil tükenmesi |
+| ARC-4 • Yeniden planlama matrisi | [Kayıt doğrulaması](../tests/replan-matrix.test.js), [Deneyler](YenidenPlanlama.md) | 24 eşlenik koşu, fiziksel adım sayımı, destek süresi, enerji, önceki sürüm eşitliği |
+| ARC-4 • Yeniden planlama paneli | [Çevrimdışı Chromium](../tests/replan_browser.py) | 25 mm tümsek, fiziksel olaylar, CSV, aynı koşulda v0.18 karşılaştırması, dar ekranlar ve yedek çizim |
 | ARC-4 • Ayak açıklığı | [Denetleyici birimleri](../tests/clearance.test.js), [Fizik entegrasyonu](../tests/clearance-integration.test.js) | Sınırlandırılmış ve nedensel erken kaldırma, gerçek temas kanıtı, 18 mm tümsekte 30 çevrim, yavaş servo başarısızlıkları, enerji ve tork |
 | ARC-4 • Arazi açıklığı matrisi | [Kayıt doğrulaması](../tests/clearance-matrix.test.js), [Deneyler](AyakAcikligi.md) | v0.17 fizik yörüngesi ile aynı koşullar, nominal ve stres koşulları, keşif deneyleri |
 | ARC-4 • Ayak açıklığı paneli | [Çevrimdışı Chromium](../tests/clearance_browser.py) | Gerçek 90 adım, eski 89 seyrek ölçümün ayrıştırılması, CSV, aynı koşulda karşılaştırma, ekran genişlikleri, Worker ve WebGL yedekleri |

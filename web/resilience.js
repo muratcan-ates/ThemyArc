@@ -43,7 +43,7 @@ const TAresilience=(()=>{
       reacting=reflex&&stabilize&&m.t-alarm<.20;
       return reacting;
     }
-    function step(t,x,z,offset,gripCut=0,supportCut,sensors){
+    function step(t,x,z,offset,gripCut=0,supportCut,sensors,terrainCaution){
       if(t<nextStep-eps)return false;
       const status=sensor.state(),leg=recovery.order[decisions.length%3];
       // İki kalkış arasındaki kısa bir kaymayı da sonraki kararda değerlendir.
@@ -52,7 +52,8 @@ const TAresilience=(()=>{
       if(supportCut)gripCut=Math.max(gripCut,supportCut(leg));
       const readings=policy?sensors():null;
       const priority=policy?.choose({...readings,slip,disturbed,gripCut});
-      const choice=planner?planner.choose(x,z,leg,slip,disturbed,offset,gripCut,priority?.mode):{stride,terrainStride:stride};
+      const terrainCut=terrainCaution?.(leg)??0;
+      const choice=planner?planner.choose(x,z,leg,slip,disturbed,offset,gripCut,priority?.mode,terrainCut):{stride,terrainStride:stride};
       if(priority)choice.priority={...priority,...readings};
       stride=choice.stride;
       if(route){
@@ -84,6 +85,7 @@ const TAresilience=(()=>{
     }
     return {kick,response,step,observe,advance,
       get leg(){return decisions.at(-1)?.leg},
+      get decision(){return decisions.at(-1)},
       get changed(){return changed},
       get next(){return Math.min(nextStep,impulse&&!impact.applied?impact.t:Infinity)},
       frame:()=>({...sensor.state(),stride,reacting,step:decisions.length}),

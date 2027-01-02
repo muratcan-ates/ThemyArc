@@ -1,10 +1,18 @@
-# ThemyArc 0.18.0
+# ThemyArc 0.19.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 25 mm tümsekte öngörülü yeniden planlama
+
+**ARC-4 25 mm tümsek · yeniden planla** kısayoluyla 30 çevrimlik üç ayaklı deneyi aç. Yeni denetleyici ölçülen destek geometrisine göre öngörülü ağırlık aktarımını genişletir, riskli salınımın tepesini erkene alır ve mevcut basış planlayıcısından daha kısa ileri hedef ister.
+
+25 mm tümsekte v0.18'de eksik kalan fiziksel adım tamamlanıyor: **90/90 gerçek adım, 0 ms iki ayaktan az destek süresi**. Adımlar fizik alt adımlarında gerçek izin, yüksüz açıklık ve yeniden yüklenmeyle doğrulanıyor. Eski denetleyicinin aynı koşullardaki sonucunu panelden karşılaştırabilirsin.
+
+[Teknik model ve deneyler](docs/YenidenPlanlama.md) · [Nominal arazi CSV](examples/replan-terrain.csv) · [Stres CSV](examples/replan-stress.csv) · [Yüksek arazi CSV](examples/replan-exploratory.csv)
 
 ## ARC-4 yüksek tümsekte ayaklarını zeminden güvenle ayırabilir mi?
 
@@ -16,7 +24,7 @@
 
 v0.17'nin 18 mm tümsekte raporladığı 89 adımın nedeni seyrek örneklemeydi. Alt adım kanıtları aynı fizik yörüngesinde 90 adımı doğruladı. Beşinci adımda tepe açıklığı 1,040 mm idi ve 1 mm eşiğini yalnız yaklaşık 4,4 ms geçti.
 
-**18 mm tümsekte en küçük fiziksel tepe açıklığı 1,040 → 1,529 mm (%46,96 artış)** ve 90/90 adım, 0 ms destek kaybı ölçüldü. Dört nominal ve dört stres koşusunun tamamı 90/90 adımla kayıpsız bitti. 18 mm koşuda net ilerleme %1,75, dalgalı 12 mm koşuda %3,32 azaldı. 22/25 mm tümsek keşif deneylerinde destek kaybı arttı ve bir adım eksik kaldı; 18 mm dalgalı keşif koşulunda da destek kaybı sürdü.
+**18 mm tümsekte en küçük fiziksel tepe açıklığı 1,040 → 1,529 mm (%46,96 artış)** ve 90/90 adım, 0 ms destek kaybı ölçüldü. Dört nominal ve dört stres koşusunun tamamı 90/90 adımla kayıpsız bitti. 18 mm koşuda net ilerleme %1,75, dalgalı 12 mm koşuda %3,32 azaldı. v0.18'in tarihsel 22/25 mm tümsek keşif deneylerinde destek kaybı arttı ve bir adım eksik kaldı; 18 mm dalgalı keşif koşulunda da destek kaybı sürdü. Bu üç sorun v0.19'un isteğe bağlı yeniden planlamasında giderildi.
 
 [Model, doğrulama ve sınırlar](docs/AyakAcikligi.md) · [Nominal arazi](examples/clearance-terrain.csv) · [Stres](examples/clearance-stress.csv) · [Keşif koşulları](examples/clearance-exploratory.csv)
 

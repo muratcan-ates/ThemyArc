@@ -18,6 +18,8 @@ ARC-4’te [üç ayakla yürüyüş](UcAyak.md) gövdeyi sağlam ayaklara doğru
 
 **ARC-4 engel ve enerji deneyi** ile [ayağın hangi yoldan geçeceğini ve adım uzunluğunun enerjiye etkisini](BasisPlani.md) incele. Turuncu daireler dünya koordinatlarında sabittir. Model, ayak ucunun engel sınırını geçip geçmediğini ardışık fizik konumları arasında da kontrol eder. Kesişmede deney durur. Engelin gövdeye veya bacağa uygulayacağı kuvvet hesaplanmaz.
 
+**ARC-4 25 mm tümsek · yeniden planla** ile [yüksek engelde öngörülü yeniden planlama](YenidenPlanlama.md) deneyini başlat. Yüksek kotlu aynı sıra desteklerine göre gövde konumunun aktarımı genişler; riskli kalkışlarda salınım tepe fazı ve aday ileri adım boyu sınırlandırılmış biçimde değiştirilir. Toplam salınım süresi ve fiziksel temas doğrulaması aynı kalır.
+
 **ARC-4 yüksek tümsek · 90 adım** ile [araziye uyarlanan ayak açıklığı](AyakAcikligi.md) deneyini başlat. İki destek noktasının geometrisi, yaklaşık düşey hareket, yerel yükseklik örnekleri ve önceki ölçülen açıklık, sınırlı bir erken kaldırma yayı üretir. Ayak hareketi gerçek servo ve temas çözücüsünden geçer. Öngörülü denge deneylerinde adımlar artık fizik alt adımlarındaki ayrılma ve yeniden yüklenme kanıtlarıyla doğrulanır.
 
 **ARC-4 öngörülü denge · 90 adım** ile [öngörüye dayalı yük aktarımını](DengeOngorusu.md) incele. Destek ayaklarının ölçülen normal yükü ve geometrisi ile gövde hızı, yaklaşan destek kaybı için bir rezerv tahmini üretir. Sınırlandırılmış X/Z ağırlık aktarımı ve önceden ayarlanan salınım yüksekliği mevcut fiziğe ayak hedefleri üzerinden etki eder. Çevrim başına destek kaybı süresi her fizik alt adımında birikir. 30 çevrimlik kapalı/açık karşılaştırmada sadece öngörü seçeneği değişir.

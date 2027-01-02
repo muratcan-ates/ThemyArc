@@ -14,9 +14,9 @@ const TAonline=(()=>{
       require('./economy.js'):TAeconomy).create(C,failedLeg,physics):null;
     const last=Array(4).fill(initialStride);
     let previous=initialStride;
-    function choose(x,z,leg,slip=false,disturbed=false,offset={x:0,z:0},gripCut=0,mode){
+    function choose(x,z,leg,slip=false,disturbed=false,offset={x:0,z:0},gripCut=0,mode,terrainCut=0){
       if(!valid(leg)||leg===failedLeg||![x,z,offset?.x,offset?.z].every(Number.isFinite)||
-         ![0,3,6].includes(gripCut)||typeof slip!=='boolean'||typeof disturbed!=='boolean')
+         ![0,3,6].includes(gripCut)||![0,3].includes(terrainCut)||typeof slip!=='boolean'||typeof disturbed!=='boolean')
         throw new RangeError('Güncel konum, sağlam ayak ve olay bilgilerini kontrol et.');
       // Dünya konumu metre, ortak yatay ayak ötelemesi mm. Arıza sonrası
       // üç aday izinin her birinde 13 nokta sorgula. Yön sabit.
@@ -29,17 +29,21 @@ const TAonline=(()=>{
       const eco=mode==='balance'?null:ecoPlan?.choose(plan,offset,mode);
       const target=eco?.target??plan.stride;
       const wanted=caution?Math.min(previous,target-caution):target;
+      // Kot farkından gelen ek güvenlik talebi sürtünme sınıfını
+      // değiştirmez; daha kısa aday yine ardışık komut sınırına uyar.
+      const terrainWanted=terrainCut?Math.min(wanted,target-terrainCut):wanted;
       // Ardışık seçimlerde 3 mm, sağlam ayakların son komutlarına göre
       // en çok 6 mm fark. Sıra kesilse dahi ayağın eski hedefi korunur.
       const active=last.filter((_,i)=>i!==failedLeg);
       const low=Math.max(min,previous-3,Math.max(...active)-6);
       const high=Math.min(max,previous+3,Math.min(...active)+6);
-      const stride=Math.max(low,Math.min(high,wanted));
+      const nominalStride=Math.max(low,Math.min(high,wanted));
+      const stride=terrainCut?Math.max(low,Math.min(high,terrainWanted)):nominalStride;
       // Kesirli bir üst sınırdan dönerken seçilen boy ızgaraya düşmeyebilir.
       const chosen=plan.candidates.find(c=>c.stride===stride)??
         terrain.plan(C,sample,stride,failedLeg,offset.inset,offset.singleInset).candidates.at(-1);
       previous=last[leg]=stride;
-      return {stride,terrainStride:plan.stride,slope:chosen.slope,relief:chosen.relief,...(eco?{eco}:{})};
+      return {stride,terrainStride:plan.stride,slope:chosen.slope,relief:chosen.relief,...(eco?{eco}:{}),...(terrainCut?{terrainCut,nominalStride}:{})};
     }
     return {choose};
   }

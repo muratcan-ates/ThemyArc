@@ -114,7 +114,7 @@ const TArough = (() => {
       throw new RangeError('Ayak uyarlaması ve gövde dengeleme açık veya kapalı olmalı.');
     const {failedLeg,faultAt=.25}=params;
     const fault=failedLeg!==undefined;
-    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false}=params;
+    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false}=params;
     const maxCycles=endurance?30:3;
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>maxCycles)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–'+maxCycles+' arasında olmalı.');
@@ -146,6 +146,8 @@ const TArough = (() => {
       throw new RangeError('Öngörülü denge için ARC-4 uzun yürüyüş, ağırlık kaydırma, IMU ve uyarlamalı yük denetimi gerekli.');
     if(typeof clearance!=='boolean'||(clearance&&!predictive))
       throw new RangeError('Uyarlamalı ayak açıklığı için öngörülü denge deneyi gerekli.');
+    if(typeof replan!=='boolean'||(replan&&!clearance))
+      throw new RangeError('Uyarlamalı yeniden planlama için ayak açıklığı deneyi gerekli.');
     const tractionModel=resilience?(node?require('./traction.js'):TAtraction):null;
     if(params.traction)params.maxStride=tractionModel.strideLimit(params.maxStride);
     const original=C,sample=ground.create(terrain,roughness);
@@ -168,6 +170,7 @@ const TArough = (() => {
     const run=limitModel?.create(battery,torque,transitionEnd,C.period,cycles);
     const predictor=predictive?(node?require('./predictive.js'):TApredictive).create({...params,cycles},recovery,transitionEnd,C.period):null;
     const clearanceControl=clearance?(node?require('./clearance.js'):TAclearance).create({...params,cycles},recovery,transitionEnd,C,sample):null;
+    const replanControl=replan?(node?require('./replan.js'):TAreplan).create({...params,cycles},recovery,transitionEnd,C,sample):null;
     const supportCycles=predictor?Array.from({length:cycles},(_,i)=>({t:transitionEnd+i*C.period,minContacts:null,underTwo:0,duration:0})):null;
     const lab=(node?require('./contact-lab.js'):TAcontactLab).create(params,transitionEnd,C.period);
     const rescue=lab.autoRescue?(node?require('./rescue.js'):TArescue).create(
@@ -246,14 +249,19 @@ const TArough = (() => {
       let offset=moving&&detected?recovery.offset((phase-detectAt)*C.period):null;
       if(offset&&traction)offset=traction.transfer(t,offset);
       if(offset&&predictor)offset=predictor.transfer(t,offset);
+      if(offset&&replanControl)offset=replanControl.transfer(t,offset);
       if(offset&&rescue)offset.rescue=rescue;
-      const replanned=!stop&&trial&&t>=transitionEnd&&trial.step(t,x,z,offset,traction.gripCut,traction.supportCut,sensors);
+      const replanned=!stop&&trial&&t>=transitionEnd&&trial.step(t,x,z,offset,traction.gripCut,traction.supportCut,sensors,replanControl?leg=>replanControl.caution(leg,feet):undefined);
       if(route){
         route.startFrame();
         if(route.blocked)stop='Taranan ayak izlerinde yeterli açıklık yok. Hareket başlatılmadı.';
       }
       if(replanned&&!stop)traction.begin(t,trial.leg);
       const body=clearanceControl?{x,y,z,vx,vy,vz,pitch,roll,pitchRate,rollRate}:null;
+      // Yeni salınım ve basış seçimi önce; erken kaldırma hesabı güncel
+      // yörüngenin önizlemesini kullanır. Önceki fizik alt adımının gözlemi
+      // dışında gelecekteki gerçek temas veya gövde durumu okunmaz.
+      const plannedReplan=!stop&&replanControl?.prepare(t,body,feet,offset,trial?.decision);
       const plannedClearance=!stop&&clearanceControl?.prepare(t,body,feet,offset);
       const tilt=Math.acos(Math.min(1,cp*cr)), clearance=y-sample(x,z).height;
       if (tilt>=Math.PI/4) stop='Gövde eğikliği 45° sınırına ulaştı. Devrilme riski.';
@@ -390,6 +398,7 @@ const TArough = (() => {
       if(sensors)for(const f of feet)if(f.motor)intervalError=Math.max(intervalError,f.motor.error);
       const stageChanged=traction?.observe(t,feet);
       if(route&&stageChanged&&traction.released)route.release();
+      const observedReplan=replanControl?.observe(t,body,feet);
       const observedClearance=clearanceControl?.observe(t,body,feet);
       const stepEvent=verifier?.observe(t,feet,traction,trial?.leg);
       const verifiedClearance=clearanceControl&&stepEvent;
@@ -398,7 +407,7 @@ const TArough = (() => {
       // Uzun deneyde çözücü ve IMU aynı hızda çalışır. Basışın durağan
       // bölümünde yalnızca ekrana kaydedilen kare sayısını azalt.
       const dense=!run||t<=transitionEnd+3*C.period||((t-transitionEnd)%(C.period/3))<=recovery.swing+.01;
-      const regular=stop || plannedClearance || observedClearance || verifiedClearance || supportChanged || lossChanged || rescueChanged || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
+      const regular=stop || plannedReplan || observedReplan || plannedClearance || observedClearance || verifiedClearance || supportChanged || lossChanged || rescueChanged || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
         ((measuring||t===next)&&(dense||t-lastSaved>=.04-roundoff)) ||
         t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
       const electricalPeak=run&&(battery.minVoltageTime===t||battery.peakCurrentTime===t||run.minLimitTime===t);
@@ -416,6 +425,7 @@ const TArough = (() => {
         if(battery)frame.battery=battery.frame();
         if(predictor)frame.predictive=predictor.frame();
         if(clearanceControl)frame.clearanceControl=clearanceControl.frame();
+        if(replanControl)frame.replanControl=replanControl.frame();
         if(run&&!regular)frame.regular=false;
         if(run){
           for(let i=0;i<n;i++)if(!feet[i].target.disabled)legs[i].caps={...feet[i].caps};
@@ -555,6 +565,12 @@ const TArough = (() => {
       clearanceSummary={...plans,confirmedSteps,skippedSteps:stepAudit.skippedSteps,
         steps:measurements.map(p=>({...byStep.get(p.step),...p})),measurements};
     }
+    let replanSummary;
+    if(replanControl){
+      const plans=replanControl.summary(),byStep=new Map(plans.steps.map(p=>[p.step,p]));
+      replanSummary={...plans,confirmedSteps,skippedSteps:stepAudit.skippedSteps,
+        steps:measurements.map(p=>({...byStep.get(p.step),...p})),measurements};
+    }
     return {frames,summary:{distance:x,drift:z,minHeight:low.y,maxHeight:high.y,
       minHeightTime:low.t,maxHeightTime:high.t,minClearance:near.clearance,maxClearance:far.clearance,
       maxPitch:Math.abs(pitchPeak.pitch),maxRoll:Math.abs(rollPeak.roll),maxTilt:tiltPeak.tilt,tiltTime:tiltPeak.t,
@@ -568,6 +584,7 @@ const TArough = (() => {
       ...(predictor?{predictive:{...predictor.summary(),firstLossTime,supportHistory:supportCycles.filter(c=>c.minContacts!==null)}}:{}),
       ...(stepAudit?{stepAudit}:{}),
       ...(clearanceControl?{clearanceControl:clearanceSummary}:{}),
+      ...(replanControl?{replanControl:replanSummary}:{}),
       ...(loop?{imu:loop.summary()}:{}),
       ...(trial?{resilience:trial.summary(),traction:{...traction.summary(),mixed:lab.mixed,
         surfaceEvents:surfaceEvents.slice(0,surfaceIndex)}}:{}),

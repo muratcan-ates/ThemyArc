@@ -4,18 +4,38 @@ const TApredictive=(()=>{
   'use strict';
   const clip=(v,a,b)=>Math.min(b,Math.max(a,v));
   const smooth=u=>{u=clip(u,0,1);return u*u*(3-2*u)};
+  // Yüksek ve aynı sıradaki iki destek tepesinde, alttaki ayağın
+  // kalkışı gövdeyi öne yatırır. Mevcut ölçümden, yalnız bu geometride
+  // ilave destek çizgisi izdüşümüne izin ver. mm cinsinden kot farkı.
+  function supportProjection(a,b,foot){
+    const dx=b.x-a.x,dz=b.z-a.z,length=Math.sqrt(dx*dx+dz*dz);
+    if(![length,a.ground,b.ground,foot.ground].every(Number.isFinite)||length<1e-4)
+      return {factor:0,spreadMM:null};
+    const spreadMM=Math.max(0,(Math.min(a.ground,b.ground)-foot.ground)*1000);
+    const sameRow=clip((Math.abs(dz)/length-.9)/.1,0,1);
+    return {factor:clip((spreadMM-12)/3,0,1)*sameRow,spreadMM};
+  }
+  const recoveryExtraMax=16;
   const defaults=Object.freeze({predictiveGain:.5,predictiveMax:7,predictiveLookahead:.42,predictiveCushion:.16});
   function create(params,gait,start,period){
     const {predictiveGain:gain,predictiveMax:max,predictiveLookahead:lookahead,predictiveCushion:cushion}= {...defaults,...params};
     if(!Number.isFinite(gain)||gain<0||gain>1||!Number.isFinite(max)||max<0||max>16||
       !Number.isFinite(lookahead)||lookahead<.12||lookahead>1||!Number.isFinite(cushion)||cushion<0||cushion>.25)
       throw new RangeError('Öngörülü denge kazancı, öteleme sınırı veya öngörü süresi aralık dışında.');
+    const replan=params.replan===true;
+    if(params.replan!==undefined&&typeof params.replan!=='boolean')
+      throw new RangeError('Yeniden planlama seçeneği doğru veya yanlış olmalı.');
     const {order,swing}=gait, interval=period/3,weight=params.mass*params.gravity;
     const before=Math.min(lookahead,interval*.60),after=Math.min(swing+.22,interval*.35),omega=15,dtSample=.005;
     const axes=[{p:0,v:0,g:0},{p:0,v:0,g:0}];
     let sampledAt=-Infinity,referenceAt=0,nextLeg=null,anchors=[],secondsToSwing=null,predictedMinLoad=null,
       risk=false,correcting=false,geometryFactor=null,stepIndex=-1,interventions=0,minPredictedLoad=null,minPredictedTime=null,maxShiftMM=0,activeSec=0;
     let previous=null,lastAt=null;
+    let supportFactor=0,supportSpreadMM=null,supportCapMM=max,supportActive=false,
+      supportExtraGoalMM=0,supportInterventions=0,supportActiveSec=0,maxSupportFactor=0,maxSupportExtraGoalMM=0;
+    const supportSteps=new Set(),landingSupportSteps=new Set();
+    const landingExtraCushions=[0,0,0,0];
+    let maxLandingExtraCushion=0;
     const riskSteps=new Set(),correctedSteps=new Set(),liftFactors=[1,1,1,1],softenedSteps=new Set();
     let minLiftFactor=1;
     // Sabit komutla ikinci dereceden kritik sönümlü filtrenin tam çözümü.
@@ -33,22 +53,24 @@ const TApredictive=(()=>{
     function observe(t,body,feet){
       const out=output(t),dt=lastAt==null?0:t-lastAt;
       if(Math.hypot(out[0].p,out[1].p)>.05)activeSec+=dt;
+      if(replan&&supportActive)supportActiveSec+=dt;
       maxShiftMM=Math.max(maxShiftMM,Math.hypot(out[0].p,out[1].p));
       lastAt=t;
       if(t-sampledAt<dtSample-1e-9)return;
       let j=Math.floor((t-start)/interval);
       if(j<0)j=0;
       if(t>start+j*interval+after)j++;
-      const relative=t-(start+j*interval),lastCorrecting=correcting;
+      const relative=t-(start+j*interval),lastCorrecting=correcting,lastSupportActive=supportActive;
       const index=Math.max(0,j);
       nextLeg=index<3*params.cycles?order[index%3]:null;
       secondsToSwing=nextLeg==null?null:-relative;
       anchors=nextLeg==null?[]:order.filter(i=>i!==nextLeg);
       const readings=feet.map((f,i)=>({x:f.rx,z:f.rz,
-        load:f.normal>0?f.actualNormal:0,gap:f.clearance,disabled:f.target?.disabled}));
+        load:f.normal>0?f.actualNormal:0,gap:f.clearance,ground:f.ground,disabled:f.target?.disabled}));
       const old=previous;
       previous={t,readings};sampledAt=t;
       predictedMinLoad=null;risk=correcting=false;geometryFactor=null;
+      supportFactor=0;supportSpreadMM=null;supportCapMM=max;supportActive=false;supportExtraGoalMM=0;
       if(nextLeg==null||relative < -before||relative > after||!anchors.every(i=>{
         const f=readings[i];return !f.disabled&&[f.x,f.z,f.load,f.gap].every(Number.isFinite);
       })){
@@ -71,11 +93,24 @@ const TApredictive=(()=>{
       // önce sabitle; havadaki ayağın yüksekliğini geriye dönük değiştirme.
       if(relative<0){
         const landingRisk=clip((margin-.005)/.030,0,1)*diagonal;
-        const factor=1-cushion*landingRisk;
+        // Boyuna iki desteğin kotları geniş bir aralığa yayılıyorsa
+        // inişin gövdeyi yukarı sektirme riski artar. Yalnız kalkış
+        // öncesi, ölçülü kot ve destek doğrultusu ile yastıklamayı artır.
+        const own=readings[nextLeg];
+        const groundSpread=[a.ground,b.ground,own.ground].every(Number.isFinite)?
+          (Math.max(a.ground,b.ground,own.ground)-Math.min(a.ground,b.ground,own.ground))*1000:0;
+        const side=clip((Math.abs(dx)/Math.sqrt(len2)-.9)/.1,0,1);
+        const sideRisk=replan?side*clip((groundSpread-14)/8,0,1):0;
+        const factor=1-cushion*Math.max(landingRisk,sideRisk);
+        if(replan){
+          landingExtraCushions[nextLeg]=Math.max(0,sideRisk-landingRisk)*cushion;
+          maxLandingExtraCushion=Math.max(maxLandingExtraCushion,landingExtraCushions[nextLeg]);
+        }
         liftFactors[nextLeg]=factor;
         minLiftFactor=Math.min(minLiftFactor,factor);
       }
       if(relative>=0&&liftFactors[nextLeg]<.995)softenedSteps.add(index);
+      if(replan&&relative>=0&&landingExtraCushions[nextLeg]>0)landingSupportSteps.add(index);
       const gravityLoad=weight*Math.max(0,Math.min(u,1-u))*Math.max(0,1-margin/.10);
       // En son iki yük gözlemiyle azalan yükü kısa bir süre ileri taşı.
       let sensed=Math.min(a.load,b.load);
@@ -100,7 +135,29 @@ const TApredictive=(()=>{
       const envelope=smooth((relative+before)/Math.min(.18,before))*smooth((after-relative)/Math.min(.14,after));
       const blend=clip((.35*weight-predictedMinLoad)/(.22*weight),0,1);
       let x=(mx-px)*1000*gain*envelope*blend*diagonal,z=(mz-pz)*1000*gain*envelope*blend*diagonal;
-      const scale=Math.min(1,max/(Math.hypot(x,z)||1));
+      let scale=Math.min(1,max/(Math.hypot(x,z)||1));
+      if(replan){
+        const projection=supportProjection(a,b,readings[nextLeg]);
+        supportFactor=projection.factor;supportSpreadMM=projection.spreadMM;
+        supportCapMM=max+supportFactor*recoveryExtraMax;
+        maxSupportFactor=Math.max(maxSupportFactor,supportFactor);
+        // Aynı sıradaki desteklerde eski dikey yastıklamayı değiştirme.
+        // Yalnız yatay hedef ve sınır genişler; fizik önceki mafsal
+        // sınırlarını ve gerçek temas ölçümünü aynen uygular.
+        if(supportFactor>0){
+          const oldX=x*scale,oldZ=z*scale,factor=Math.max(diagonal,supportFactor);
+          x=(mx-px)*1000*gain*envelope*blend*factor;
+          z=(mz-pz)*1000*gain*envelope*blend*factor;
+          scale=Math.min(1,supportCapMM/(Math.hypot(x,z)||1));
+          supportExtraGoalMM=Math.hypot(x*scale-oldX,z*scale-oldZ);
+          supportActive=supportExtraGoalMM>.05;
+          maxSupportExtraGoalMM=Math.max(maxSupportExtraGoalMM,supportExtraGoalMM);
+          if(supportActive){
+            supportSteps.add(index);
+            if(!lastSupportActive||stepIndex!==index)supportInterventions++;
+          }
+        }
+      }
       correcting=Math.hypot(x*scale,z*scale)>.05;
       if(correcting){
         if(!lastCorrecting||stepIndex!==index)interventions++;
@@ -121,14 +178,18 @@ const TApredictive=(()=>{
       const [x,z]=output(lastAt??0);
       return {nextLeg,anchors:anchors.slice(),secondsToSwing,predictedMinLoad,risk,correcting,geometryFactor,
         correctionX:x.p,correctionZ:z.p,goalX:axes[0].g,goalZ:axes[1].g,
-        liftFactor:nextLeg==null?1:liftFactors[nextLeg]};
+        liftFactor:nextLeg==null?1:liftFactors[nextLeg],
+        ...(replan?{supportFactor,supportSpreadMM,supportCapMM,supportActive,supportExtraGoalMM,
+          landingExtraCushion:nextLeg==null?0:landingExtraCushions[nextLeg]}:{} )};
     }
     function summary(){
       return {interventions,riskSteps:riskSteps.size,correctedSteps:correctedSteps.size,maxShiftMM,minPredictedLoad,minPredictedTime,activeSec,
-        peakCrouchMM:0,gain,maxShift:max,lookahead:before,softenedSteps:softenedSteps.size,minLiftFactor,cushion};
+        peakCrouchMM:0,gain,maxShift:max,lookahead:before,softenedSteps:softenedSteps.size,minLiftFactor,cushion,
+        ...(replan?{supportSteps:supportSteps.size,supportInterventions,supportActiveSec,maxSupportFactor,maxSupportExtraGoalMM,
+          maxRecoveryShift:max+recoveryExtraMax,landingSupportSteps:landingSupportSteps.size,maxLandingExtraCushion}:{} )};
     }
     return {observe,transfer,frame,summary};
   }
-  return {create,defaults};
+  return {create,defaults,supportProjection};
 })();
 if(typeof module!=='undefined')module.exports=TApredictive;

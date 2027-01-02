@@ -81,7 +81,7 @@ const TAtripod=(()=>{
         side=plans[j]?.sideMM??0;
         break;
       }
-      return {t:command.t,cycle,peak:command.peak??.5,spanMM:(before+after)*.5,
+      return {t:command.t,cycle,peak:command.peak??.5,spanMM:(before+after)*.5,beforeMM:before,afterMM:after,
         sideMM:(plans?.[cycle]?.sideMM??side)-side,arcMM:plans?.[cycle]?.swingArcMM??0};
     }
     function clearancePlan(i,t,boostMM,end=.6){
@@ -91,6 +91,17 @@ const TAtripod=(()=>{
       if(!Number.isFinite(boostMM)||boostMM<0||boostMM>2||!Number.isFinite(end)||end<.5||end>.7)
         throw new RangeError('Erken kaldırma en fazla 2 mm ve %50–70 salınım aralığında olmalı.');
       if(boostMM>0)command.clearance={boostMM,end};
+    }
+    // Yük aktarımının önce tamamlanmasına izin ver; riskli salınımda
+    // tepeyi daha erken ve inişi daha yumuşak seç. Toplam süre değişmez.
+    function replanPeak(i,t,peak){
+      const command=lifts[i].at(-1);
+      if(!command||command.t!==t||command.at!==null||command.blockedAt!==null)
+        throw new RangeError('Salınım tepesi kalkıştan önce ayarlanmalı.');
+      const nominal=command.peak??.5;
+      if(!Number.isFinite(peak)||peak<.30||peak>nominal||nominal-peak>.12+1e-9)
+        throw new RangeError('Salınım tepesini en çok %12 öne al.');
+      if(peak!==nominal)command.peak=peak;
     }
     function retarget(i,mm,sideMM=0,swingArcMM=0){
       if(!adapted||!order.includes(i)||!Number.isFinite(mm)||mm<0||mm>36)
@@ -256,7 +267,7 @@ const TAtripod=(()=>{
       if(detour)result.detour=true;
       return result;
     }
-    return {start,offset,path,retarget,waitForLift,clearancePreview,clearancePlan,transition,duty,order,stride,lift,swing,crouch};
+    return {start,offset,path,retarget,waitForLift,clearancePreview,clearancePlan,replanPeak,transition,duty,order,stride,lift,swing,crouch};
   }
   // Sayım için yalnız komut yeterli değil. Yüklenmiş ayağın yerden en az
   // 1 mm ayrıldığını ve sıradaki salınımdan önce yeniden yük aldığını doğrula.

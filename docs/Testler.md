@@ -1,9 +1,12 @@
-# ThemyArc 0.16.0 • Doğrulama notları
+# ThemyArc 0.17.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Öngörülü denge | [Birim testleri](../tests/predictive.test.js), [90 adım](../tests/predictive-integration.test.js) | Nedensel yük tahmini, geometriye göre kazanç, süreklilik ve sınırlar, bağımsız temas ölçümü, kapalıyken eski fizik, gerçek 30 çevrim |
+| ARC-4 • Öngörü matrisi | [Kayıt kontrolü](../tests/predictive-matrix.test.js), [Deneyler](DengeOngorusu.md) | Dört nominal arazi, dört stres koşulu, 16 bağımsız koşu; öngörü açık sekiz koşuda sıfır destek kaybı, yedisinde 90 adım |
+| ARC-4 • Öngörü paneli | [Çevrimdışı Chromium](../tests/predictive_browser.py) | Gerçek 90 adım, çevrim kaydı, aynı koşulda karşılaştırma, CSV, farklı ekran genişlikleri, Worker ve WebGL yedekleri |
 | ARC-4 • Gerilim ve ısıl tork | [Batarya modeli](../tests/voltage.test.js), [Temas ve tork](../tests/derating.test.js) | Gerilim-akım bağıntısı, iç kayıp, boş ve aşırı yüklenen batarya, her eklemde bağımsız tork, eski modelin korunması |
 | ARC-4 • Menzil ve çevrimler | [Tahmin](../tests/range.test.js), [Adım evresi](../tests/phase.test.js), [Fizik bağlantısı](../tests/range-integration.test.js) | Yalnız geçmiş ölçümler, enerji profili, kısmi son çevrim, pil tükenmesi ve destek kaybında geçersiz kıyas |
 | ARC-4 • Dayanım matrisi | [Kayıt kontrolü](../tests/endurance-matrix.test.js), [Tekrar komutları](Menzil.md) | 30 çevrimlik kesintisiz yürüyüş, çeşitli arazi ve şarj değerleri, ısı ve gerilim kontrolleri |

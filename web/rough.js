@@ -64,7 +64,7 @@ const TArough = (() => {
       throw new RangeError('Ayak uyarlaması ve gövde dengeleme açık veya kapalı olmalı.');
     const {failedLeg,faultAt=.25}=params;
     const fault=failedLeg!==undefined;
-    const {tripod=false,shift=true,cycles=1,endurance=false}=params;
+    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false}=params;
     const maxCycles=endurance?30:3;
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>maxCycles)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–'+maxCycles+' arasında olmalı.');
@@ -92,6 +92,8 @@ const TArough = (() => {
       throw new RangeError('Değişen tutunmaya uyum için yük denetimi gerekli.');
     if(surfaceMu!==undefined&&(!resilience||!Number.isFinite(surfaceMu)||surfaceMu<0||surfaceMu>1.2))
       throw new RangeError('Darbe deneyinde ikinci yüzeyin sürtünmesi 0–1,2 arasında olmalı.');
+    if(typeof predictive!=='boolean'||(predictive&&!(endurance&&arc4&&tripod&&shift&&drive&&paced&&imu&&autoStride&&resilience&&params.traction&&adaptive&&(params.recover??true))))
+      throw new RangeError('Öngörülü denge için ARC-4 uzun yürüyüş, ağırlık kaydırma, IMU ve uyarlamalı yük denetimi gerekli.');
     const tractionModel=resilience?(node?require('./traction.js'):TAtraction):null;
     if(params.traction)params.maxStride=tractionModel.strideLimit(params.maxStride);
     const original=C,sample=ground.create(terrain,roughness);
@@ -112,6 +114,8 @@ const TArough = (() => {
     const transitionEnd=transitionPhase*C.period, endTime=endPhase*C.period;
     const limitModel=endurance?(node?require('./endurance.js'):TAendurance):null;
     const run=limitModel?.create(battery,torque,transitionEnd,C.period,cycles);
+    const predictor=predictive?(node?require('./predictive.js'):TApredictive).create({...params,cycles},recovery,transitionEnd,C.period):null;
+    const supportCycles=predictor?Array.from({length:cycles},(_,i)=>({t:transitionEnd+i*C.period,minContacts:null,underTwo:0,duration:0})):null;
     const lab=(node?require('./contact-lab.js'):TAcontactLab).create(params,transitionEnd,C.period);
     const rescue=lab.autoRescue?(node?require('./rescue.js'):TArescue).create(
       recovery.order,transitionEnd,C.period,recovery.swing):null;
@@ -160,7 +164,7 @@ const TArough = (() => {
       intervalError=0;
       return {charge,temp,error,tilt:Math.hypot(pitch,roll)/model.D};
     };
-    let t=0,tick=0,next=0,lastSaved=-Infinity;
+    let t=0,tick=0,next=0,lastSaved=-Infinity,priorSupport=null,firstLossTime=null;
     for (;;) {
       if(battery?.stop)stop=battery.stop;
       // Arıza yükü hemen keser. Algılanana kadar sağlam ayaklar eski planı uygular.
@@ -187,6 +191,7 @@ const TArough = (() => {
       const estimated=traction?.update(t);
       let offset=moving&&detected?recovery.offset((phase-detectAt)*C.period):null;
       if(offset&&traction)offset=traction.transfer(t,offset);
+      if(offset&&predictor)offset=predictor.transfer(t,offset);
       if(offset&&rescue)offset.rescue=rescue;
       const replanned=!stop&&trial&&t>=transitionEnd&&trial.step(t,x,z,offset,traction.gripCut,traction.supportCut,sensors);
       if(route){
@@ -210,6 +215,7 @@ const TArough = (() => {
         if(motors)motors.apply(f,target,!detected||offset?.inset!==undefined);
         const {p,v}=target;
         f.target=target; f.normal=0;
+        if(predictor){f.actualNormal=0;f.rx=f.ry=f.rz=0;f.clearance=null;}
         if(run)f.caps=run.limits(t,i,target.disabled);
         if (target.disabled) {f.ground=0; continue;}
         const [rx,ry,rz]=world([p.foot[0]*.001,p.foot[1]*.001-nominal,p.foot[2]*.001]);
@@ -223,6 +229,7 @@ const TArough = (() => {
         if(drop&&i===drop.leg&&t>=drop.t-roundoff)h.height-=drop.mm*.001;
         f.ground=h.height;
         if(traction)f.clearance=y+ry-h.height;
+        if(predictor){f.rx=rx;f.ry=ry;f.rz=rz;}
         adjustment=Math.max(adjustment,Math.abs(target.adjustment));
         if (target.saturated) saturated++;
         if (!p.valid) {stop=stop || (i+1)+'. bacağın hedefi erişim dışında.';continue;}
@@ -308,6 +315,16 @@ const TArough = (() => {
         minLoads=Math.min(minLoads,contacts);
         walkTilt=Math.max(walkTilt,tilt);
       }
+      // Önceki gözlemlerle oluşturulan hedef bir sonraki çözüm adımında uygulanır.
+      if(predictor)predictor.observe(t,{x,y,z,vx,vy,vz,...loop.reading},feet);
+      const observedCycle=predictor&&t>=transitionEnd?
+        supportCycles[Math.min(cycles-1,Math.floor((t-transitionEnd+roundoff)/C.period))]:null;
+      const supportChanged=!!observedCycle&&priorSupport!==contacts;
+      if(observedCycle){
+        observedCycle.minContacts=Math.min(observedCycle.minContacts??contacts,contacts);
+        if(contacts<2&&firstLossTime===null)firstLossTime=t;
+        priorSupport=contacts;
+      }
       const drivePeak=motors&&motors.sample(feet);
       if(run){
         run.watch(t,contacts,kick);
@@ -322,7 +339,7 @@ const TArough = (() => {
       // Uzun deneyde çözücü ve IMU aynı hızda çalışır. Basışın durağan
       // bölümünde yalnızca ekrana kaydedilen kare sayısını azalt.
       const dense=!run||t<=transitionEnd+3*C.period||((t-transitionEnd)%(C.period/3))<=recovery.swing+.01;
-      const regular=stop || lossChanged || rescueChanged || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
+      const regular=stop || supportChanged || lossChanged || rescueChanged || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
         ((measuring||t===next)&&(dense||t-lastSaved>=.04-roundoff)) ||
         t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
       const electricalPeak=run&&(battery.minVoltageTime===t||battery.peakCurrentTime===t||run.minLimitTime===t);
@@ -338,6 +355,7 @@ const TArough = (() => {
         const frame={t,phase,x,y,z,vx,vy,vz,pitch,roll,pitchRate,rollRate,
           pitchMoment,rollMoment,clearance,tilt,adjustment,saturated,fx,fy,fz,peak,contacts,limited,slip,legs};
         if(battery)frame.battery=battery.frame();
+        if(predictor)frame.predictive=predictor.frame();
         if(run&&!regular)frame.regular=false;
         if(run){
           for(let i=0;i<n;i++)if(!feet[i].target.disabled)legs[i].caps={...feet[i].caps};
@@ -423,6 +441,10 @@ const TArough = (() => {
       if(battery)dt=battery.advance(dt,feet);
       if(trial&&t>=transitionEnd)trial.advance(dt,feet);
       if(moving&&t>=transitionEnd&&contacts<2)underTwo+=dt;
+      if(observedCycle){
+        observedCycle.duration+=dt;
+        if(contacts<2)observedCycle.underTwo+=dt;
+      }
       if(traction)traction.advance(dt,feet);
       if(drop)lab.advance(dt,feet);
       t=Math.min(boundary,t+dt);
@@ -467,6 +489,7 @@ const TArough = (() => {
         initialDuty:C.duty,initialTravel:C.travel,initialLift:C.lift}:{}),
       ...(battery?{battery:battery.summary()}:{}),
       ...(run?run.finish(frames,strides,stop):{}),
+      ...(predictor?{predictive:{...predictor.summary(),firstLossTime,supportHistory:supportCycles.filter(c=>c.minContacts!==null)}}:{}),
       ...(loop?{imu:loop.summary()}:{}),
       ...(trial?{resilience:trial.summary(),traction:{...traction.summary(),mixed:lab.mixed,
         surfaceEvents:surfaceEvents.slice(0,surfaceIndex)}}:{}),

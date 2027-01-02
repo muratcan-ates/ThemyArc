@@ -1,10 +1,22 @@
-# ThemyArc 0.16.0
+# ThemyArc 0.17.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 öngörülü dengeyle 90 adımı tamamlayabilir mi?
+
+**ARC-4 öngörülü denge · 90 adım** deneyini aç. Sağ arka bacak arızalıyken kalan üç ayakla yürüyüş başlar. Denetleyici kalkış öncesinde kalan iki desteğin yük rezervini öngörür. Gövdeyi dinamik olarak X/Z yönlerinde kaydırır ve uygun geometride salınan ayağın kaldırma yüksekliğini ayarlar.
+
+1. **Öngörülü denge** panelinde 30 çevrimin gerçek destek sayısını, toplam destek kaybı süresini ve tamamlanan adımları izle.
+2. **En düşük tahmine git** ile öngörülen kritik ana git. Anlık ağırlık kaydırma hedefini, ölçülen ve öngörülen normal yükü incele.
+3. **Öngörü kapalıyken karşılaştır** ile aynı koşulda v0.16 denetleyicisini yeniden çalıştır.
+
+Enine tümsekte 90/90 adım tamamlandı ve ikiden az destekle geçen süre **64,218 ms'den 0 ms'ye** düştü. Net ilerleme 705,4 mm'den 724,7 mm'ye çıktı. Düz, dalgalı ve çapraz sırt arazilerinde de 90/90 adım ve sıfır destek kaybı ölçüldü. Sekiz nominal ve stres koşusunun tümünde destek kaybı sıfırlandı veya sıfır kaldı. 18 mm tümsekte yalnızca 89 adım doğrulandı. Fiziksel donanım üzerinde doğrulama henüz yapılmadı.
+
+[Öngörü modeli, sonuçlar ve sınırlamalar](docs/DengeOngorusu.md) · [Nominal sonuçlar](examples/predictive-terrain.csv) · [Stres sonuçları](examples/predictive-stress.csv)
 
 ## ARC-4 sıcak motor ve az şarjla ne kadar yürüyebilir?
 

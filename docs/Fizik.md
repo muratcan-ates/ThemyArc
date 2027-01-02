@@ -18,6 +18,8 @@ ARC-4’te [üç ayakla yürüyüş](UcAyak.md) gövdeyi sağlam ayaklara doğru
 
 **ARC-4 engel ve enerji deneyi** ile [ayağın hangi yoldan geçeceğini ve adım uzunluğunun enerjiye etkisini](BasisPlani.md) incele. Turuncu daireler dünya koordinatlarında sabittir. Model, ayak ucunun engel sınırını geçip geçmediğini ardışık fizik konumları arasında da kontrol eder. Kesişmede deney durur. Engelin gövdeye veya bacağa uygulayacağı kuvvet hesaplanmaz.
 
+**ARC-4 öngörülü denge · 90 adım** ile [öngörüye dayalı yük aktarımını](DengeOngorusu.md) incele. Destek ayaklarının ölçülen normal yükü ve geometrisi ile gövde hızı, yaklaşan destek kaybı için bir rezerv tahmini üretir. Sınırlandırılmış X/Z ağırlık aktarımı ve önceden ayarlanan salınım yüksekliği mevcut fiziğe ayak hedefleri üzerinden etki eder. Çevrim başına destek kaybı süresi her fizik alt adımında birikir. 30 çevrimlik kapalı/açık karşılaştırmada sadece öngörü seçeneği değişir.
+
 **ARC-4 tork ve menzil deneyi** ile [ısıl tork düşüşü, yük altında gerilim ve menzil doğrulamasını](Menzil.md) incele. Üç ila otuz çevrim boyunca aynı fiziksel durumu ilerletebilirsin. Sonuç kartları deneyin tamamını, grafikteki imleç ve canlı değerler seçili anı gösterir. Pilin tükendiği anda ölçülen net mesafe ile önceden sabitlenen tahmini karşılaştır.
 
 **ARC-4 akıllı sürüş ve batarya** ile [hız, denge ve enerji kararlarını](Surus.md) incele. Turuncu çizgi en yüksek servo hatasını, beyaz çizgi seçili zamanı gösterir. Ekrandaki son şarj ve en yüksek sıcaklık tüm koşuyu özetler. Grafiğin altındaki değerler seçili ana aittir.

@@ -193,8 +193,11 @@ const TAtripod=(()=>{
         const peak=command?.peak??.5;
         const rate=u<peak ? .5/peak : .5/(1-peak);
         const vertical=u<peak?rate*u:1-rate*(1-u);
-        y=crouch+lift*Math.sin(Math.PI*vertical)**2;
-        vy=u===1?0:lift*Math.PI*Math.sin(2*Math.PI*vertical)*rate/swing;
+        // Riskli kalkış için önceden seçilen yükseklik çarpanı tüm
+        // salınımda sabit kalır; inişin hızı da aynı oranda değişir.
+        const swingLift=lift*(w.predictiveLift?.[i]??1);
+        y=crouch+swingLift*Math.sin(Math.PI*vertical)**2;
+        vy=u===1?0:swingLift*Math.PI*Math.sin(2*Math.PI*vertical)*rate/swing;
         down=r>=swing;
         p=down?(r-swing)/P:duty+r/P;
       }

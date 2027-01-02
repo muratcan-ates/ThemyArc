@@ -1,0 +1,134 @@
+// ARC-4 • Kalkış ve iniş çevresinde iki desteğin yükünü öngör.
+// Gözlemler SI, yörünge düzeltmeleri mm ve mm/s. Gelecekteki gerçek temas okunmaz.
+const TApredictive=(()=>{
+  'use strict';
+  const clip=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const smooth=u=>{u=clip(u,0,1);return u*u*(3-2*u)};
+  const defaults=Object.freeze({predictiveGain:.5,predictiveMax:7,predictiveLookahead:.42,predictiveCushion:.16});
+  function create(params,gait,start,period){
+    const {predictiveGain:gain,predictiveMax:max,predictiveLookahead:lookahead,predictiveCushion:cushion}= {...defaults,...params};
+    if(!Number.isFinite(gain)||gain<0||gain>1||!Number.isFinite(max)||max<0||max>16||
+      !Number.isFinite(lookahead)||lookahead<.12||lookahead>1||!Number.isFinite(cushion)||cushion<0||cushion>.25)
+      throw new RangeError('Öngörülü denge kazancı, öteleme sınırı veya öngörü süresi aralık dışında.');
+    const {order,swing}=gait, interval=period/3,weight=params.mass*params.gravity;
+    const before=Math.min(lookahead,interval*.60),after=Math.min(swing+.22,interval*.35),omega=15,dtSample=.005;
+    const axes=[{p:0,v:0,g:0},{p:0,v:0,g:0}];
+    let sampledAt=-Infinity,referenceAt=0,nextLeg=null,anchors=[],secondsToSwing=null,predictedMinLoad=null,
+      risk=false,correcting=false,geometryFactor=null,stepIndex=-1,interventions=0,minPredictedLoad=null,minPredictedTime=null,maxShiftMM=0,activeSec=0;
+    let previous=null,lastAt=null;
+    const riskSteps=new Set(),correctedSteps=new Set(),liftFactors=[1,1,1,1],softenedSteps=new Set();
+    let minLiftFactor=1;
+    // Sabit komutla ikinci dereceden kritik sönümlü filtrenin tam çözümü.
+    // Pozisyon ve hız komut örneği değiştiğinde de sürekli kalır.
+    function at(axis,dt){
+      const err=axis.p-axis.g,b=axis.v+omega*err,e=Math.exp(-omega*dt);
+      return {p:axis.g+(err+b*dt)*e,v:(axis.v-omega*b*dt)*e};
+    }
+    const output=t=>axes.map(axis=>at(axis,Math.max(0,t-referenceAt)));
+    function target(t,x,z){
+      const out=output(t);
+      [x,z].forEach((v,i)=>Object.assign(axes[i],out[i],{g:v}));
+      referenceAt=t;
+    }
+    function observe(t,body,feet){
+      const out=output(t),dt=lastAt==null?0:t-lastAt;
+      if(Math.hypot(out[0].p,out[1].p)>.05)activeSec+=dt;
+      maxShiftMM=Math.max(maxShiftMM,Math.hypot(out[0].p,out[1].p));
+      lastAt=t;
+      if(t-sampledAt<dtSample-1e-9)return;
+      let j=Math.floor((t-start)/interval);
+      if(j<0)j=0;
+      if(t>start+j*interval+after)j++;
+      const relative=t-(start+j*interval),lastCorrecting=correcting;
+      const index=Math.max(0,j);
+      nextLeg=index<3*params.cycles?order[index%3]:null;
+      secondsToSwing=nextLeg==null?null:-relative;
+      anchors=nextLeg==null?[]:order.filter(i=>i!==nextLeg);
+      const readings=feet.map((f,i)=>({x:f.rx,z:f.rz,
+        load:f.normal>0?f.actualNormal:0,gap:f.clearance,disabled:f.target?.disabled}));
+      const old=previous;
+      previous={t,readings};sampledAt=t;
+      predictedMinLoad=null;risk=correcting=false;geometryFactor=null;
+      if(nextLeg==null||relative < -before||relative > after||!anchors.every(i=>{
+        const f=readings[i];return !f.disabled&&[f.x,f.z,f.load,f.gap].every(Number.isFinite);
+      })){
+        target(t,0,0);return;
+      }
+      const a=readings[anchors[0]],b=readings[anchors[1]],dx=b.x-a.x,dz=b.z-a.z,len2=dx*dx+dz*dz;
+      if(len2<1e-8){target(t,0,0);return}
+      // Yere basan iki ayağın doğrusu üzerine, 50 ms sonraki gövde
+      // konumunu izdüşür. İzdüşüm iki uçtaki yaklaşık yük paylaşımını verir.
+      const horizon=.05;
+      const px=body.vx*horizon,pz=body.vz*horizon;
+      const u=((px-a.x)*dx+(pz-a.z)*dz)/len2;
+      const mx=a.x+clip(u,.28,.72)*dx,mz=a.z+clip(u,.28,.72)*dz;
+      const margin=Math.hypot(mx-px,mz-pz);
+      // Aynı sıradaki veya aynı taraftaki iki ayak için mevcut
+      // yük aktarımını koru; yalnız çapraz destek yakınında ek ötele.
+      // Eşikler destek geometrisinin boyutsuz eğimine bağlıdır.
+      const diagonal=geometryFactor=clip((Math.abs(dx*dz)/len2-.19)/.12,0,1);
+      // Beklenen dengesiz basışta iniş çarpmasını azalt. Kalkıştan
+      // önce sabitle; havadaki ayağın yüksekliğini geriye dönük değiştirme.
+      if(relative<0){
+        const landingRisk=clip((margin-.005)/.030,0,1)*diagonal;
+        const factor=1-cushion*landingRisk;
+        liftFactors[nextLeg]=factor;
+        minLiftFactor=Math.min(minLiftFactor,factor);
+      }
+      if(relative>=0&&liftFactors[nextLeg]<.995)softenedSteps.add(index);
+      const gravityLoad=weight*Math.max(0,Math.min(u,1-u))*Math.max(0,1-margin/.10);
+      // En son iki yük gözlemiyle azalan yükü kısa bir süre ileri taşı.
+      let sensed=Math.min(a.load,b.load);
+      if(old){
+        const elapsed=t-old.t;
+        if(elapsed>0&&elapsed<.02){
+          sensed=Math.min(...anchors.map(i=>{
+            const now=readings[i],was=old.readings[i];
+            const d=Number.isFinite(was.load)?Math.min(0,(now.load-was.load)/elapsed):0;
+            return Math.max(0,now.load+.018*d);
+          }));
+        }
+      }
+      predictedMinLoad=Math.min(gravityLoad,sensed);
+      if(minPredictedLoad==null||predictedMinLoad<minPredictedLoad){
+        minPredictedLoad=predictedMinLoad;minPredictedTime=t;
+      }
+      risk=predictedMinLoad<.25*weight;
+      if(risk)riskSteps.add(index);
+      // Yalnız kalkış çevresinde etkin: destek doğrusu doğrultusunda
+      // öngörü payını düzelt; gövdeyi ayak hareketinin tersi yönde taşı.
+      const envelope=smooth((relative+before)/Math.min(.18,before))*smooth((after-relative)/Math.min(.14,after));
+      const blend=clip((.35*weight-predictedMinLoad)/(.22*weight),0,1);
+      let x=(mx-px)*1000*gain*envelope*blend*diagonal,z=(mz-pz)*1000*gain*envelope*blend*diagonal;
+      const scale=Math.min(1,max/(Math.hypot(x,z)||1));
+      correcting=Math.hypot(x*scale,z*scale)>.05;
+      if(correcting){
+        if(!lastCorrecting||stepIndex!==index)interventions++;
+        correctedSteps.add(index);
+      }
+      stepIndex=index;
+      target(t,x*scale,z*scale);
+    }
+    function transfer(t,w){
+      const [x,z]=output(t);
+      // Ayakların gövdeye göre kaydırılması, temas korunurken gövdeyi
+      // ters yönde götürür. Gerçek konum/kuvvet yalnız fizik çözücüsünden gelir.
+      w.x-=x.p;w.z-=z.p;w.vx-=x.v;w.vz-=z.v;
+      w.predictiveLift=liftFactors;
+      return w;
+    }
+    function frame(){
+      const [x,z]=output(lastAt??0);
+      return {nextLeg,anchors:anchors.slice(),secondsToSwing,predictedMinLoad,risk,correcting,geometryFactor,
+        correctionX:x.p,correctionZ:z.p,goalX:axes[0].g,goalZ:axes[1].g,
+        liftFactor:nextLeg==null?1:liftFactors[nextLeg]};
+    }
+    function summary(){
+      return {interventions,riskSteps:riskSteps.size,correctedSteps:correctedSteps.size,maxShiftMM,minPredictedLoad,minPredictedTime,activeSec,
+        peakCrouchMM:0,gain,maxShift:max,lookahead:before,softenedSteps:softenedSteps.size,minLiftFactor,cushion};
+    }
+    return {observe,transfer,frame,summary};
+  }
+  return {create,defaults};
+})();
+if(typeof module!=='undefined')module.exports=TApredictive;

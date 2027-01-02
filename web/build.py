@@ -20,6 +20,7 @@ MODULES = {
     "RESILIENCE": "resilience.frag", "RESILIENCEVIEW": "resilience-view.js",
     "FRICTION": "friction.js", "FOOTGRIP": "foot-grip.js", "TRACTIONJS": "traction.js",
     "ECONOMY": "economy.js", "ROUTE": "route.js",
+    "PREDICTIVE": "predictive.js", "PREDICTIVEVIEW": "predictive-view.js", "PREDICTIVEPANEL": "predictive.frag",
     "RANGE": "range.js", "ENDURANCE": "endurance.js",
     "ENDURANCEPANEL": "endurance.frag", "ENDURANCEVIEW": "endurance-view.js",
     "POWER": "power.js", "PRIORITY": "priority.js",

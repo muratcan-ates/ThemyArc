@@ -1,10 +1,18 @@
-# ThemyArc 0.20.0
+# ThemyArc 0.21.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 25 mm dalgalı zeminde iniş/kalkış dengesi
+
+**ARC-4 25 mm dalgalı zemin · iniş dengesi** ile üç sağlam bacak üzerinden 30 çevrimlik deneyi aç. Geometriye bağlı iniş yastıklaması ve yüksek tümsekte ek erken kaldırma tepesi, mevcut ayak açıklığı ve temas izinlerini korur. Panelde fizik alt adımlarından ölçülen kesinti sayısı, en uzun kesinti ve sıfır temas süresi gelir; v0.20 ile aynı koşulda kıyaslanabilir.
+
+25 mm dalgalı zeminde (sağ arka arıza, tohum 99) **90/90 fiziksel adım ve 0 ms destek kaybı**; önceki sürümde 67,809 ms destek kaybı ve 44,403 ms sıfır temas vardı. Net hareket yaklaşık 39 mm, tepe eğimi 1,914° → 2,879°. Sol arka arızada 25 ve 30 mm tümsek deneyleri de 90/90, 0 ms. 17 uzun senaryonun tamamında toplam 1.530 adım ve sıfır destek kaybı; ön bacak arızalarında yüksek dalgada kesintiler hâlâ var. Simülasyon, gerçek robot veya parkurun tamamını aşma kanıtı değildir.
+
+[Teknik model ve deneyler](docs/InisDengesi.md) · [Dalgalı zemin CSV](examples/stability-plan-ripple.csv) · [Arıza CSV](examples/stability-plan-fault.csv)
 
 ## ARC-4 30 mm tümsekte dengeli ayak yerleşimi
 

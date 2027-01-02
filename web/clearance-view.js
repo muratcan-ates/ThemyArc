@@ -20,10 +20,12 @@ function createClearanceView(api){
   $('clearance').onchange=changeFault;
   $('replan').onchange=changeFault;
   $('terrainPlan').onchange=changeFault;
+  $('stabilityPlan').onchange=changeFault;
   function read(f){
     f.clearance=$('clearance').checked&&f.predictive&&f.shift;
     f.replan=$('replan').checked&&f.clearance;
     f.terrainPlan=$('terrainPlan').checked&&f.replan;
+    f.stabilityPlan=$('stabilityPlan').checked&&f.terrainPlan;
   }
   function sync(f,eligible){
     if(!eligible)f.clearance=false;
@@ -35,6 +37,10 @@ function createClearanceView(api){
     if(!eligible||!f.replan)f.terrainPlan=false;
     $('terrainPlan').checked=eligible&&f.replan&&f.terrainPlan;
     $('terrainPlan').disabled=!eligible||!f.replan;
+    if(!eligible||!f.terrainPlan)f.stabilityPlan=false;
+    $('stabilityPlan').checked=eligible&&f.terrainPlan&&f.stabilityPlan;
+    $('stabilityPlan').disabled=!eligible||!f.terrainPlan;
+    $('stabilityPlan-note').textContent=$('stabilityPlan').disabled?'Önce dengeli arazi yerleşimini aç.':'Yüksek dalgada iniş darbesini azaltır; yüksek tümsekte riskli ayağın kaldırma tepesini erkene alır.';
     $('terrainPlan-note').textContent=$('terrainPlan').disabled?'Önce yüksek engelde yeniden planlamayı aç.':'Yük aktarımı sınırını ve her ayağın araziye göre hedefini denetler.';
     $('replan-note').textContent=$('replan').disabled?'Önce araziye uyarlanan salınımı aç.':'Tehlikeli destek geometrisinde gövde yük aktarımını ve salınım hedefini uyarlar.';
     $('clearance-note').textContent=eligible?
@@ -51,11 +57,18 @@ function createClearanceView(api){
       text('rp-comparison','v0.18: '+line(off)+'. Yeniden planlama: '+line(on)+'.');
     }
     const tp=get('tp-result');
-    tp.hidden=!run.options.replan||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,terrainPlan:!run.options.terrainPlan}});
+    tp.hidden=!!run.options.stabilityPlan||!run.options.replan||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,terrainPlan:!run.options.terrainPlan}});
     if(!tp.hidden){
       const [off,on]=run.options.terrainPlan?[ref.summary,run.summary]:[run.summary,ref.summary];
       const tilt=s=>finite(s.walkTilt==null?null:s.walkTilt*180/Math.PI,'°',3);
       text('tp-comparison','v0.19: '+line(off)+' · '+tilt(off)+' tepe eğimi. v0.20: '+line(on)+' · '+tilt(on)+' tepe eğimi.');
+    }
+    const sp=get('sp-result');
+    sp.hidden=!run.options.terrainPlan||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,stabilityPlan:!run.options.stabilityPlan}});
+    if(!sp.hidden){
+      const [off,on]=run.options.stabilityPlan?[ref.summary,run.summary]:[run.summary,ref.summary];
+      const tilt=s=>finite(s.walkTilt==null?null:s.walkTilt*180/Math.PI,'°',3);
+      text('sp-comparison','v0.20: '+line(off)+' · '+tilt(off)+' tepe eğimi. v0.21: '+line(on)+' · '+tilt(on)+' tepe eğimi.');
     }
     if(result.hidden)return;
     const [off,on]=run.options.clearance?[ref.summary,run.summary]:[run.summary,ref.summary];
@@ -79,7 +92,20 @@ function createClearanceView(api){
     $('compare-replan').disabled=!o.clearance||!!o.terrainPlan;
     $('compare-replan').title=o.terrainPlan?'Önce dengeli yerleşimi kapat.':'';
     get('terrain-plan').hidden=!o.replan;
-    $('compare-terrain-plan').disabled=!o.replan;
+    $('compare-terrain-plan').disabled=!o.replan||!!o.stabilityPlan;
+    $('compare-terrain-plan').title=o.stabilityPlan?'Önce iniş dengelemesini kapat.':'';
+    get('stability-plan').hidden=!o.terrainPlan;
+    $('compare-stability-plan').disabled=!o.terrainPlan;
+    $('compare-stability-plan').textContent=o.stabilityPlan?'v0.20 ile karşılaştır':'İniş dengelemesiyle karşılaştır';
+    text('sp-status',o.stabilityPlan?'Etkin':'Kapalı');
+    const audit=s.supportLossAudit;
+    text('sp-events',audit?.count??'—');
+    text('sp-longest',audit?finite(1000*audit.longest,'ms',3):'—');
+    text('sp-free',audit?finite(1000*audit.totalFree,'ms',3):'—');
+    text('sp-cushioned',o.stabilityPlan?(s.predictive?.stabilityCushionedSteps??0):'—');
+    text('sp-retimed',o.stabilityPlan?(s.replanControl?.stabilityRetimedSteps??0):'—');
+    const firstLoss=audit?.events?.[0],lossJump=get('sp-jump');
+    lossJump.hidden=!firstLoss;lossJump.onclick=()=>inspect(firstLoss.start);
     $('compare-terrain-plan').textContent=o.terrainPlan?'v0.19 ile karşılaştır':'Dengeli yerleşimle karşılaştır';
     text('tp-status',o.terrainPlan?'Etkin':'Kapalı');
     text('tp-tilt',finite(s.walkTilt==null?null:s.walkTilt*180/Math.PI,'°',3));
@@ -133,9 +159,12 @@ function createClearanceView(api){
     const r=run.summary.replanControl?.steps?.[i];
     text('rp-stride',Number.isFinite(r?.baseStrideMM)?finite(r.baseStrideMM,'mm')+' → '+finite(r.strideMM,'mm'):'—');
     text('rp-peak',Number.isFinite(r?.basePeak)?'%'+fmt(100*r.basePeak,1)+' → %'+fmt(100*r.peak,1):'—');
-    const rpReasons={nominal:'Nominal hedef korundu',support:'Destek yükü yetersiz',forecast:'Yüksek kot farkı ve açıklık tahmini',
+    const rpReasons={stability:'Öngörülen açıklık düşük; ek erken tepe',nominal:'Nominal hedef korundu',support:'Destek yükü yetersiz',forecast:'Yüksek kot farkı ve açıklık tahmini',
       measured:'Önceki gerçek ayak açıklığı',retry:'Önceki aynı ayak açıklığı yetersiz',terrain:'Yüksek engel ve açıklık tahmini',reach:'İleri hedef kısaltıldı',unavailable:'Ölçüm kullanılamıyor'};
     const pp=f.predictive;
+    const lossEvent=run.summary.supportLossAudit?.events.find(e=>f.t>=e.start&&f.t<e.end);
+    text('sp-note',lossEvent?(lossEvent.step+'. adım · en az '+lossEvent.minContacts+' temas · '+finite(1000*lossEvent.duration,'ms',3)):
+      run.options.stabilityPlan?'Seçili karede ek yumuşatma: %'+fmt(100*(pp?.stabilityCushion??0),1)+(r?.reason==='stability'?' · Ek erken tepe: '+fmt(100*r.peakAdvance,1)+' yüzde puan':''):'Destek kesintileri gerçek fizik alt adımlarından ölçülür.');
     const fp=run.summary.route?.plans?.[i];
     text('tp-foothold',placement(run)&&fp?finite(fp.xOffsetMM??0,'mm')+' / '+finite(fp.side??0,'mm'):'—');
     text('tp-note',placement(run)&&fp?legName(4,fp.leg)+' · '+(fp.terrainCandidateCount??0)+' arazi adayı'+(fp.blocked?' · Yol kapalı':''):

@@ -106,6 +106,37 @@ const TArough = (() => {
     return {observe,history,advance(dt){if(above)current.aboveThresholdSec+=dt}};
   }
 
+  // Olay başı ve sonu gerçek fizik zamanıdır; süre görsel örneklemeden bağımsız.
+  function createSupportAudit(){
+    let current=null,totalLoss=0,totalFree=0,longest=0,lastAt=null;
+    const events=[];
+    function close(t){
+      if(!current)return;
+      current.end=t;longest=Math.max(longest,current.duration);
+      current=null;
+    }
+    function observe(t,contacts,mask,step,leg){
+      lastAt=t;
+      if(contacts>=2){close(t);return;}
+      if(!current){
+        current={start:t,end:null,duration:0,freeDuration:0,minContacts:contacts,
+          startMask:mask,minMask:mask,step,leg};
+        events.push(current);
+      }
+      if(contacts<current.minContacts){current.minContacts=contacts;current.minMask=mask;}
+    }
+    function advance(dt,contacts){
+      if(!current||contacts>=2)return;
+      current.duration+=dt;totalLoss+=dt;
+      if(contacts===0){current.freeDuration+=dt;totalFree+=dt;}
+    }
+    function finish(){
+      if(current)close(lastAt);
+      return {events:events.map(e=>({...e})),count:events.length,totalLoss,totalFree,longest};
+    }
+    return {observe,advance,finish};
+  }
+
   function simulate(n,C,options={}) {
     const params={...defaults,...options};
     walk.check(n,C,params);
@@ -114,7 +145,7 @@ const TArough = (() => {
       throw new RangeError('Ayak uyarlaması ve gövde dengeleme açık veya kapalı olmalı.');
     const {failedLeg,faultAt=.25}=params;
     const fault=failedLeg!==undefined;
-    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false}=params;
+    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false,stabilityPlan=false}=params;
     const maxCycles=endurance?30:3;
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>maxCycles)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–'+maxCycles+' arasında olmalı.');
@@ -150,6 +181,9 @@ const TArough = (() => {
       throw new RangeError('Uyarlamalı yeniden planlama için ayak açıklığı deneyi gerekli.');
     if(typeof terrainPlan!=='boolean'||(terrainPlan&&(!replan||!params.route)))
       throw new RangeError('Araziye göre ayak yerleşimi için yeniden planlama ve parkur gerekli.');
+    if(typeof stabilityPlan!=='boolean'||(stabilityPlan&&!terrainPlan))
+      throw new RangeError('İniş/kalkış dengelemesi için dengeli arazi yerleşimi gerekli.');
+    const supportAudit=terrainPlan&&params.stabilityPlan!==undefined?createSupportAudit():null;
     const tractionModel=resilience?(node?require('./traction.js'):TAtraction):null;
     if(params.traction)params.maxStride=tractionModel.strideLimit(params.maxStride);
     const original=C,sample=ground.create(terrain,roughness);
@@ -380,6 +414,11 @@ const TArough = (() => {
         if(trial)trial.observe(t,tilt,contacts,measuring?loop.reading:null);
         minLoads=Math.min(minLoads,contacts);
         walkTilt=Math.max(walkTilt,tilt);
+        if(supportAudit){
+          const step=Math.min(cycles*3,Math.floor((t-transitionEnd+roundoff)/(C.period/3))+1);
+          const mask=contacts<2?feet.reduce((m,f,i)=>f.normal?m|(1<<i):m,0):0;
+          supportAudit.observe(t,contacts,mask,step,recovery.order[(step-1)%3]);
+        }
       }
       // Önceki gözlemlerle oluşturulan hedef bir sonraki çözüm adımında uygulanır.
       if(predictor)predictor.observe(t,{x,y,z,vx,vy,vz,...loop.reading},feet);
@@ -513,6 +552,7 @@ const TArough = (() => {
       if(battery)dt=battery.advance(dt,feet);
       if(trial&&t>=transitionEnd)trial.advance(dt,feet);
       if(moving&&t>=transitionEnd&&contacts<2)underTwo+=dt;
+      if(supportAudit&&t>=transitionEnd) supportAudit.advance(dt,contacts);
       if(observedCycle){
         observedCycle.duration+=dt;
         if(contacts<2)observedCycle.underTwo+=dt;
@@ -585,6 +625,7 @@ const TArough = (() => {
       ...(run?run.finish(frames,strides,stop):{}),
       ...(predictor?{predictive:{...predictor.summary(),firstLossTime,supportHistory:supportCycles.filter(c=>c.minContacts!==null)}}:{}),
       ...(stepAudit?{stepAudit}:{}),
+      ...(supportAudit?{supportLossAudit:supportAudit.finish()}:{}),
       ...(clearanceControl?{clearanceControl:clearanceSummary}:{}),
       ...(replanControl?{replanControl:replanSummary}:{}),
       ...(loop?{imu:loop.summary()}:{}),
@@ -603,6 +644,6 @@ const TArough = (() => {
         postTorque:postTorque?.peak??null,postMinContacts:postMin?.contacts??null,
         postPeakForce:postForce?.fy??null,postSlipTime:lost?postSlipTime:null}:{})}};
   }
-  return {simulate,pose,defaults};
+  return {simulate,pose,defaults,createSupportAudit};
 })();
 if (typeof module!=='undefined') module.exports=TArough;

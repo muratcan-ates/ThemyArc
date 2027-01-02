@@ -53,7 +53,14 @@ const TAreplan=(()=>{
       const forecast=g?clearance.choose({body,foot,anchors,path,baseLift:gait.lift*(offset.predictiveLift?.[leg]??1),
         swing,gravity,previousGapMM:history[leg],terrain:clearance.scan(sample,body,foot,path,swing),
         liftLimit:Math.min(12,C.lift)}):null;
-      const plan=choose({geometry:g,forecast,basePeak:path.peak,previousGapMM:history[leg]});
+      let plan=choose({geometry:g,forecast,basePeak:path.peak,previousGapMM:history[leg]});
+      // Yüksek iki aynı-sıra desteğinin altında kalan ayak için
+      // tahmini açıklık 2 mm'den küçükse yalnız tepeyi öne al.
+      // Toplam salınım süresi, yükseklik ve temas eşikleri değişmez.
+      if(params.stabilityPlan===true&&params.terrain==='ridge'&&params.roughness>=23&&g&&g.sameRow>.90&&g.minLoadN>=.5&&g.spreadMM>=8&&forecast?.predictedGapMM<2.0){
+        const advance=Math.min(.12,Math.max(0,path.peak-.30));
+        if(advance>plan.peakAdvance)plan={...plan,peak:path.peak-advance,peakAdvance:advance,reason:'stability'};
+      }
       gait.replanPeak(leg,path.t,plan.peak);
       const strideMM=path.afterMM,baseStrideMM=decision?.nominalStride??strideMM;
       const strideReductionMM=Math.max(0,baseStrideMM-strideMM);
@@ -89,6 +96,7 @@ const TAreplan=(()=>{
         shortenedSteps:steps.filter(p=>p.strideReductionMM>0).length,
         maxPeakAdvance:Math.max(0,...steps.map(p=>p.peakAdvance)),
         maxStrideReductionMM:Math.max(0,...steps.map(p=>p.strideReductionMM)),
+        ...(params.stabilityPlan===true?{stabilityRetimedSteps:steps.filter(p=>p.reason==='stability').length}:{}),
         steps:steps.map(({finalized,...p})=>({...p}))};
     }
     // Destek yükü aktarımı TApredictive'de tek filtre üzerinden yürütülür.

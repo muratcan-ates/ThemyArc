@@ -70,6 +70,22 @@
       <p class="cv-note cv-tp-note"></p>
       <div class="cv-actions"><button type="button" class="ph-link" id="ph-compare-terrain-plan">v0.19 ile karşılaştır</button></div>
       <div class="cv-replan-result cv-tp-result" hidden><strong>Aynı koşullar · yalnız dengeli yerleşim değişti</strong><p class="cv-tp-comparison"></p></div>
+      <section class="cv-stability-plan" hidden aria-labelledby="ph-stability-plan-title">
+        <div class="t-row"><h3 id="ph-stability-plan-title" style="margin:8px 0 0;font-size:16px">İniş/kalkış dengesi ve destek olayları</h3><span class="cv-sp-status"></span></div>
+        <div class="cv-data">
+          <div>Destek kesintisi sayısı<strong class="cv-sp-events"></strong></div>
+          <div>En uzun kesinti<strong class="cv-sp-longest"></strong></div>
+          <div>Sıfır temas süresi<strong class="cv-sp-free"></strong></div>
+          <div>Ek yumuşatılan adım<strong class="cv-sp-cushioned"></strong></div>
+          <div>Ek erken tepe<strong class="cv-sp-retimed"></strong></div>
+        </div>
+        <p class="cv-note cv-sp-note"></p>
+        <div class="cv-actions">
+          <button type="button" class="ph-link" id="ph-compare-stability-plan">v0.20 ile karşılaştır</button>
+          <button type="button" class="ph-link cv-sp-jump" hidden>İlk destek kaybına git</button>
+        </div>
+        <div class="cv-replan-result cv-sp-result" hidden><strong>Aynı koşullar · yalnız iniş/kalkış dengesi değişti</strong><p class="cv-sp-comparison"></p></div>
+      </section>
     </section>
   </section>
   <div class="cv-history" hidden><div class="t-row"><strong>Adım planları</strong><span class="cv-history-label"></span></div><div class="cv-events" role="group" aria-label="Adım planı zaman çizelgesi"></div><p class="cv-note">Bir adımı seçerek ölçülen en büyük zemin açıklığına en yakın kayıt karesine git.</p></div>

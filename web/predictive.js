@@ -28,6 +28,13 @@ const TApredictive=(()=>{
     const terrainPlan=params.terrainPlan===true;
     if((params.terrainPlan!==undefined&&typeof params.terrainPlan!=='boolean')||(terrainPlan&&!replan))
       throw new RangeError('Arazi planı için yeniden planlama gerekli.');
+    const stabilityPlan=params.stabilityPlan===true;
+    if((params.stabilityPlan!==undefined&&typeof params.stabilityPlan!=='boolean')||(stabilityPlan&&!terrainPlan))
+      throw new RangeError('Dengeli iniş için arazi planı gerekli.');
+    // Dalgalı zeminin ölçülen çukuru üzerinde, sınanmış yüksek
+    // engebe aralığında ek sönümleme uygula. Sırt ve düşük dalga
+    // koşullarının denetleyici komutları değişmez.
+    const stabilityEnabled=stabilityPlan&&params.terrain==='ripples'&&Number.isFinite(params.roughness)&&params.roughness>=23;
     const extraCap=terrainPlan?terrainExtraMax:recoveryExtraMax;
     const {order,swing}=gait, interval=period/3,weight=params.mass*params.gravity;
     const before=Math.min(lookahead,interval*.60),after=Math.min(swing+.22,interval*.35),omega=15,dtSample=.005;
@@ -42,6 +49,8 @@ const TApredictive=(()=>{
     let terrainTransferReductionMM=0,terrainTransferEntry=0,terrainTransferMaxReductionMM=0;
     const landingExtraCushions=[0,0,0,0];
     let maxLandingExtraCushion=0;
+    const stabilityCushions=[0,0,0,0],stabilityCushionedSteps=new Set();
+    let maxStabilityCushion=0;
     const riskSteps=new Set(),correctedSteps=new Set(),liftFactors=[1,1,1,1],softenedSteps=new Set();
     let minLiftFactor=1;
     // Sabit komutla ikinci dereceden kritik sönümlü filtrenin tam çözümü.
@@ -108,7 +117,22 @@ const TApredictive=(()=>{
           (Math.max(a.ground,b.ground,own.ground)-Math.min(a.ground,b.ground,own.ground))*1000:0;
         const side=clip((Math.abs(dx)/Math.sqrt(len2)-.9)/.1,0,1);
         const sideRisk=replan?side*clip((groundSpread-14)/8,0,1):0;
-        const factor=1-cushion*Math.max(landingRisk,sideRisk);
+        const legacyCushion=cushion*Math.max(landingRisk,sideRisk);
+        // İniş sonrası sekmede iki veya üç normal yük birden
+        // sıfırlanabiliyor. Boyuna destekler arasından aşağıdaki
+        // üçüncü ayak inerken, mevcut kot ve desteğin doğrultusuyla
+        // kalkıştan ÖNCE salınım yüksekliğini/hızını ek sınırlıyoruz.
+        // Bilinmeyen kot, <18 mm yayılım, <3 mm çukur veya boyuna
+        // olmayan destek için ek yastıklama yok. En çok %30 ek;
+        // toplam kaldırma çarpanı hiçbir zaman %50'nin altında değil.
+        let stabilityCushion=0;
+        if(stabilityEnabled&&[a.ground,b.ground,own.ground].every(Number.isFinite)){
+          const depressionMM=(Math.min(a.ground,b.ground)-own.ground)*1000;
+          const demand=.30*side*clip((groundSpread-18)/6,0,1)*clip((depressionMM-3)/5,0,1);
+          stabilityCushion=Math.min(demand,Math.max(0,.5-legacyCushion));
+        }
+        if(stabilityPlan)stabilityCushions[nextLeg]=stabilityCushion;
+        const factor=1-legacyCushion-stabilityCushion;
         if(replan){
           landingExtraCushions[nextLeg]=Math.max(0,sideRisk-landingRisk)*cushion;
           maxLandingExtraCushion=Math.max(maxLandingExtraCushion,landingExtraCushions[nextLeg]);
@@ -118,6 +142,10 @@ const TApredictive=(()=>{
       }
       if(relative>=0&&liftFactors[nextLeg]<.995)softenedSteps.add(index);
       if(replan&&relative>=0&&landingExtraCushions[nextLeg]>0)landingSupportSteps.add(index);
+      if(stabilityPlan&&relative>=0&&stabilityCushions[nextLeg]>0){
+        stabilityCushionedSteps.add(index);
+        maxStabilityCushion=Math.max(maxStabilityCushion,stabilityCushions[nextLeg]);
+      }
       const gravityLoad=weight*Math.max(0,Math.min(u,1-u))*Math.max(0,1-margin/.10);
       // En son iki yük gözlemiyle azalan yükü kısa bir süre ileri taşı.
       let sensed=Math.min(a.load,b.load);
@@ -208,14 +236,16 @@ const TApredictive=(()=>{
         liftFactor:nextLeg==null?1:liftFactors[nextLeg],
         ...(replan?{supportFactor,supportSpreadMM,supportCapMM,supportActive,supportExtraGoalMM,
           landingExtraCushion:nextLeg==null?0:landingExtraCushions[nextLeg]}:{} ),
-        ...(terrainPlan?{terrainTransferReductionMM,terrainTransferEntry}:{})};
+        ...(terrainPlan?{terrainTransferReductionMM,terrainTransferEntry}:{}),
+        ...(stabilityPlan?{stabilityCushion:nextLeg==null?0:stabilityCushions[nextLeg]}:{})};
     }
     function summary(){
       return {interventions,riskSteps:riskSteps.size,correctedSteps:correctedSteps.size,maxShiftMM,minPredictedLoad,minPredictedTime,activeSec,
         peakCrouchMM:0,gain,maxShift:max,lookahead:before,softenedSteps:softenedSteps.size,minLiftFactor,cushion,
         ...(replan?{supportSteps:supportSteps.size,supportInterventions,supportActiveSec,maxSupportFactor,maxSupportExtraGoalMM,
           maxRecoveryShift:max+extraCap,landingSupportSteps:landingSupportSteps.size,maxLandingExtraCushion}:{} ),
-        ...(terrainPlan?{terrainTransferLimitedSteps:terrainTransferLimitedSteps.size,terrainTransferMaxReductionMM}:{})};
+        ...(terrainPlan?{terrainTransferLimitedSteps:terrainTransferLimitedSteps.size,terrainTransferMaxReductionMM}:{}),
+        ...(stabilityPlan?{stabilityCushionedSteps:stabilityCushionedSteps.size,maxStabilityCushion}:{})};
     }
     return {observe,transfer,frame,summary};
   }

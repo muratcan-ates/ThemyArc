@@ -234,6 +234,8 @@
 <p class="t-small" id="ph-replan-note"></p>
 <label class="ph-balance-check"><input type="checkbox" id="ph-terrainPlan">Araziye göre dengeli ayak yerleşimi</label>
 <p class="t-small" id="ph-terrainPlan-note"></p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-stabilityPlan">Yüksek zeminde iniş/kalkış dengelemesi</label>
+<p class="t-small" id="ph-stabilityPlan-note"></p>
 </div>
 </div>
 <div id="ph-legacy-economy">

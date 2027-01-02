@@ -68,6 +68,30 @@ const TAtripod=(()=>{
     function waitForLift(step){
       lifts[step.leg].push(step);
     }
+    // Mevcut salınımın hedefini, henüz ayak kalkmadan incele. Başka
+    // ayağın veya önceki kalkışın komutları değiştirilmez.
+    function clearancePreview(i){
+      const cycle=lifts[i].length-1, command=lifts[i][cycle];
+      if(!command)return null;
+      const history=targets?.[i], before=history?.[cycle]??stride, after=history?.[cycle+1]??before;
+      const plans=lateral?.[i];
+      let side=0;
+      if(plans)for(let j=cycle-1;j>=0;j--){
+        if(lifts[i][j]?.at==null||lifts[i][j]?.blockedAt!=null)continue;
+        side=plans[j]?.sideMM??0;
+        break;
+      }
+      return {t:command.t,cycle,peak:command.peak??.5,spanMM:(before+after)*.5,
+        sideMM:(plans?.[cycle]?.sideMM??side)-side,arcMM:plans?.[cycle]?.swingArcMM??0};
+    }
+    function clearancePlan(i,t,boostMM,end=.6){
+      const command=lifts[i].at(-1);
+      if(!command||command.t!==t||command.at!==null||command.blockedAt!==null)
+        throw new RangeError('Kaldırma yüksekliği kalkıştan önce ayarlanmalı.');
+      if(!Number.isFinite(boostMM)||boostMM<0||boostMM>2||!Number.isFinite(end)||end<.5||end>.7)
+        throw new RangeError('Erken kaldırma en fazla 2 mm ve %50–70 salınım aralığında olmalı.');
+      if(boostMM>0)command.clearance={boostMM,end};
+    }
     function retarget(i,mm,sideMM=0,swingArcMM=0){
       if(!adapted||!order.includes(i)||!Number.isFinite(mm)||mm<0||mm>36)
         throw new RangeError('Yeni adım için servoya uyarlanmış sağlam bir ayak ve 0–36 mm hedef gerekli.');
@@ -198,6 +222,15 @@ const TAtripod=(()=>{
         const swingLift=lift*(w.predictiveLift?.[i]??1);
         y=crouch+swingLift*Math.sin(Math.PI*vertical)**2;
         vy=u===1?0:swingLift*Math.PI*Math.sin(2*Math.PI*vertical)*rate/swing;
+        // Yetersiz açıklık öngörüldüğünde yalnız erken kaldırma yayını
+        // yükselt. Ek yay uçlarda sıfır konum ve hızla birleşir;
+        // inişin son bölümü ve mevcut öngörülü yumuşatma korunur.
+        const extra=command?.clearance;
+        if(extra&&u<extra.end){
+          const a=Math.PI*u/extra.end;
+          y+=extra.boostMM*Math.sin(a)**2;
+          vy+=extra.boostMM*Math.PI*Math.sin(2*a)/(extra.end*swing);
+        }
         down=r>=swing;
         p=down?(r-swing)/P:duty+r/P;
       }
@@ -223,7 +256,7 @@ const TAtripod=(()=>{
       if(detour)result.detour=true;
       return result;
     }
-    return {start,offset,path,retarget,waitForLift,transition,duty,order,stride,lift,swing,crouch};
+    return {start,offset,path,retarget,waitForLift,clearancePreview,clearancePlan,transition,duty,order,stride,lift,swing,crouch};
   }
   // Sayım için yalnız komut yeterli değil. Yüklenmiş ayağın yerden en az
   // 1 mm ayrıldığını ve sıradaki salınımdan önce yeniden yük aldığını doğrula.

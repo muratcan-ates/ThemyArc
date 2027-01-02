@@ -1,10 +1,24 @@
-# ThemyArc 0.17.0
+# ThemyArc 0.18.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 yüksek tümsekte ayaklarını zeminden güvenle ayırabilir mi?
+
+**ARC-4 yüksek tümsek · 90 adım** deneyini aç. Sağ arka bacak devre dışıyken kalan üç ayak 18 mm enine tümsekte yürür. Denetleyici araziyi, iki sağlam desteği, gövde hareketini ve önceki gerçek ayak açıklığını değerlendirerek kalkışın ilk bölümündeki yüksekliği uyarlıyor.
+
+1. **Engebede adım planlama** panelinden gerçek 90 adımı, ikiden az destekle geçen süreyi ve minimum tepe açıklığını incele.
+2. Bir adımı seçerek fiziğin ölçtüğü açıklığın en büyük olduğu ana en yakın kayıt karesini aç.
+3. **v0.17 hareketiyle karşılaştır** ile uyarlamayı kapat. İki sonuçta da adımlar doğrudan fizik alt adımlarından doğrulanır.
+
+v0.17'nin 18 mm tümsekte raporladığı 89 adımın nedeni seyrek örneklemeydi. Alt adım kanıtları aynı fizik yörüngesinde 90 adımı doğruladı. Beşinci adımda tepe açıklığı 1,040 mm idi ve 1 mm eşiğini yalnız yaklaşık 4,4 ms geçti.
+
+**18 mm tümsekte en küçük fiziksel tepe açıklığı 1,040 → 1,529 mm (%46,96 artış)** ve 90/90 adım, 0 ms destek kaybı ölçüldü. Dört nominal ve dört stres koşusunun tamamı 90/90 adımla kayıpsız bitti. 18 mm koşuda net ilerleme %1,75, dalgalı 12 mm koşuda %3,32 azaldı. 22/25 mm tümsek keşif deneylerinde destek kaybı arttı ve bir adım eksik kaldı; 18 mm dalgalı keşif koşulunda da destek kaybı sürdü.
+
+[Model, doğrulama ve sınırlar](docs/AyakAcikligi.md) · [Nominal arazi](examples/clearance-terrain.csv) · [Stres](examples/clearance-stress.csv) · [Keşif koşulları](examples/clearance-exploratory.csv)
 
 ## ARC-4 öngörülü dengeyle 90 adımı tamamlayabilir mi?
 
@@ -14,7 +28,7 @@
 2. **En düşük tahmine git** ile öngörülen kritik ana git. Anlık ağırlık kaydırma hedefini, ölçülen ve öngörülen normal yükü incele.
 3. **Öngörü kapalıyken karşılaştır** ile aynı koşulda v0.16 denetleyicisini yeniden çalıştır.
 
-Enine tümsekte 90/90 adım tamamlandı ve ikiden az destekle geçen süre **64,218 ms'den 0 ms'ye** düştü. Net ilerleme 705,4 mm'den 724,7 mm'ye çıktı. Düz, dalgalı ve çapraz sırt arazilerinde de 90/90 adım ve sıfır destek kaybı ölçüldü. Sekiz nominal ve stres koşusunun tümünde destek kaybı sıfırlandı veya sıfır kaldı. 18 mm tümsekte yalnızca 89 adım doğrulandı. Fiziksel donanım üzerinde doğrulama henüz yapılmadı.
+Enine tümsekte 90/90 adım tamamlandı ve ikiden az destekle geçen süre **64,218 ms'den 0 ms'ye** düştü. Net ilerleme 705,4 mm'den 724,7 mm'ye çıktı. Düz, dalgalı ve çapraz sırt arazilerinde de 90/90 adım ve sıfır destek kaybı ölçüldü. Sekiz nominal ve stres koşusunun tümünde destek kaybı sıfırlandı veya sıfır kaldı. Tarihsel v0.17 kaydında 18 mm tümsekte 89 adım raporlandı; v0.18 alt adım doğrulaması gerçek sayının 90 olduğunu gösterdi. Fiziksel donanım üzerinde doğrulama henüz yapılmadı.
 
 [Öngörü modeli, sonuçlar ve sınırlamalar](docs/DengeOngorusu.md) · [Nominal sonuçlar](examples/predictive-terrain.csv) · [Stres sonuçları](examples/predictive-stress.csv)
 

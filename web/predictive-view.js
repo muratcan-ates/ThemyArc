@@ -19,7 +19,7 @@ function createPredictiveView(api){
   }
   function compare(run,ref){
     const result=get('result');
-    result.hidden=!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,predictive:!run.options.predictive}});
+    result.hidden=run.options.clearance||!ref||ref.id!==JSON.stringify({mode:run.mode,n:run.n,C:run.C,options:{...run.options,predictive:!run.options.predictive}});
     if(result.hidden)return;
     const [off,on]=run.options.predictive?[ref.summary,run.summary]:[run.summary,ref.summary];
     const line=r=>total(r)+' adım · '+loss(r)+' destek kaybı · '+
@@ -41,7 +41,8 @@ function createPredictiveView(api){
     text('shift',finite(p?.maxShiftMM,'mm',2));
     text('interventions',p?.correctedSteps!=null?p.correctedSteps+' adımda ek kaydırma · '+p.softenedSteps+' yumuşatılan iniş':
       'Öngörü hesabı kapalı');
-    $('compare-predictive').disabled=!o.shift;
+    $('compare-predictive').disabled=!o.shift||!!o.clearance;
+    $('compare-predictive').title=o.clearance?'Önce araziye uyarlanan adım planlamasını kapatın.':'';
     $('compare-predictive').textContent=o.predictive?'Öngörü kapalıyken karşılaştır':'Öngörü açıkken karşılaştır';
     get('monitor').hidden=!p;
     const low=p?.minPredictedTime;

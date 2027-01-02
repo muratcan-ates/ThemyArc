@@ -158,6 +158,7 @@
 <button class="t-btn" id="ph-impact" hidden>İlk temas</button></div></div>
 <div class="ph-legends"><span><b>↑</b> Zemin tepkisi · kırmızı ayak tork sınırında</span><span id="ph-trial-key" hidden>Mor ok darbe yönünü, çift halka kayan ayağı gösterir</span><span id="ph-ground-key" hidden>Alçak <i></i> Yüksek</span><span>Yatay ızgara 40 mm</span></div>
 <p class="t-note" role="status" id="ph-state"></p>
+@@CLEARANCEPANEL@@
 @@PREDICTIVEPANEL@@
 @@ENDURANCEPANEL@@
 @@POWERPANEL@@
@@ -227,6 +228,8 @@
 <p class="t-small" id="ph-cell-note"></p>
 <label class="ph-balance-check"><input type="checkbox" id="ph-predictive">Öngörülü denge ve dinamik ağırlık kaydırma</label>
 <p class="t-small" id="ph-predictive-note"></p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-clearance">Araziye uyarlanan salınım ve adım planlama</label>
+<p class="t-small" id="ph-clearance-note"></p>
 </div>
 </div>
 <div id="ph-legacy-economy">

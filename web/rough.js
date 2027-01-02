@@ -56,6 +56,56 @@ const TArough = (() => {
     return {p:model.solve(q,C,1000*adjustment),v,adjustment,saturated,upMM,zMM:path?.zMM,detour:path?.detour};
   }
 
+  // Tamamlanma yalnız gerçek temas, en az 1 mm ayak açıklığı ve yeniden
+  // yüklenme ile doğrulanır. Bu olaylar fizik alt adımında izlenir;
+  // uzun deneyin görsel örnekleme aralığı adım sayısını belirlemez.
+  function verifySteps(gait,start,period,cycles,roundoff){
+    const measurements=[],prior=Array(4).fill(false),interval=period/3;
+    let current=null,above=false;
+    function observe(t,feet,traction,leg){
+      const k=Math.floor((t-start+roundoff)/interval);
+      let changed=false;
+      above=false;
+      if(k>=0&&k<cycles*3){
+        if(current?.step!==k){
+          const leg=gait.order[k%3];
+          current={step:k,t:start+k*interval,leg,loaded:prior[leg],clearAt:null,landAt:null,
+            releasedAt:null,maxGapMM:0,maxGapAt:null,aboveThresholdSec:0};
+          measurements.push(current);
+          changed=true;
+        }
+        const f=feet[current.leg];
+        if(leg===current.leg&&traction.released&&current.releasedAt===null){
+          current.releasedAt=t;
+          changed=true;
+        }
+        if(Number.isFinite(f.clearance)&&!f.target.p.down){
+          if(1000*f.clearance>current.maxGapMM){
+            current.maxGapMM=1000*f.clearance;current.maxGapAt=t;
+          }
+          above=f.clearance>=.001&&!(f.actualNormal>0);
+        }
+        if(f.actualNormal>0){
+          if(current.clearAt!==null&&current.landAt===null){
+            current.landAt=t;
+            changed=true;
+          }
+          current.loaded=true;
+        }else if(current.loaded&&current.clearAt===null&&!f.target.p.down&&f.clearance>=.001){
+          current.clearAt=t;
+          changed=true;
+        }
+      }
+      for(let i=0;i<feet.length;i++)prior[i]=feet[i].actualNormal>0;
+      return changed;
+    }
+    function history(){
+      return measurements.map(({loaded,...p})=>({...p,
+        confirmed:p.clearAt!==null&&p.landAt!==null&&p.releasedAt!==null&&p.releasedAt<=p.landAt}));
+    }
+    return {observe,history,advance(dt){if(above)current.aboveThresholdSec+=dt}};
+  }
+
   function simulate(n,C,options={}) {
     const params={...defaults,...options};
     walk.check(n,C,params);
@@ -64,7 +114,7 @@ const TArough = (() => {
       throw new RangeError('Ayak uyarlaması ve gövde dengeleme açık veya kapalı olmalı.');
     const {failedLeg,faultAt=.25}=params;
     const fault=failedLeg!==undefined;
-    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false}=params;
+    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false}=params;
     const maxCycles=endurance?30:3;
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>maxCycles)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–'+maxCycles+' arasında olmalı.');
@@ -94,6 +144,8 @@ const TArough = (() => {
       throw new RangeError('Darbe deneyinde ikinci yüzeyin sürtünmesi 0–1,2 arasında olmalı.');
     if(typeof predictive!=='boolean'||(predictive&&!(endurance&&arc4&&tripod&&shift&&drive&&paced&&imu&&autoStride&&resilience&&params.traction&&adaptive&&(params.recover??true))))
       throw new RangeError('Öngörülü denge için ARC-4 uzun yürüyüş, ağırlık kaydırma, IMU ve uyarlamalı yük denetimi gerekli.');
+    if(typeof clearance!=='boolean'||(clearance&&!predictive))
+      throw new RangeError('Uyarlamalı ayak açıklığı için öngörülü denge deneyi gerekli.');
     const tractionModel=resilience?(node?require('./traction.js'):TAtraction):null;
     if(params.traction)params.maxStride=tractionModel.strideLimit(params.maxStride);
     const original=C,sample=ground.create(terrain,roughness);
@@ -115,6 +167,7 @@ const TArough = (() => {
     const limitModel=endurance?(node?require('./endurance.js'):TAendurance):null;
     const run=limitModel?.create(battery,torque,transitionEnd,C.period,cycles);
     const predictor=predictive?(node?require('./predictive.js'):TApredictive).create({...params,cycles},recovery,transitionEnd,C.period):null;
+    const clearanceControl=clearance?(node?require('./clearance.js'):TAclearance).create({...params,cycles},recovery,transitionEnd,C,sample):null;
     const supportCycles=predictor?Array.from({length:cycles},(_,i)=>({t:transitionEnd+i*C.period,minContacts:null,underTwo:0,duration:0})):null;
     const lab=(node?require('./contact-lab.js'):TAcontactLab).create(params,transitionEnd,C.period);
     const rescue=lab.autoRescue?(node?require('./rescue.js'):TArescue).create(
@@ -133,6 +186,7 @@ const TArough = (() => {
     }):undefined;
     const traction=trial?tractionModel.create(params,recovery,transitionEnd,C.period,heights):null;
     const roundoff=8*Number.EPSILON*(endurance?endTime:C.period);
+    const verifier=predictor?verifySteps(recovery,transitionEnd,C.period,cycles,roundoff):null;
     // Gecikme örnek aralığının katı olmayabilir. Her çevrim için tam
     // sınırdaki pozu kaydet ki çevrim mesafeleri net ilerlemeyi versin.
     let cycleEdge=drive&&moving&&cycles>1?transitionEnd+C.period:Infinity;
@@ -199,6 +253,8 @@ const TArough = (() => {
         if(route.blocked)stop='Taranan ayak izlerinde yeterli açıklık yok. Hareket başlatılmadı.';
       }
       if(replanned&&!stop)traction.begin(t,trial.leg);
+      const body=clearanceControl?{x,y,z,vx,vy,vz,pitch,roll,pitchRate,rollRate}:null;
+      const plannedClearance=!stop&&clearanceControl?.prepare(t,body,feet,offset);
       const tilt=Math.acos(Math.min(1,cp*cr)), clearance=y-sample(x,z).height;
       if (tilt>=Math.PI/4) stop='Gövde eğikliği 45° sınırına ulaştı. Devrilme riski.';
       if (clearance<=.5*(length*Math.abs(sp)+width*Math.abs(cp*sr))+.02*cp*cr)
@@ -334,12 +390,15 @@ const TArough = (() => {
       if(sensors)for(const f of feet)if(f.motor)intervalError=Math.max(intervalError,f.motor.error);
       const stageChanged=traction?.observe(t,feet);
       if(route&&stageChanged&&traction.released)route.release();
+      const observedClearance=clearanceControl?.observe(t,body,feet);
+      const stepEvent=verifier?.observe(t,feet,traction,trial?.leg);
+      const verifiedClearance=clearanceControl&&stepEvent;
       const lossChanged=drop&&lab.observe(t,feet,roundoff);
       const rescueChanged=rescue&&t>=transitionEnd&&rescue.observe(t,feet);
       // Uzun deneyde çözücü ve IMU aynı hızda çalışır. Basışın durağan
       // bölümünde yalnızca ekrana kaydedilen kare sayısını azalt.
       const dense=!run||t<=transitionEnd+3*C.period||((t-transitionEnd)%(C.period/3))<=recovery.swing+.01;
-      const regular=stop || supportChanged || lossChanged || rescueChanged || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
+      const regular=stop || plannedClearance || observedClearance || verifiedClearance || supportChanged || lossChanged || rescueChanged || kick || replanned || crossing || trial?.changed || stageChanged || estimated ||
         ((measuring||t===next)&&(dense||t-lastSaved>=.04-roundoff)) ||
         t===faultTime || t===detectTime || t===transitionEnd || t===cycleEdge || t===endTime;
       const electricalPeak=run&&(battery.minVoltageTime===t||battery.peakCurrentTime===t||run.minLimitTime===t);
@@ -356,6 +415,7 @@ const TArough = (() => {
           pitchMoment,rollMoment,clearance,tilt,adjustment,saturated,fx,fy,fz,peak,contacts,limited,slip,legs};
         if(battery)frame.battery=battery.frame();
         if(predictor)frame.predictive=predictor.frame();
+        if(clearanceControl)frame.clearanceControl=clearanceControl.frame();
         if(run&&!regular)frame.regular=false;
         if(run){
           for(let i=0;i<n;i++)if(!feet[i].target.disabled)legs[i].caps={...feet[i].caps};
@@ -445,6 +505,7 @@ const TArough = (() => {
         observedCycle.duration+=dt;
         if(contacts<2)observedCycle.underTwo+=dt;
       }
+      verifier?.advance(dt);
       if(traction)traction.advance(dt,feet);
       if(drop)lab.advance(dt,feet);
       t=Math.min(boundary,t+dt);
@@ -479,6 +540,21 @@ const TArough = (() => {
     const joined=moving&&frames.find(f=>f.t===transitionEnd);
     const strides=moving?(node?require('./tripod.js'):TAtripod).measure(
       frames,recovery.order,transitionEnd,C.period,cycles,f=>pose(n,C,f)):[];
+    const measurements=verifier?.history();
+    const confirmedSteps=measurements?.filter(m=>m.confirmed).length;
+    const stepAudit=verifier?{confirmedSteps,skippedSteps:measurements.length-confirmedSteps,
+      sampledSteps:strides.reduce((n,c)=>n+c.steps.length,0),steps:measurements}:null;
+    // Tam çevrimler korunur. Öngörü deneyinde doğrulanmış adımlar görsel
+    // karelerden değil doğrudan fizik olaylarından alınır. Önceki örneklemeli
+    // sonuç denetim kaydında tutulur; fizik yörüngesi değişmez.
+    if(verifier)for(const [i,c] of strides.entries())
+      c.steps=measurements.filter(p=>p.confirmed&&Math.floor(p.step/3)===i).map(p=>p.leg);
+    let clearanceSummary;
+    if(clearanceControl){
+      const plans=clearanceControl.summary(),byStep=new Map(plans.steps.map(p=>[p.step,p]));
+      clearanceSummary={...plans,confirmedSteps,skippedSteps:stepAudit.skippedSteps,
+        steps:measurements.map(p=>({...byStep.get(p.step),...p})),measurements};
+    }
     return {frames,summary:{distance:x,drift:z,minHeight:low.y,maxHeight:high.y,
       minHeightTime:low.t,maxHeightTime:high.t,minClearance:near.clearance,maxClearance:far.clearance,
       maxPitch:Math.abs(pitchPeak.pitch),maxRoll:Math.abs(rollPeak.roll),maxTilt:tiltPeak.tilt,tiltTime:tiltPeak.t,
@@ -490,6 +566,8 @@ const TArough = (() => {
       ...(battery?{battery:battery.summary()}:{}),
       ...(run?run.finish(frames,strides,stop):{}),
       ...(predictor?{predictive:{...predictor.summary(),firstLossTime,supportHistory:supportCycles.filter(c=>c.minContacts!==null)}}:{}),
+      ...(stepAudit?{stepAudit}:{}),
+      ...(clearanceControl?{clearanceControl:clearanceSummary}:{}),
       ...(loop?{imu:loop.summary()}:{}),
       ...(trial?{resilience:trial.summary(),traction:{...traction.summary(),mixed:lab.mixed,
         surfaceEvents:surfaceEvents.slice(0,surfaceIndex)}}:{}),

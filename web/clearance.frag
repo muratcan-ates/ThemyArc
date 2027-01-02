@@ -1,0 +1,48 @@
+<style>
+#ph-clearance-view{margin-top:12px;padding:16px;font-size:14px;color:#28475a;container-type:inline-size}
+#ph-clearance-view h2{margin:0}
+#ph-clearance-view .t-row{flex-wrap:wrap;gap:6px 12px}
+.cv-status{font-weight:700;color:#006456}.cv-status.warn{color:#914512}
+.cv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.cv-grid>div{display:grid;gap:4px;border-radius:10px;background:#eff6f5;padding:10px 12px;font-size:13px}
+.cv-grid b{font-size:20px;color:#0f3442;font-variant-numeric:tabular-nums}
+.cv-grid span{font-size:12px}
+.cv-detail{padding:12px;border-radius:10px;background:#102f3c;color:#d9f3f0}
+.cv-detail b,.cv-detail strong{color:#fff}
+.cv-data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.cv-data div{border:1px solid #31515e;padding:7px 8px;border-radius:8px;display:grid;gap:3px;font-size:13px}
+.cv-data strong{font-size:17px}
+.cv-actions{display:flex;gap:8px 14px;flex-wrap:wrap;margin:10px 0}
+.cv-result{border-left:3px solid #07816f;background:#f2f8f7;padding:9px 11px;margin:10px 0}
+.cv-result p,.cv-note{font-size:13px;margin:5px 0;line-height:1.5}
+.cv-events{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0;max-height:240px;overflow-y:auto}
+.cv-events button{font:inherit;font-size:12px;border:1px solid #b9d4d2;border-radius:7px;color:#07594e;background:#e6f4ef;padding:5px 2px;min-width:0}
+.cv-events button.warn{background:#fff0df;color:#8b4418;border-color:#d5a477}
+.cv-events button[aria-current=step]{outline:2px solid #173c4d;outline-offset:-2px}
+.cv-events small{display:block;font-size:11px}
+@container(max-width:560px){.cv-grid{grid-template-columns:1fr;gap:5px}.cv-grid>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:6px 10px}.cv-grid b{font-size:17px}.cv-grid span{flex-basis:100%}.cv-events{grid-template-columns:repeat(4,minmax(0,1fr))}.cv-data strong{font-size:15px}}
+</style>
+<section class="t-card" id="ph-clearance-view" hidden aria-labelledby="ph-clearance-title">
+  <div class="t-row"><h2 id="ph-clearance-title">Engebede adım planlama</h2><span class="cv-status"></span></div>
+  <div class="cv-grid">
+    <div>Doğrulanan adım<b class="cv-steps"></b><span class="cv-distance"></span></div>
+    <div>İkiden az destek<b class="cv-loss"></b><span class="cv-min"></span></div>
+    <div>Uyarlanan plan<b class="cv-adapted"></b><span class="cv-detail-summary"></span></div>
+  </div>
+  <div class="cv-detail" hidden>
+    <div class="t-row"><strong>Seçili adım</strong><span class="cv-time"></span></div>
+    <p class="cv-note cv-reason"></p>
+    <div class="cv-data">
+      <div>Başlangıç kaldırma hedefi<strong class="cv-base"></strong></div>
+      <div>Erken kaldırma ek komutu<strong class="cv-lift"></strong></div>
+      <div>Arazi kot farkı / açıklık<strong class="cv-terrain"></strong></div>
+      <div>Fizik doğrulaması<strong class="cv-plan"></strong></div>
+    </div>
+  </div>
+  <div class="cv-actions">
+    <button type="button" class="ph-link" id="ph-compare-clearance">v0.17 ile karşılaştır</button>
+    <button type="button" class="ph-link cv-jump" hidden>İlk uyarlanan adıma git</button>
+  </div>
+  <div class="cv-result" hidden><strong>Aynı koşullar, yalnız adım planlama ayarı değişti</strong><p class="cv-comparison"></p></div>
+  <div class="cv-history" hidden><div class="t-row"><strong>Adım planları</strong><span class="cv-history-label"></span></div><div class="cv-events" role="group" aria-label="Adım planı zaman çizelgesi"></div><p class="cv-note">Bir adımı seçerek ölçülen en büyük zemin açıklığına en yakın kayıt karesine git.</p></div>
+</section>

@@ -1,5 +1,7 @@
 # ThemyArc 0.17.0 — Öngörülü denge ve ağırlık aktarımı
 
+> **v0.18 ölçüm düzeltmesi:** Aşağıdaki 89 adım, v0.17 kare tabanlı ölçümünün tarihsel sonucudur. Fizik alt adımları aynı yörüngede 90 gerçek adımı doğruladı. Ayrıntı için [araziye uyarlanan ayak açıklığı](AyakAcikligi.md).
+
 ## Amaç ve karşılaştırma
 
 ARC-4'ün sağ arka bacağı devre dışı kaldığında kalan üç ayağın 30 çevrim boyunca 90 gerçek adımı doğrulamasını hedefliyoruz. Bir ayağın salınımda olduğu sırada diğer ikisinin taşıdığı yük özellikle kalkış ve iniş çevresinde önemlidir. Ölçütler aynı fizik çözücüsünden gelir. Başarı için üç adımın her çevrimde doğrulanması, pozitif toplam net X ilerlemesi, en az iki pozitif yük taşıyan temas, ikiden az destekle geçirilen toplam sürenin sıfır olması ve deneyin erken durmaması gerekir.
@@ -76,7 +78,7 @@ Sekiz açık denetleyici koşusunun sekizinde de destek kaybı sıfır, yedisind
 
 ## Tekrar üretme
 
-Aşağıdaki komutlar repo kökünde çalıştırılır.
+Aşağıdaki komutlar repo kökünde çalıştırılır. v0.18 ve sonrasında bu karşılaştırma aracı tarihsel CSV uyumluluğu için eski kare tabanlı adım sayısını kullanır. Yeni alt adım audit sonuçlarını görmek için `tools/clearance_compare.js` çalıştırın.
 
 ```bash
 node tests/predictive.test.js

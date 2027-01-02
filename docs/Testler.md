@@ -1,9 +1,12 @@
-# ThemyArc 0.17.0 • Doğrulama notları
+# ThemyArc 0.18.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Ayak açıklığı | [Denetleyici birimleri](../tests/clearance.test.js), [Fizik entegrasyonu](../tests/clearance-integration.test.js) | Sınırlandırılmış ve nedensel erken kaldırma, gerçek temas kanıtı, 18 mm tümsekte 30 çevrim, yavaş servo başarısızlıkları, enerji ve tork |
+| ARC-4 • Arazi açıklığı matrisi | [Kayıt doğrulaması](../tests/clearance-matrix.test.js), [Deneyler](AyakAcikligi.md) | v0.17 fizik yörüngesi ile aynı koşullar, nominal ve stres koşulları, keşif deneyleri |
+| ARC-4 • Ayak açıklığı paneli | [Çevrimdışı Chromium](../tests/clearance_browser.py) | Gerçek 90 adım, eski 89 seyrek ölçümün ayrıştırılması, CSV, aynı koşulda karşılaştırma, ekran genişlikleri, Worker ve WebGL yedekleri |
 | ARC-4 • Öngörülü denge | [Birim testleri](../tests/predictive.test.js), [90 adım](../tests/predictive-integration.test.js) | Nedensel yük tahmini, geometriye göre kazanç, süreklilik ve sınırlar, bağımsız temas ölçümü, kapalıyken eski fizik, gerçek 30 çevrim |
 | ARC-4 • Öngörü matrisi | [Kayıt kontrolü](../tests/predictive-matrix.test.js), [Deneyler](DengeOngorusu.md) | Dört nominal arazi, dört stres koşulu, 16 bağımsız koşu; öngörü açık sekiz koşuda sıfır destek kaybı, yedisinde 90 adım |
 | ARC-4 • Öngörü paneli | [Çevrimdışı Chromium](../tests/predictive_browser.py) | Gerçek 90 adım, çevrim kaydı, aynı koşulda karşılaştırma, CSV, farklı ekran genişlikleri, Worker ve WebGL yedekleri |

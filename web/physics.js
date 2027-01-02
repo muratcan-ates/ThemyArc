@@ -56,7 +56,7 @@ function createPhysicsLab(api){
     resilience:false,traction:false,adaptive:false,patch:'',surfaceLeg:'',
     localControl:false,autoRescue:true,independent:false,footMu:[.65,.25,.45,.55],dropLeg:0,dropMM:0,dropPct:45,
     route:'',avoid:true,economy:true,postX:190,postZ:102,postR:4,
-    endurance:false,predictive:false,thermal:true,sag:true,resistanceOhm:.25,horizon:6,
+    endurance:false,predictive:false,clearance:false,thermal:true,sag:true,resistanceOhm:.25,horizon:6,
     power:false,priority:'auto',tracking:true,charge:80,startTemp:25,
     ...TAresilience.defaults,impactPct:100*TAresilience.defaults.impactAt};
   const fault={...faultDefaults};
@@ -88,7 +88,8 @@ function createPhysicsLab(api){
         else extra.economy=fault.economy;
         if(fault.power&&fault.endurance)Object.assign(extra,{endurance:true,cycles:fault.horizon,
           thermal:fault.thermal,sag:fault.sag,resistanceOhm:fault.resistanceOhm,
-          predictive:!!(fault.predictive&&(overrides.shift??fault.shift))});
+          predictive:!!((overrides.predictive??fault.predictive)&&(overrides.shift??fault.shift))});
+        if(extra.endurance)extra.clearance=!!(extra.predictive&&(overrides.clearance??fault.clearance));
         if(fault.route==='custom')extra.obstacles=[{x:fault.postX,z:fault.postZ,r:fault.postR}];
       }
     }
@@ -105,6 +106,7 @@ function createPhysicsLab(api){
   }});
   const routeView=createRouteView({$,legName,num,fmt,inspect,changeFault});
   const predictiveView=createPredictiveView({$,legName,num,fmt,inspect,changeFault});
+  const clearanceView=createClearanceView({$,legName,num,fmt,inspect,changeFault});
   const enduranceView=createEnduranceView({$,legName,num,fmt,inspect,changeFault});
   const powerView=createPowerView({$,legName,num,fmt,inspect,changeFault});
   const contactView=createContactView({$,txt,legName,num,fmt,inspect,changeFault});
@@ -201,6 +203,7 @@ function createPhysicsLab(api){
     const endurance=inputFor().options.endurance;
     enduranceView.sync(fault,endurance);
     predictiveView.sync(fault,endurance);
+    clearanceView.sync(fault,endurance&&fault.shift&&fault.predictive);
     contactView.sync(fault,opts,(fault.faultAt+.5)*C.period+fault.delay/1000,C.period,trial);
     $('shift').disabled=$('compare-shift').hidden=!fault.recover;
     txt('shift-note',!fault.recover?'Ağırlık kaydırmayı denemek için adımları yeniden planla.':
@@ -296,6 +299,8 @@ function createPhysicsLab(api){
     $('route-view').setAttribute('aria-busy',String(locked));
     $('power-view').setAttribute('aria-busy',String(locked));
     $('predictive-view').setAttribute('aria-busy',String(locked));
+    $('clearance-view').setAttribute('aria-busy',String(locked));
+    $('compare-clearance').disabled=locked;
     $('compare-predictive').disabled=locked;
     $('compare-tracking').disabled=locked;
     $('detect').disabled=$('power-peak').disabled=$('compare-paced').disabled=locked;
@@ -313,6 +318,7 @@ function createPhysicsLab(api){
       powerView.update(null);
       enduranceView.update(null);
       predictiveView.update(null);
+      clearanceView.update(null);
       $('trial-key').hidden=true;
       if(mode!=='fault'||profile().n!==4)shiftPanel.setup(null);
       $('shift-result').hidden=true;
@@ -695,6 +701,7 @@ function createPhysicsLab(api){
     powerView.update(current,f,refs[mode]);
     enduranceView.update(current,f);
     predictiveView.update(current,f,refs[mode]);
+    clearanceView.update(current,f,refs[mode]);
     $('trial-key').hidden=!f.resilience;
     const flight=mode==='push'?f.stage==='flight':mode==='land'&&f.t<s.airtime;
     const impact=jumping()&&s.airtime&&f.t===(s.impactTime??s.airtime);
@@ -914,8 +921,8 @@ function createPhysicsLab(api){
     chart();
   }
   for(const b of document.querySelectorAll('[data-curve]'))b.onclick=()=>selectCurve(b.dataset.curve);
-  $('pin').onclick=()=>{refs[mode]=current;updateSummary();chart();predictiveView.update(current,current.frames[index],refs[mode])};
-  $('clear').onclick=()=>{refs[mode]=null;if(current){updateSummary();chart();predictiveView.update(current,current.frames[index],null)}};
+  $('pin').onclick=()=>{refs[mode]=current;updateSummary();chart();predictiveView.update(current,current.frames[index],refs[mode]);clearanceView.update(current,current.frames[index],refs[mode])};
+  $('clear').onclick=()=>{refs[mode]=null;if(current){updateSummary();chart();predictiveView.update(current,current.frames[index],null);clearanceView.update(current,current.frames[index],null)}};
   for(const key of ['stabilize','adapt','surface'])$(key).onchange=()=>{
     if(key==='surface')opts.terrain=$('surface').value;
     else opts[key]=$(key).checked;
@@ -939,6 +946,7 @@ function createPhysicsLab(api){
     powerView.read(fault);
     enduranceView.read(fault);
     predictiveView.read(fault);
+    clearanceView.read(fault);
     fault.online=$('online').checked;
     if(!$('reflex').disabled)fault.reflex=$('reflex').checked;
     fault.axis=$('axis').value;
@@ -952,7 +960,7 @@ function createPhysicsLab(api){
   $('imu').onchange=$('autoStride').onchange=changeFault;
   for(const key of ['resilience','online','reflex','axis','traction','adaptive','patch'])$(key).onchange=changeFault;
   $('slippery').onclick=()=>{opts.mu=opts.mu===.25?defaults.mu:.25;changeFault()};
-  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced'],['compare-stride','autoStride'],['compare-online','online'],['compare-reflex','reflex'],['compare-traction','traction'],['compare-adaptive','adaptive'],['compare-local','localControl'],['compare-rescue','autoRescue'],['compare-avoid','avoid'],['compare-economy','economy'],['compare-tracking','tracking'],['compare-predictive','predictive']])$(button).onclick=()=>{
+  for(const [button,toggle] of [['compare','stabilize'],['compare-adapt','adapt'],['compare-recovery','recover'],['compare-shift','shift'],['compare-paced','paced'],['compare-stride','autoStride'],['compare-online','online'],['compare-reflex','reflex'],['compare-traction','traction'],['compare-adaptive','adaptive'],['compare-local','localControl'],['compare-rescue','autoRescue'],['compare-avoid','avoid'],['compare-economy','economy'],['compare-tracking','tracking'],['compare-predictive','predictive'],['compare-clearance','clearance']])$(button).onclick=()=>{
     refs[mode]=current;
     selectCurve(defaultCurve());
     $(toggle).click();
@@ -990,6 +998,10 @@ function createPhysicsLab(api){
       'voltage_factor','loss_wh','draw_wh','range_cycles','range_j_per_m','range_m','spread_j_per_m',
       'forecast_m','phase_forecast_m','actual_m','error_pct','phase_error_pct','battery_overload');
     if(o.endurance)cols.push('predictive_enabled');
+    if(o.predictive)cols.push('clearance_enabled','audit_step','audit_leg','audit_release_s','audit_clear_s','audit_reland_s',
+      'audit_peak_gap_mm','audit_peak_time_s','audit_confirmed');
+    if(o.clearance)cols.push('clearance_plan_leg','clearance_base_lift_mm','clearance_lift_upper_bound_mm','clearance_early_boost_mm',
+      'clearance_relief_mm','clearance_desired_gap_mm','clearance_predicted_gap_mm','clearance_observed_gap_mm','clearance_reason');
     if(o.predictive)cols.push('next_leg','anchor_legs','seconds_to_swing','predicted_min_load_n','predicted_risk',
       'com_correction_x_mm','com_correction_z_mm','com_goal_x_mm','com_goal_z_mm','predictive_lift_factor',
       'predictive_geometry_factor','predictive_correcting');
@@ -1073,6 +1085,19 @@ function createPhysicsLab(api){
           final?s.errorPct:'',final?s.phaseErrorPct:'',+(final&&summary.battery.overload));
       }
       if(o.endurance)row.push(+!!o.predictive);
+      if(o.predictive){
+        const a=summary.stepAudit?.steps?.findLast(p=>p.t<=f.t+1e-9);
+        const at=v=>v!=null&&v<=f.t+1e-9?v:'';
+        row.push(+!!o.clearance,a?a.step+1:'',a?a.leg+1:'',
+          at(a?.releasedAt),at(a?.clearAt),at(a?.landAt),
+          at(a?.maxGapAt)===''?'':a.maxGapMM,at(a?.maxGapAt),
+          a?+(!!a.confirmed&&at(a.releasedAt)!==''&&at(a.clearAt)!==''&&at(a.landAt)!==''):'');
+      }
+      if(o.clearance){
+        const a=f.clearanceControl;
+        row.push(a?.leg==null?'':a.leg+1,a?.baseLiftMM??'',a?.liftMM??'',a?.boostMM??'',
+          a?.reliefMM??'',a?.desiredGapMM??'',a?.predictedGapMM??'',a?.observedGapMM??'',a?.reason??'');
+      }
       if(o.predictive){
         const p=f.predictive;
         row.push(p?.nextLeg==null?'':p.nextLeg+1,p?.anchors?.map(i=>i+1).join('|')??'',
@@ -1165,7 +1190,7 @@ function createPhysicsLab(api){
     refs.fault=null;
     choose('fault');visit('physics');
   };
-  function openDrive(sensing,resilience=false,traction=false,adaptive=false,localControl=false,route='',power=false,endurance=false,predictive=false){
+  function openDrive(sensing,resilience=false,traction=false,adaptive=false,localControl=false,route='',power=false,endurance=false,predictive=false,clearance=false){
     document.querySelector('[data-count="4"]').click();
     Object.assign(fault,faultDefaults,{drive:true,resilience,traction},sensing?{failedLeg:3,cycles:3,imu:true,autoStride:true}:{});
     refs.fault=null;
@@ -1175,9 +1200,10 @@ function createPhysicsLab(api){
     if(localControl){
       opts.mu=.65;
       if(endurance&&!predictive)Object.assign(opts,{terrain:'flat',roughness:0});
-      Object.assign(fault,{localControl,route,power,endurance,predictive,independent:!route,dropMM:route?0:9,axis:'x',patch:''});
+      Object.assign(fault,{localControl,route,power,endurance,predictive,clearance,independent:!route,dropMM:route?0:9,axis:'x',patch:''});
     }
     if(predictive)fault.horizon=30;
+    if(clearance)opts.roughness=18;
     $('preset').value=sensing?'custom':'default';fromNitro=false;
     choose('fault');visit('physics');
   }
@@ -1185,6 +1211,7 @@ function createPhysicsLab(api){
   document.getElementById('feedbackNow').onclick=()=>openDrive(true);
   document.getElementById('resilienceNow').onclick=()=>openDrive(true,true);
   document.getElementById('routeNow').onclick=()=>openDrive(true,true,true,true,true,'pair');
+  document.getElementById('clearanceNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true,true);
   document.getElementById('predictiveNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true,true);
   document.getElementById('enduranceNow').onclick=()=>openDrive(true,true,true,true,true,'clear',true,true);
   document.getElementById('powerNow').onclick=()=>openDrive(true,true,true,true,true,'pair',true);

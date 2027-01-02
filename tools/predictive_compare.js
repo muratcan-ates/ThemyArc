@@ -28,7 +28,8 @@ function run(name,settings,predictive){
   const o={...base,...settings,predictive};
   const {summary:s,frames}=simulate(4,C,o);
   const b=s.battery,p=s.predictive;
-  const steps=s.strides.reduce((n,c)=>n+c.steps.length,0);
+  // Tarihsel v0.17 CSV, eski kare tabanlı ölçümle bire bir tekrar üretilebilir.
+  const steps=s.stepAudit?.sampledSteps??s.strides.reduce((n,c)=>n+c.steps.length,0);
   const status=b.overload?'overload':b.depleted?'depleted':s.stop?'stopped':
     steps<3*o.cycles?'incomplete':s.walkMinContacts<2||s.walkUnderTwo>0?'support_loss':'complete';
   console.log([name,o.terrain,o.roughness,+predictive,o.cycles,o.seed,o.noise,o.mu,o.axis,o.impulse,o.failedLeg+1,

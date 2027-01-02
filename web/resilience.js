@@ -57,7 +57,7 @@ const TAresilience=(()=>{
       if(priority)choice.priority={...priority,...readings};
       stride=choice.stride;
       if(route){
-        const p=route.decide(t,leg,stride,offset);
+        const p=route.decide(t,leg,stride,offset,1000*x);
         if(!p.blocked)recovery.retarget(leg,stride,p.side,p.arc,p.xOffsetMM??0);
       }else if(online)recovery.retarget(leg,stride);
       decisions.push({t,leg,slip,disturbed,gripCut:online?gripCut:0,...choice});

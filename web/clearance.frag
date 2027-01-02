@@ -19,12 +19,12 @@
 .cv-replan .cv-data div{border-color:#c0d8d4;background:#fff}
 .cv-replan .cv-data strong{color:#16475a}
 .cv-replan-result{margin-top:10px;font-size:13px;padding:9px;background:white;border-left:3px solid #07816f}
-.cv-events{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0;max-height:240px;overflow-y:auto}
-.cv-events button{font:inherit;font-size:12px;border:1px solid #b9d4d2;border-radius:7px;color:#07594e;background:#e6f4ef;padding:5px 2px;min-width:0}
-.cv-events button.warn{background:#fff0df;color:#8b4418;border-color:#d5a477}
-.cv-events button[aria-current=step]{outline:2px solid #173c4d;outline-offset:-2px}
-.cv-events small{display:block;font-size:11px}
-@container(max-width:560px){.cv-grid{grid-template-columns:1fr;gap:5px}.cv-grid>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:6px 10px}.cv-grid b{font-size:17px}.cv-grid span{flex-basis:100%}.cv-events{grid-template-columns:repeat(4,minmax(0,1fr))}.cv-data strong{font-size:15px}}
+:is(.cv-events,.cv-mp-history){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0;max-height:240px;overflow-y:auto}
+:is(.cv-events,.cv-mp-history) button{font:inherit;font-size:12px;border:1px solid #b9d4d2;border-radius:7px;color:#07594e;background:#e6f4ef;padding:5px 2px;min-width:0}
+:is(.cv-events,.cv-mp-history) button.warn{background:#fff0df;color:#8b4418;border-color:#d5a477}
+:is(.cv-events,.cv-mp-history) button[aria-current=step]{outline:2px solid #173c4d;outline-offset:-2px}
+:is(.cv-events,.cv-mp-history) small{display:block;font-size:11px}
+@container(max-width:560px){.cv-grid{grid-template-columns:1fr;gap:5px}.cv-grid>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:6px 10px}.cv-grid b{font-size:17px}.cv-grid span{flex-basis:100%}:is(.cv-events,.cv-mp-history){grid-template-columns:repeat(4,minmax(0,1fr))}.cv-data strong{font-size:15px}}
 </style>
 <section class="t-card" id="ph-clearance-view" hidden aria-labelledby="ph-clearance-title">
   <div class="t-row"><h2 id="ph-clearance-title">Engebede adım planlama</h2><span class="cv-status"></span></div>
@@ -85,6 +85,25 @@
           <button type="button" class="ph-link cv-sp-jump" hidden>İlk destek kaybına git</button>
         </div>
         <div class="cv-replan-result cv-sp-result" hidden><strong>Aynı koşullar · yalnız iniş/kalkış dengesi değişti</strong><p class="cv-sp-comparison"></p></div>
+        <section class="cv-replan cv-mobility-plan" hidden aria-labelledby="ph-mobility-plan-title">
+          <div class="t-row"><h3 id="ph-mobility-plan-title" style="margin:0;font-size:16px">Net ilerleme ve duraklama</h3><span class="cv-mp-status"></span></div>
+          <div class="cv-data">
+            <div>Net ölçülen ilerleme<strong class="cv-mp-net"></strong></div>
+            <div>Son üç geçerli çevrim ortalaması<strong class="cv-mp-recent"></strong></div>
+            <div>İlerleme duraklaması<strong class="cv-mp-stall"></strong></div>
+            <div>Çevrim doğrulaması<strong class="cv-mp-cycles"></strong></div>
+            <div>Genişletilen arka ayak planı<strong class="cv-mp-adjusted"></strong></div>
+            <div>Gerçek arka ayak teması / tümsek tepesi<strong class="cv-mp-crest"></strong></div>
+          </div>
+          <p class="cv-note cv-mp-note"></p>
+          <p class="cv-note cv-mp-live"></p>
+          <div class="cv-actions">
+            <button type="button" class="ph-link" id="ph-compare-mobility-plan">v0.21 ile karşılaştır</button>
+            <button type="button" class="ph-link cv-mp-jump" hidden>İlk ölçülen duraklamaya git</button>
+          </div>
+          <div class="cv-replan-result cv-mp-result" hidden><strong>Aynı koşullar · yalnız hareket uyarlaması değişti</strong><p class="cv-mp-comparison"></p></div>
+          <details class="cv-mp-details"><summary>Çevrimlere göre gerçek gövde ilerlemesi</summary><div class="cv-mp-history" role="group" aria-label="İlerleme çevrimleri"></div></details>
+        </section>
       </section>
     </section>
   </section>

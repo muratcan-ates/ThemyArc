@@ -1,10 +1,18 @@
-# ThemyArc 0.21.0
+# ThemyArc 0.22.0
 
 **Tek bir bacak geometrisini 1, 2, 4 ve 8 bacaklı robot düzenlerinde karşılaştıran çevrimdışı hareket laboratuvarı.** Çalışma adı Themyscira ve okçunun yayı ile ayağın salınım eğrisi arasındaki benzerlikten geliyor.
 
 [Tek dosyalık demoyu indir](https://github.com/muratcan-ates/ThemyArc/raw/refs/heads/main/ThemyArc.html) · [Kaynak kodu ve Unity projesini indir](https://github.com/muratcan-ates/ThemyArc/archive/refs/heads/main.zip) · [Maket kılavuzunu aç](docs/ThemyArc-01.pdf)
 
 İndirdiğin `ThemyArc.html` dosyasını tarayıcıda aç. Sunucu ve internet bağlantısı gerekmez. GitHub kod görünümündeysen [dosya sayfasındaki](ThemyArc.html) **Download raw file** düğmesini kullan.
+
+## ARC-4 30 mm tümsekte ölçülen ilerleme
+
+**ARC-4 30 mm tümsek · ilerleme deneyi** ile 30 çevrimi başlat. Aynı fizik fazında ölçülen gövde ilerlemesi ve sağlıklı arka ayağın yokuş eğimi, açık yüksek tümsekte sınırlı bir X hedefi genişletmesine izin verir. Çevrimlerin gerçek net ilerlemesini, duraklama olaylarını ve yüklü arka ayağın dünya konumunu ayrı izle; v0.21 ile aynı koşulda karşılaştır.
+
+25/30 mm tümsek ve sağ/sol arka arıza ile dört 90-adım deneyinde net mesafe **%6,37–%7,07 arttı**, destek kaybı 0 ms ve tepe eğimi değişmedi. Toplam batarya çekişi %2,19–%2,34 arttı, metre başına çekiş iyileşti. Önceki 17 uzun senaryo toplam 1.530 doğrulanmış adım ve sıfır destek kaybını korudu. Ancak yüksek tümsekte sağlıklı arka ayak 120 mm tepeye ulaşamadı; son çevrimler hâlâ duraklıyor. Ön bacak arızasında yüksek dalgalı arazi destek kayıpları da çözülmedi; bunları iki eşlenik başarısız deney olarak raporluyoruz. Simülasyon sonuçları gerçek donanım kanıtı değildir.
+
+[Teknik model ve ölçümler](docs/Ilerleme.md) · [Yüksek arazi CSV](examples/mobility-plan-exploratory.csv) · [Arka arıza CSV](examples/mobility-plan-fault.csv) · [Ön arıza sınırları](examples/mobility-plan-front.csv)
 
 ## ARC-4 25 mm dalgalı zeminde iniş/kalkış dengesi
 

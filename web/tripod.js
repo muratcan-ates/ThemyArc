@@ -16,7 +16,7 @@ const TAtripod=(()=>{
       slope(u)*(b-a)/h+r*(1-3*u)*v+u*(3*u-2)*w];
   }
 
-  function create(C,{failedLeg:k,faultAt=.25,shift=true,drive=false,paced=false,traction=false}){
+  function create(C,{failedLeg:k,faultAt=.25,shift=true,drive=false,paced=false,traction=false,terrainPlan=false,stabilityPlan=false,mobilityPlan=false}){
     // Çaprazdaki, aynı sıradaki ve aynı taraftaki ayak.
     const order=[k^3,k^1,k^2], sx=k<2?1:-1, sz=k%2?1:-1;
     const P=C.period, transition=.5, T=P*transition;
@@ -109,7 +109,8 @@ const TAtripod=(()=>{
         throw new RangeError('Yeni adım için servoya uyarlanmış sağlam bir ayak ve 0–36 mm hedef gerekli.');
       if(!Number.isFinite(sideMM)||Math.abs(sideMM)>30||!Number.isFinite(swingArcMM)||Math.abs(swingArcMM)>30)
         throw new RangeError('Yanal hedef ve salınım yayı −30 ile 30 mm arasında olmalı.');
-      if(!Number.isFinite(forwardMM)||Math.abs(forwardMM)>18)throw new RangeError('İleri basış ofseti en çok 18 mm.');
+      const minForward=mobilityPlan&&stabilityPlan&&terrainPlan&&k>=2&&i>=2?-30:-18;
+      if(!Number.isFinite(forwardMM)||forwardMM<minForward||forwardMM>18)throw new RangeError(minForward===-30?'İleri basış ofseti −30 ile 18 mm arasında olmalı.':'İleri basış ofseti en çok 18 mm.');
       if(!targets)targets=Array.from({length:4},()=>[stride]);
       if(!lateral&&(sideMM||swingArcMM||forwardMM))lateral=Array.from({length:4},()=>[]);
       if(lateral)lateral[i][targets[i].length-1]={sideMM,swingArcMM,...(forwardMM?{forwardMM}:{})};

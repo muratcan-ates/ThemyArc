@@ -236,6 +236,8 @@
 <p class="t-small" id="ph-terrainPlan-note"></p>
 <label class="ph-balance-check"><input type="checkbox" id="ph-stabilityPlan">Yüksek zeminde iniş/kalkış dengelemesi</label>
 <p class="t-small" id="ph-stabilityPlan-note"></p>
+<label class="ph-balance-check"><input type="checkbox" id="ph-mobilityPlan">Ölçülen ilerlemeye göre hareket uyarlaması</label>
+<p class="t-small" id="ph-mobilityPlan-note"></p>
 </div>
 </div>
 <div id="ph-legacy-economy">

@@ -1,9 +1,11 @@
-# ThemyArc 0.21.0 • Doğrulama notları
+# ThemyArc 0.22.0 • Doğrulama notları
 
 ## Çalıştırılan kontroller
 
 | Alan | Deney | Sonuç |
 | --- | --- | --- |
+| ARC-4 • Ölçülen ilerleme | [Fizik denetimi](../tests/progress-audit.test.js), [Yerleşim sınırı](../tests/mobility-foothold.test.js) | Gerçek dünya X/Z, histerezis, pil kesilmesi, kısmi çevrim, eski mod eşitliği, −30 mm/6 mm sınırları |
+| ARC-4 • v0.22 karşılaştırması | [Uzun matris](../tests/mobility-plan-matrix.test.js), [Chromium](../tests/mobility_plan_browser.py), [Sonuçlar](Ilerleme.md) | 17 önceki başarılı koşu + 2 dürüst ön arıza sınırı, dört mesafe/enerji kıyası, duraklama olayına atlama ve CSV |
 | ARC-4 • İniş/kalkış | [Yastıklama](../tests/stability-cushion.test.js), [Tümsek arızası](../tests/stability-ridge-fault.test.js), [Destek olayı](../tests/support-loss-audit.test.js) | Sınırlı geometri, gerçek kalkış/iniş, kapalı mod uyumu, kesinti zamanları, motor/enerji |
 | ARC-4 • v0.21 matrisi ve arayüz | [17 uzun eşleşme](../tests/stability-plan-matrix.test.js), [Chromium](../tests/stability_plan_browser.py), [Sonuçlar](InisDengesi.md) | 1.530 gerçek adım, sıfır destek kaybı; 14 geçmiş + 3 yeniden üretilen kontrol; olay atlama, CSV, 4 genişlik |
 | ARC-4 • Dengeli yerleşim | [Öngörülü aktarım](../tests/terrain-balance.test.js), [Bağımsız X/Z](../tests/terrain-foothold.test.js), [30 mm fizik](../tests/terrain-plan-integration.test.js) | Ölçülü aktarım, kalkış ve izin, ofset/hız sürekliliği, erişim, diğer ayağın bağımsızlığı, gerçek adımlar, enerji ve tork |

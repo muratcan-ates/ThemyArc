@@ -137,6 +137,133 @@ const TArough = (() => {
     return {observe,advance,finish};
   }
 
+  // Gerçek gövde X/Z konumunu çözücünün mevcut adım/çevrim sınırlarında
+  // oku; komut uzunluğu veya seyreltilmiş çizim kareleri ilerleme değildir.
+  function createProgressAudit({start,period,cycles,roundoff=0,order,enabled=false,ridgeCrestXMM=null}){
+    const interval=period/3,tol=Math.max(roundoff,period*1e-10);
+    if(!Number.isFinite(start)||!Number.isFinite(period)||period<=0||
+       !Number.isInteger(cycles)||cycles<1||!Array.isArray(order)||order.length!==3)
+      throw new RangeError('İlerleme denetimi için geçerli üç ayak çevrimi gerekli.');
+    const slowMM=4,resumeMM=8,required=2;
+    const marks=[],cycleSamples=[],stepSamples=[],events=[];
+    const rearContacts=ridgeCrestXMM===null?[]:order.filter(leg=>leg>=2).map(leg=>({
+      leg,lastContactXMM:null,lastContactAt:null,maxContactXMM:null,maxContactAt:null}));
+    let origin=null,last=null,maxForwardMM=0,stalled=null,status='waiting',stallAge=0,slow=0,fast=0,completedCycles=0,verifiedCycles=0,stalledCycles=0;
+    let firstStallCycle=null,finished=false;
+    const measured=(steps,k)=>steps.find(p=>p.step===k)?.confirmed===true;
+    function observe(t,x,z,feet){
+      if(finished||t<start-tol)return;
+      if(!origin)origin={t,x,z};
+      maxForwardMM=Math.max(maxForwardMM,1000*(x-origin.x));
+      last={t,x,z};
+      for(const r of rearContacts){
+        const f=feet?.[r.leg];
+        if(!(f?.actualNormal>0)||!Number.isFinite(f.rx))continue;
+        const worldXMM=1000*(x+f.rx);
+        r.lastContactXMM=worldXMM;r.lastContactAt=t;
+        if(r.maxContactXMM===null||worldXMM>r.maxContactXMM){
+          r.maxContactXMM=worldXMM;r.maxContactAt=t;
+        }
+      }
+    }
+    function addStep(k,a,b,steps,complete){
+      stepSamples.push({step:k+1,leg:order[k%3],start:a.t,end:b.t,complete,
+        advanceMM:1000*(b.x-a.x),driftMM:1000*(b.z-a.z),confirmed:measured(steps,k)});
+    }
+    function addCycle(k,a,b,steps,complete){
+      const advanceMM=1000*(b.x-a.x),cycle=k+1;
+      const confirmedSteps=[0,1,2].filter(i=>measured(steps,3*k+i)).length;
+      if(cycleSamples.length&&cycleSamples.at(-1).cycle!==cycle-1){
+        status='waiting';stalled=null;stallAge=slow=fast=0;
+      }
+      if(!complete){
+        status='partial';stalled=null;stallAge=slow=fast=0;
+      }else{
+        completedCycles++;
+        if(confirmedSteps!==3){
+          if(status!=='unverified')events.push({type:'unverified',cycle,t:b.t});
+          status='unverified';stalled=null;stallAge=slow=fast=0;
+        }else if(stalled===true){
+          verifiedCycles++;
+          fast=advanceMM>=resumeMM?fast+1:0;
+          if(fast>=required){
+            events.push({type:'recovery',cycle,t:b.t});status='moving';stalled=false;stallAge=slow=fast=0;
+          }else{
+            status=fast>0?'recovering':'stalled';stallAge++;
+          }
+        }else{
+          verifiedCycles++;
+          stalled=false;slow=advanceMM<slowMM?slow+1:0;fast=0;
+          if(slow>=required){
+            status='stalled';stalled=true;stallAge=1;firstStallCycle??=cycle;
+            events.push({type:'stall',cycle,t:b.t});
+          }else status=slow>0?'slow':'moving';
+        }
+      }
+      if(complete&&stalled===true)stalledCycles++;
+      cycleSamples.push({cycle,start:a.t,end:b.t,complete,advanceMM,driftMM:1000*(b.z-a.z),
+        cumulativeMM:1000*(b.x-origin.x),confirmedSteps,status,stalled,stallAge});
+    }
+    // Sınır atlanırsa eksik ölçümü uydurma. Sonraki tam sınır çifti
+    // tekrar veri sağlar, ancak atlanan adım/çevrim ölçülmüş sayılmaz.
+    function boundary(t,x,z,steps=[]){
+      if(finished||t<start-tol)return;
+      const k=Math.round((t-start)/interval);
+      if(k<0||k>cycles*3||Math.abs(t-(start+k*interval))>tol||marks[k])return;
+      if(!origin)observe(t,x,z);
+      const p=marks[k]={t,x,z};
+      if(k>0&&marks[k-1])addStep(k-1,marks[k-1],p,steps,true);
+      if(k>0&&k%3===0&&marks[k-3])addCycle(k/3-1,marks[k-3],p,steps,true);
+    }
+    function recent(){
+      const complete=cycleSamples.filter(c=>c.complete),recent=[];
+      // Son tam çevrim doğrulanmadıysa ortalama mevcut değildir.
+      // Aradaki eksik/geçersiz çevrimi atlayarak yapay süreklilik kurma.
+      for(let i=complete.length-1;i>=0&&recent.length<3;i--){
+        const c=complete[i];
+        if(c.confirmedSteps!==3||(recent.length&&recent[0].cycle!==c.cycle+1))break;
+        recent.unshift(c);
+      }
+      const sum=recent.length?recent.reduce((a,c)=>a+c.advanceMM,0):null;
+      return {lastThreeCycles:recent.length,lastThreeAdvanceMM:sum,lastThreeMeanMM:sum===null?null:sum/recent.length,
+        lastCycleAdvanceMM:complete.at(-1)?.advanceMM??null};
+    }
+    function frame(){
+      return {cycle:cycleSamples.at(-1)?.cycle??0,completedCycles,verifiedCycles,status,stalled,stallAge,...recent()};
+    }
+    function seal(t,x,z,steps=[]){
+      if(finished)return;
+      if(t>=start-tol&&origin){
+        observe(t,x,z);
+        boundary(t,x,z,steps);
+        // Erken duruşta son çevrim/adım kısmi olabilir. Zamanında
+        // sonlanan çevrimden sonra sıfır uzunlukta kayıt ekleme.
+        const k=Math.min(cycles*3-1,Math.floor((t-start+tol)/interval));
+        const b={t,x,z};
+        if(k>=0&&marks[k]&&t>marks[k].t+tol&& !marks[k+1])
+          addStep(k,marks[k],b,steps,false);
+        const c=Math.min(cycles-1,Math.floor((t-start+tol)/period));
+        if(c>=0&&marks[3*c]&&t>marks[3*c].t+tol&&!marks[3*c+3])
+          addCycle(c,marks[3*c],b,steps,false);
+        else if(cycleSamples.at(-1)&&t>cycleSamples.at(-1).end+tol){
+          status='unavailable';stalled=null;stallAge=slow=fast=0;
+        }
+      }else status='unavailable';
+      finished=true;
+    }
+    function finish(){
+      const r=recent();
+      return {enabled,slowThresholdMM:slowMM,resumeThresholdMM:resumeMM,hysteresisCycles:required,
+        cycleSamples:cycleSamples.map(c=>({...c})),stepSamples:stepSamples.map(s=>({...s})),
+        completedCycles,verifiedCycles,observedCycles:cycleSamples.length,stalledCycles,firstStallCycle,finalStatus:status,finalStall:stalled,
+        events:events.map(e=>({...e})),netAdvanceMM:origin&&last?1000*(last.x-origin.x):null,
+        maxForwardMM:origin?maxForwardMM:null,finalCycleAdvanceMM:r.lastCycleAdvanceMM,
+        lastThreeCycles:r.lastThreeCycles,lastThreeAdvanceMM:r.lastThreeAdvanceMM,lastThreeMeanMM:r.lastThreeMeanMM,
+        ridgeCrestXMM,rearContacts:rearContacts.map(c=>({...c}))};
+    }
+    return {observe,boundary,seal,frame,finish};
+  }
+
   function simulate(n,C,options={}) {
     const params={...defaults,...options};
     walk.check(n,C,params);
@@ -145,7 +272,7 @@ const TArough = (() => {
       throw new RangeError('Ayak uyarlaması ve gövde dengeleme açık veya kapalı olmalı.');
     const {failedLeg,faultAt=.25}=params;
     const fault=failedLeg!==undefined;
-    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false,stabilityPlan=false}=params;
+    const {tripod=false,shift=true,cycles=1,endurance=false,predictive=false,clearance=false,replan=false,terrainPlan=false,stabilityPlan=false,mobilityPlan=false}=params;
     const maxCycles=endurance?30:3;
     if(typeof tripod!=='boolean'||typeof shift!=='boolean'||!Number.isInteger(cycles)||cycles<1||cycles>maxCycles)
       throw new RangeError('Üç ayak ayarlarını kontrol et. Çevrim sayısı 1–'+maxCycles+' arasında olmalı.');
@@ -183,6 +310,8 @@ const TArough = (() => {
       throw new RangeError('Araziye göre ayak yerleşimi için yeniden planlama ve parkur gerekli.');
     if(typeof stabilityPlan!=='boolean'||(stabilityPlan&&!terrainPlan))
       throw new RangeError('İniş/kalkış dengelemesi için dengeli arazi yerleşimi gerekli.');
+    if(typeof mobilityPlan!=='boolean'||(mobilityPlan&&!stabilityPlan))
+      throw new RangeError('Ölçülen ilerleme deneyi için iniş/kalkış dengelemesi gerekli.');
     const supportAudit=terrainPlan&&params.stabilityPlan!==undefined?createSupportAudit():null;
     const tractionModel=resilience?(node?require('./traction.js'):TAtraction):null;
     if(params.traction)params.maxStride=tractionModel.strideLimit(params.maxStride);
@@ -226,6 +355,9 @@ const TArough = (() => {
     const traction=trial?tractionModel.create(params,recovery,transitionEnd,C.period,heights):null;
     const roundoff=8*Number.EPSILON*(endurance?endTime:C.period);
     const verifier=predictor?verifySteps(recovery,transitionEnd,C.period,cycles,roundoff):null;
+    const progressAudit=stabilityPlan&&params.mobilityPlan!==undefined?createProgressAudit({
+      start:transitionEnd,period:C.period,cycles,roundoff,order:recovery.order,enabled:mobilityPlan,
+      ridgeCrestXMM:terrain==='ridge'&&roughness>0?120:null}):null;
     // Gecikme örnek aralığının katı olmayabilir. Her çevrim için tam
     // sınırdaki pozu kaydet ki çevrim mesafeleri net ilerlemeyi versin.
     let cycleEdge=drive&&moving&&cycles>1?transitionEnd+C.period:Infinity;
@@ -442,6 +574,12 @@ const TArough = (() => {
       const observedReplan=replanControl?.observe(t,body,feet);
       const observedClearance=clearanceControl?.observe(t,body,feet);
       const stepEvent=verifier?.observe(t,feet,traction,trial?.leg);
+      if(progressAudit){
+        progressAudit.observe(t,x,z,feet);
+        if(replanned||t===transitionEnd||t===cycleEdge||t===endTime)
+          progressAudit.boundary(t,x,z,verifier.history());
+        if(stop||t===endTime)progressAudit.seal(t,x,z,verifier.history());
+      }
       const verifiedClearance=clearanceControl&&stepEvent;
       const lossChanged=drop&&lab.observe(t,feet,roundoff);
       const rescueChanged=rescue&&t>=transitionEnd&&rescue.observe(t,feet);
@@ -467,6 +605,7 @@ const TArough = (() => {
         if(predictor)frame.predictive=predictor.frame();
         if(clearanceControl)frame.clearanceControl=clearanceControl.frame();
         if(replanControl)frame.replanControl=replanControl.frame();
+        if(progressAudit)frame.progressAudit=progressAudit.frame();
         if(run&&!regular)frame.regular=false;
         if(run){
           for(let i=0;i<n;i++)if(!feet[i].target.disabled)legs[i].caps={...feet[i].caps};
@@ -626,6 +765,7 @@ const TArough = (() => {
       ...(predictor?{predictive:{...predictor.summary(),firstLossTime,supportHistory:supportCycles.filter(c=>c.minContacts!==null)}}:{}),
       ...(stepAudit?{stepAudit}:{}),
       ...(supportAudit?{supportLossAudit:supportAudit.finish()}:{}),
+      ...(progressAudit?{progressAudit:progressAudit.finish()}:{}),
       ...(clearanceControl?{clearanceControl:clearanceSummary}:{}),
       ...(replanControl?{replanControl:replanSummary}:{}),
       ...(loop?{imu:loop.summary()}:{}),
@@ -644,6 +784,6 @@ const TArough = (() => {
         postTorque:postTorque?.peak??null,postMinContacts:postMin?.contacts??null,
         postPeakForce:postForce?.fy??null,postSlipTime:lost?postSlipTime:null}:{})}};
   }
-  return {simulate,pose,defaults,createSupportAudit};
+  return {simulate,pose,defaults,createSupportAudit,createProgressAudit};
 })();
 if (typeof module!=='undefined') module.exports=TArough;

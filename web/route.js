@@ -35,6 +35,15 @@ const TAroute=(()=>{
     const posts=src.map(({x,z,r})=>({x,z,r}));
     const starts=[],feet=[],sidesNow=Array(4).fill(0),forwardNow=Array(4).fill(0),last=Array(4).fill(initialStride),plans=[];
     const terrainPlan=options.terrainPlan===true;
+    const mobilityPlan=options.mobilityPlan===true;
+    if((options.mobilityPlan!==undefined&&typeof options.mobilityPlan!=='boolean')||
+       (mobilityPlan&&(!terrainPlan||options.stabilityPlan!==true)))
+      throw new RangeError('İlerleme uyarlaması için arazi ve destek planı gerekli.');
+    // Tek kalan arka ayak yokuşa tırmanırken iki ön ayak destek
+    // oluşturabilir. Yüksek tümsek dışındaki geometrilerde aynı kural yok.
+    const mobilityActive=mobilityPlan&&avoid&&options.terrain==='ridge'&&options.roughness>=23&&posts.length===0&&options.failedLeg>=2;
+    const progressStarts=[],widened=Array(4).fill(false);
+
     // İlk sürümde arazi basış uyarlaması açık parkurda ve yüksek engebede.
     // Engelli parkur eski doğrulanmış kaçınma politikasıyla aynen kalır.
     // Yüksek dalgalı zemin keşfinde ofsetler destek kaybını artırdı.
@@ -55,7 +64,7 @@ const TAroute=(()=>{
     }
     // Başlangıçta son ölçülen ayak konumunu kullan. Salınım iki farklı
     // adımı bağlıyorsa uçlar arasındaki mesafe iki yarım adım kadardır.
-    function decide(t,i,stride,offset){
+    function decide(t,i,stride,offset,bodyXMM){
       const oldSide=sidesNow[i],oldForward=forwardNow[i];
       if(!feet[i])throw new Error('İlk ayak izi ölçülmedi.');
       const {x,z}=feet[i],prior=last[i],span=(prior+stride)*.5;
@@ -65,6 +74,21 @@ const TAroute=(()=>{
       const origin=z-oldSide;
       const displacement=origin-(starts[i]??origin),drift=Math.abs(displacement);
       starts[i]=origin;
+      // Aynı salınım fazındaki dünya X değişimi. Önceki komutun veya
+      // ayak ofsetinin değişmesi ölçümü yapay olarak büyütmez.
+      const ready=mobilityActive&&i>=2&&Number.isFinite(bodyXMM)&&Number.isFinite(t);
+      const previous=progressStarts[i];
+      const progressMM=ready&&previous&&Math.abs(t-previous.t-C.period)<1e-6?bodyXMM-previous.x:null;
+      if(mobilityPlan)progressStarts[i]=ready?{t,x:bodyXMM}:null;
+      const slopeNow=ready?ground(x*.001,z*.001).dx:null;
+      // Hız değil bir tam çevrimdeki yer değiştirme: fazdaki salınımı
+      // sayma. Büyük geri kayma (<-2 mm) toparlanma denetimine kalır.
+      const measured=progressMM!==null&&progressMM>=-2;
+      const stalled=ready&&measured&&progressMM<6&&slopeNow>.12;
+      const wider=ready&&(stalled||widened[i]&&measured&&progressMM<12&&slopeNow>.06);
+      const lowerLimit=wider?-30:Math.min(-18,oldForward+6);
+      // Eski geniş komut varsa, geçiş her karar için en çok 6 mm daralır.
+
       last[i]=stride;
       // Sadece bu ayak çevresinde, erişilebilir şeritle kesişen engeller.
       const scan=posts.filter(p=>p.x+p.r+toe>=x-margin&&p.x-p.r-toe<=x+range&&
@@ -133,7 +157,7 @@ const TAroute=(()=>{
       if(terrainActive&&avoid&&(base.slope>=.16||oldForward||oldSide)){
         for(const arc of [0])for(const dx of [-6,0,6])for(const dz of [-6,0,6]){
           const forward=oldForward+dx,side=oldSide+dz;
-          if(Math.abs(forward)>18||Math.abs(side)>12||forward===neutralX&&side===neutralZ||span+forward-oldForward<=0)continue;
+          if(forward<lowerLimit||forward>18||Math.abs(side)>12||forward===neutralX&&side===neutralZ||span+forward-oldForward<=0)continue;
           const c=candidate(side,arc,forward);count++;terrainCandidateCount++;
           if(!valid(c))continue;
           if(!valid(best)||c.terrainScore<best.terrainScore)best=c;
@@ -156,17 +180,22 @@ const TAroute=(()=>{
           terrainAdjusted:!!(terrainActive&&best&&(c.forward!==0||c.side!==0||oldForward!==0||oldSide!==0))
         }:{}),count,seen:scan.length,
         blocked:!best,baseGap:base.gap,gap:c.gap,samples:c.samples,slope:c.slope,relief:c.relief};
+      if(mobilityPlan)Object.assign(plan,{mobilityEligible:ready,mobilityAdvanceMM:progressMM,
+        mobilityStalled:stalled,mobilityWide:wider,mobilityXLimitMM:-lowerLimit,
+        mobilityAdjusted:!!(best&&c.forward<-18)});
       if(c.holdGap!==null)plan.holdGap=c.holdGap;
       plans.push(plan);
       return plan;
     }
     function summary(walkJ,walkDistance,stop){
       const perM=!stop&&walkJ!=null&&walkDistance>1e-6?walkJ/walkDistance:null;
-      return {route,posts,avoid,economy,plans,nearest,hit,blocked,walkJ,perM};
+      return {route,posts,avoid,economy,plans,nearest,hit,blocked,walkJ,perM,
+        ...(mobilityPlan?{mobility:{stallDecisions:plans.filter(p=>p.mobilityStalled).length,
+          wideSteps:plans.filter(p=>p.mobilityAdjusted).length,maxRearOffsetMM:Math.max(0,...plans.filter(p=>p.leg>=2).map(p=>Math.abs(p.xOffsetMM??0)))}}:{})};
     }
     function release(){
       const p=plans.at(-1);
-      if(p&&!p.blocked){sidesNow[p.leg]=p.side;forwardNow[p.leg]=p.xOffsetMM??0;}
+      if(p&&!p.blocked){sidesNow[p.leg]=p.side;forwardNow[p.leg]=p.xOffsetMM??0;if(mobilityPlan)widened[p.leg]=p.mobilityWide===true;}
     }
     return {startFrame,track,decide,summary,release,frame:()=>({leg,mm:distance===Infinity?null:distance}),
       get hit(){return hit},get blocked(){return blocked},get nearestTime(){return nearest?.t}};
